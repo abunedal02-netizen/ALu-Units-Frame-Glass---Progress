@@ -4,110 +4,135 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Site Progress Form</title>
     <style>
-        body { font-family: Arial, sans-serif; max-width: 500px; margin: 20px auto; padding: 0 12px; }
+        body { font-family: Arial, sans-serif; max-width: 600px; margin: 20px auto; padding: 0 12px; }
         label { display: block; margin-top: 12px; font-weight: bold; font-size: 14px; color: #333;}
         input, select, textarea { width: 100%; padding: 10px; font-size: 16px; margin-top: 4px; box-sizing: border-box; border: 1px solid #ccc; border-radius: 4px;}
+        input:disabled { background-color: #e9ecef; color: #6c757d; cursor: not-allowed; }
         .readonly-box { background-color: #f0f0f0; border: 1px solid #ccc; padding: 10px; border-radius: 4px; margin-top: 4px; font-size: 14px; color: #555; }
-        button { margin-top: 20px; width: 100%; padding: 14px; font-size: 18px; background: #0b6cf0; color: white; border: none; border-radius: 6px; cursor: pointer; }
+        button { margin-top: 15px; width: 100%; padding: 12px; font-size: 16px; background: #0b6cf0; color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: bold;}
         .hidden { display: none; }
         hr { margin: 20px 0; border: 0; border-top: 1px solid #eee; }
-        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+        .cart-box { border: 2px solid #0b6cf0; padding: 10px; margin-top: 20px; border-radius: 6px; background-color: #f9fbff;}
+        .cart-item { border-bottom: 1px solid #ccc; padding: 8px 0; font-size: 14px; }
+        .btn-add { background: #28a745; }
+        .btn-submit { background: #0b6cf0; margin-top: 20px; font-size: 18px;}
+        option:disabled { color: #ccc; background-color: #f5f5f5; font-style: italic; }
     </style>
 </head>
 <body>
     <h2>Site Progress Update</h2>
-    <form method="post" action="/submit">
 
-        <label>Team Leader Name</label>
-        <input type="text" name="team_leader" required placeholder="Enter your name">
+    <label>Team Leader Name</label>
+    <input type="text" id="team_leader" required placeholder="Enter your name">
 
-        <label>1. Zone</label>
-        <select id="zone" name="zone" required onchange="loadVillaTypes()">
-            <option value="">Select Zone</option>
-            <option value="1">Zone 1</option>
-            <option value="2">Zone 2</option>
-            <option value="3">Zone 3</option>
-            <option value="4">Zone 4</option>
-            <option value="5">Zone 5</option>
-        </select>
+    <label>1. Zone</label>
+    <select id="zone" required onchange="loadVillaTypes()">
+        <option value="">Select Zone</option>
+        <option value="1">Zone 1</option>
+        <option value="2">Zone 2</option>
+        <option value="3">Zone 3</option>
+        <option value="4">Zone 4</option>
+        <option value="5">Zone 5</option>
+    </select>
 
-        <label>2. Villa Type</label>
-        <select id="villa_type" name="villa_type" required onchange="loadVillas()" disabled>
-            <option value="">Select Villa Type</option>
-        </select>
+    <div class="grid-3">
+        <div>
+            <label>2. Villa Type</label>
+            <select id="villa_type" required onchange="loadVillas()" disabled>
+                <option value="">Select Type</option>
+            </select>
+        </div>
+        <div>
+            <label>3. Villa No</label>
+            <select id="villa_no" required onchange="loadLevels()" disabled>
+                <option value="">Select Villa</option>
+            </select>
+        </div>
+        <div>
+            <label>4. Level</label>
+            <select id="level" required onchange="loadCodes()" disabled>
+                <option value="">Select Level</option>
+            </select>
+        </div>
+    </div>
 
-        <label>3. Villa Number</label>
-        <select id="villa_no" name="villa_no" required onchange="loadLevels()" disabled>
-            <option value="">Select Villa No</option>
-        </select>
+    <label>5. CW Code</label>
+    <select id="cw_code" required onchange="loadDetails()" disabled>
+        <option value="">Select CW Code</option>
+    </select>
 
-        <label>4. Level</label>
-        <select id="level" name="level" required onchange="loadCodes()" disabled>
-            <option value="">Select Level</option>
-        </select>
+    <!-- Auto-filled Read-only section -->
+    <div id="details_section" class="hidden">
+        <hr>
+        <label>Description / Item</label>
+        <div id="desc_box" class="readonly-box"></div>
+        <input type="hidden" id="description">
 
-        <label>5. CW Code</label>
-        <select id="cw_code" name="cw_code" required onchange="loadDetails()" disabled>
-            <option value="">Select CW Code</option>
-        </select>
-
-        <!-- Auto-filled Read-only section -->
-        <div id="details_section" class="hidden">
-            <hr>
-            <label>Description / Item</label>
-            <div id="desc_box" class="readonly-box"></div>
-            <input type="hidden" id="description" name="description">
-
-            <div class="grid-2">
-                <div>
-                    <label>Item Type</label>
-                    <div id="item_box" class="readonly-box"></div>
-                    <input type="hidden" id="item_type" name="item_type">
-                </div>
-                <div>
-                    <label>Location</label>
-                    <div id="loc_box" class="readonly-box"></div>
-                    <input type="hidden" id="location" name="location">
-                </div>
+        <div class="grid-3" style="margin-top: 10px;">
+            <div>
+                <label>Item Type</label>
+                <div id="item_box" class="readonly-box"></div>
+                <input type="hidden" id="item_type">
             </div>
-
-            <div class="grid-2" style="margin-top: 10px;">
-                <div>
-                    <label>Alum Req</label>
-                    <div id="alum_req_box" class="readonly-box"></div>
-                    <input type="hidden" id="alum_req" name="alum_req">
-                </div>
-                <div>
-                    <label>Glass Fixed Req</label>
-                    <div id="glass_fixed_req_box" class="readonly-box"></div>
-                    <input type="hidden" id="glass_fixed_req" name="glass_fixed_req">
-                </div>
-                <div>
-                    <label>Glass Shutter Req</label>
-                    <div id="glass_shutter_req_box" class="readonly-box"></div>
-                    <input type="hidden" id="glass_shutter_req" name="glass_shutter_req">
-                </div>
+            <div>
+                <label>Location</label>
+                <div id="loc_box" class="readonly-box"></div>
+                <input type="hidden" id="location">
             </div>
-            <hr>
-
-            <!-- Inputs for the team -->
-            <label>Alum Installed</label>
-            <input type="number" name="alum_inst" required value="0" min="0">
-
-            <label>Glass Fixed Installed</label>
-            <input type="number" name="glass_fixed_inst" required value="0" min="0">
-
-            <label>Glass Shutter Installed</label>
-            <input type="number" name="glass_shutter_inst" required value="0" min="0">
-
-            <label>Notes / Status</label>
-            <input type="text" name="notes" placeholder="e.g. Broken, In progress">
         </div>
 
-        <button type="submit">Submit</button>
-    </form>
+        <div class="grid-3" style="margin-top: 10px;">
+            <div>
+                <label>Alum Req (Remaining)</label>
+                <div id="alum_req_box" class="readonly-box"></div>
+                <input type="hidden" id="alum_req">
+            </div>
+            <div>
+                <label>Glass Fixed Req (Rem)</label>
+                <div id="glass_fixed_req_box" class="readonly-box"></div>
+                <input type="hidden" id="glass_fixed_req">
+            </div>
+            <div>
+                <label>Glass Shutter Req (Rem)</label>
+                <div id="glass_shutter_req_box" class="readonly-box"></div>
+                <input type="hidden" id="glass_shutter_req">
+            </div>
+        </div>
+        <hr>
+
+        <div class="grid-3">
+            <div>
+                <label>Alum Installed</label>
+                <input type="number" id="alum_inst" value="0" min="0">
+            </div>
+            <div>
+                <label>Glass Fixed Inst</label>
+                <input type="number" id="glass_fixed_inst" value="0" min="0">
+            </div>
+            <div>
+                <label>Glass Shutter Inst</label>
+                <input type="number" id="glass_shutter_inst" value="0" min="0">
+            </div>
+        </div>
+
+        <button type="button" class="btn-add" onclick="addToCart()">➕ Add to Submit List</button>
+    </div>
+
+    <!-- The Cart (List of selected items) -->
+    <div id="cart_section" class="cart-box hidden">
+        <h3>Items to Submit:</h3>
+        <div id="cart_list"></div>
+
+        <label>Notes for this submission (Optional)</label>
+        <input type="text" id="notes" placeholder="e.g. Broken glass in 2 items">
+
+        <button type="button" class="btn-submit" onclick="submitAll()">SUBMIT ALL</button>
+    </div>
 
     <script>
+        let cart = [];
+
         function resetDropdown(id, placeholder) {
             const select = document.getElementById(id);
             select.innerHTML = `<option value="">${placeholder}</option>`;
@@ -116,8 +141,8 @@
 
         async function loadVillaTypes() {
             const zone = document.getElementById('zone').value;
-            resetDropdown('villa_type', 'Select Villa Type');
-            resetDropdown('villa_no', 'Select Villa No');
+            resetDropdown('villa_type', 'Select Type');
+            resetDropdown('villa_no', 'Select Villa');
             resetDropdown('level', 'Select Level');
             resetDropdown('cw_code', 'Select CW Code');
             document.getElementById('details_section').classList.add('hidden');
@@ -133,7 +158,7 @@
         async function loadVillas() {
             const zone = document.getElementById('zone').value;
             const villa_type = document.getElementById('villa_type').value;
-            resetDropdown('villa_no', 'Select Villa No');
+            resetDropdown('villa_no', 'Select Villa');
             resetDropdown('level', 'Select Level');
             resetDropdown('cw_code', 'Select CW Code');
             document.getElementById('details_section').classList.add('hidden');
@@ -171,10 +196,26 @@
             document.getElementById('details_section').classList.add('hidden');
 
             if (!level) return;
+
             const res = await fetch(`/api/codes?zone=${zone}&villa_type=${villa_type}&villa_no=${villa_no}&level=${level}`);
             const data = await res.json();
+
             const select = document.getElementById('cw_code');
-            data.forEach(code => select.innerHTML += `<option value="${code}">${code}</option>`);
+
+            data.forEach(item => {
+                const option = document.createElement('option');
+                option.value = item.cw_code;
+
+                if (item.is_completed) {
+                    option.text = `${item.cw_code} (Completed)`;
+                    option.disabled = true;
+                    option.style.color = "green";
+                } else {
+                    option.text = item.cw_code;
+                }
+                select.appendChild(option);
+            });
+
             select.disabled = false;
         }
 
@@ -190,29 +231,129 @@
                 return;
             }
 
-            const res = await fetch(`/api/code_details?zone=${zone}&villa_type=${villa_type}&villa_no=${villa_no}&level=${level}&cw_code=${cw_code}`);
+            // Note: We are fetching the REMAINING quantities from our updated API
+            const res = await fetch(`/api/codes?zone=${zone}&villa_type=${villa_type}&villa_no=${villa_no}&level=${level}`);
             const data = await res.json();
+            const itemData = data.find(i => i.cw_code === cw_code);
 
-            if (data.description) {
-                document.getElementById('desc_box').innerText = data.description;
-                document.getElementById('description').value = data.description;
+            // Fetch full details for description/location
+            const resDetails = await fetch(`/api/code_details?zone=${zone}&villa_type=${villa_type}&villa_no=${villa_no}&level=${level}&cw_code=${cw_code}`);
+            const details = await resDetails.json();
 
-                document.getElementById('item_box').innerText = data.item_type;
-                document.getElementById('item_type').value = data.item_type;
+            if (itemData && details.description) {
+                document.getElementById('desc_box').innerText = details.description;
+                document.getElementById('description').value = details.description;
 
-                document.getElementById('loc_box').innerText = data.location;
-                document.getElementById('location').value = data.location;
+                document.getElementById('item_box').innerText = details.item_type;
+                document.getElementById('item_type').value = details.item_type;
 
-                document.getElementById('alum_req_box').innerText = data.alum_req;
-                document.getElementById('alum_req').value = data.alum_req;
+                document.getElementById('loc_box').innerText = details.location;
+                document.getElementById('location').value = details.location;
 
-                document.getElementById('glass_fixed_req_box').innerText = data.glass_fixed_req;
-                document.getElementById('glass_fixed_req').value = data.glass_fixed_req;
+                // Show REMAINING quantities instead of total requirements
+                document.getElementById('alum_req_box').innerText = itemData.remaining_alum;
+                document.getElementById('alum_req').value = itemData.remaining_alum;
 
-                document.getElementById('glass_shutter_req_box').innerText = data.glass_shutter_req;
-                document.getElementById('glass_shutter_req').value = data.glass_shutter_req;
+                document.getElementById('glass_fixed_req_box').innerText = itemData.remaining_gfix;
+                document.getElementById('glass_fixed_req').value = itemData.remaining_gfix;
+
+                document.getElementById('glass_shutter_req_box').innerText = itemData.remaining_gshut;
+                document.getElementById('glass_shutter_req').value = itemData.remaining_gshut;
+
+                // Reset inputs to 0
+                const alumInput = document.getElementById('alum_inst');
+                const gfixInput = document.getElementById('glass_fixed_inst');
+                const gshutInput = document.getElementById('glass_shutter_inst');
+
+                alumInput.value = 0;
+                gfixInput.value = 0;
+                gshutInput.value = 0;
+
+                // BLOCK INPUTS IF REQUIRED IS 0
+                alumInput.disabled = (itemData.remaining_alum === 0);
+                gfixInput.disabled = (itemData.remaining_gfix === 0);
+                gshutInput.disabled = (itemData.remaining_gshut === 0);
 
                 document.getElementById('details_section').classList.remove('hidden');
+            }
+        }
+
+        function addToCart() {
+            const cw_code = document.getElementById('cw_code').value;
+
+            const item = {
+                cw_code: cw_code,
+                description: document.getElementById('description').value,
+                item_type: document.getElementById('item_type').value,
+                location: document.getElementById('location').value,
+                alum_req: parseInt(document.getElementById('alum_req').value) || 0,
+                glass_fixed_req: parseInt(document.getElementById('glass_fixed_req').value) || 0,
+                glass_shutter_req: parseInt(document.getElementById('glass_shutter_req').value) || 0,
+                alum_inst: parseInt(document.getElementById('alum_inst').value) || 0,
+                glass_fixed_inst: parseInt(document.getElementById('glass_fixed_inst').value) || 0,
+                glass_shutter_inst: parseInt(document.getElementById('glass_shutter_inst').value) || 0
+            };
+
+            cart.push(item);
+            renderCart();
+
+            document.getElementById('cw_code').value = "";
+            document.getElementById('details_section').classList.add('hidden');
+        }
+
+        function renderCart() {
+            const cartSection = document.getElementById('cart_section');
+            const list = document.getElementById('cart_list');
+
+            if (cart.length === 0) {
+                cartSection.classList.add('hidden');
+                return;
+            }
+
+            cartSection.classList.remove('hidden');
+            list.innerHTML = "";
+
+            cart.forEach((item, index) => {
+                list.innerHTML += `
+                    <div class="cart-item">
+                        <strong>${item.cw_code}</strong> - ${item.location}<br>
+                        <small>Alum Inst: ${item.alum_inst}, Glass Fix Inst: ${item.glass_fixed_inst}, Glass Shut Inst: ${item.glass_shutter_inst}</small>
+                    </div>
+                `;
+            });
+        }
+
+        async function submitAll() {
+            const team_leader = document.getElementById('team_leader').value;
+            if (!team_leader) {
+                alert("Please enter Team Leader Name first!");
+                return;
+            }
+            if (cart.length === 0) {
+                alert("Please add at least one CW Code to the list!");
+                return;
+            }
+
+            const payload = {
+                team_leader: team_leader,
+                zone: document.getElementById('zone').value,
+                villa_type: document.getElementById('villa_type').value,
+                villa_no: document.getElementById('villa_no').value,
+                level: document.getElementById('level').value,
+                notes: document.getElementById('notes').value,
+                items: cart
+            };
+
+            const res = await fetch('/submit', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+
+            if (res.ok) {
+                window.location.href = "/success";
+            } else {
+                alert("Error submitting form. Please try again.");
             }
         }
     </script>
