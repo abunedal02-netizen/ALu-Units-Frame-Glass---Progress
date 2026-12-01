@@ -206,7 +206,28 @@ async def submit_form(request: Request):
     cursor = conn.cursor()
 
     # Loop through each item the team added
+    # Loop through each item the team added
     for item in items:
+        # CHECK: Is this code already fully completed in the database?
+        cursor.execute("""
+            SELECT SUM(alum_inst), SUM(glass_fixed_inst), SUM(glass_shutter_inst)
+            FROM progress
+            WHERE zone = %s AND villa_type = %s AND villa_no = %s AND level = %s AND cw_code = %s
+        """, (zone, villa_type, villa_no, level, item['cw_code']))
+        result = cursor.fetchone()
+
+        already_alum = result[0] or 0
+        already_gfix = result[1] or 0
+        already_gshut = result[2] or 0
+
+        # If they try to submit an item that is already fully installed, skip it!
+        if (already_alum >= item['alum_req'] and
+                already_gfix >= item['glass_fixed_req'] and
+                already_gshut >= item['glass_shutter_req']):
+            print(f"Skipping duplicate submission for {item['cw_code']}")
+            continue  # Skip to the next item in the list
+
+        # If not completed, insert it normally
         cursor.execute("""
             INSERT INTO progress (team_leader, zone, villa_type, villa_no, level, cw_code, description, item_type, location, alum_req, glass_fixed_req, glass_shutter_req, alum_inst, glass_fixed_inst, glass_shutter_inst, notes)
             VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
@@ -221,7 +242,7 @@ async def submit_form(request: Request):
     cursor.close()
     conn.close()
 
-    return RedirectResponse(url="/success", status_code=303)
+    return JSONResponse(content={"status": "success"})
 
 
 @app.get("/download-excel")

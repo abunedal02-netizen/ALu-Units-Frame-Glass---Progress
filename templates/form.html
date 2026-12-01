@@ -130,7 +130,7 @@
         <button type="button" class="btn-submit" onclick="submitAll()">SUBMIT ALL</button>
     </div>
 
-    <script>
+       <script>
         let cart = [];
 
         function resetDropdown(id, placeholder) {
@@ -148,11 +148,13 @@
             document.getElementById('details_section').classList.add('hidden');
 
             if (!zone) return;
-            const res = await fetch(`/api/villa_types?zone=${zone}`);
-            const data = await res.json();
-            const select = document.getElementById('villa_type');
-            data.forEach(type => select.innerHTML += `<option value="${type}">${type}</option>`);
-            select.disabled = false;
+            try {
+                const res = await fetch(`/api/villa_types?zone=${zone}`);
+                const data = await res.json();
+                const select = document.getElementById('villa_type');
+                data.forEach(type => select.innerHTML += `<option value="${type}">${type}</option>`);
+                select.disabled = false;
+            } catch (e) { console.error(e); }
         }
 
         async function loadVillas() {
@@ -164,11 +166,13 @@
             document.getElementById('details_section').classList.add('hidden');
 
             if (!villa_type) return;
-            const res = await fetch(`/api/villas?zone=${zone}&villa_type=${villa_type}`);
-            const data = await res.json();
-            const select = document.getElementById('villa_no');
-            data.forEach(villa => select.innerHTML += `<option value="${villa}">${villa}</option>`);
-            select.disabled = false;
+            try {
+                const res = await fetch(`/api/villas?zone=${zone}&villa_type=${villa_type}`);
+                const data = await res.json();
+                const select = document.getElementById('villa_no');
+                data.forEach(villa => select.innerHTML += `<option value="${villa}">${villa}</option>`);
+                select.disabled = false;
+            } catch (e) { console.error(e); }
         }
 
         async function loadLevels() {
@@ -180,11 +184,13 @@
             document.getElementById('details_section').classList.add('hidden');
 
             if (!villa_no) return;
-            const res = await fetch(`/api/levels?zone=${zone}&villa_type=${villa_type}&villa_no=${villa_no}`);
-            const data = await res.json();
-            const select = document.getElementById('level');
-            data.forEach(level => select.innerHTML += `<option value="${level}">${level}</option>`);
-            select.disabled = false;
+            try {
+                const res = await fetch(`/api/levels?zone=${zone}&villa_type=${villa_type}&villa_no=${villa_no}`);
+                const data = await res.json();
+                const select = document.getElementById('level');
+                data.forEach(level => select.innerHTML += `<option value="${level}">${level}</option>`);
+                select.disabled = false;
+            } catch (e) { console.error(e); }
         }
 
         async function loadCodes() {
@@ -197,26 +203,27 @@
 
             if (!level) return;
 
-            const res = await fetch(`/api/codes?zone=${zone}&villa_type=${villa_type}&villa_no=${villa_no}&level=${level}`);
-            const data = await res.json();
+            try {
+                const res = await fetch(`/api/codes?zone=${zone}&villa_type=${villa_type}&villa_no=${villa_no}&level=${level}`);
+                const data = await res.json();
+                const select = document.getElementById('cw_code');
 
-            const select = document.getElementById('cw_code');
+                data.forEach(item => {
+                    const option = document.createElement('option');
+                    option.value = item.cw_code;
 
-            data.forEach(item => {
-                const option = document.createElement('option');
-                option.value = item.cw_code;
+                    if (item.is_completed) {
+                        option.text = `${item.cw_code} (Completed)`;
+                        option.disabled = true;
+                        option.style.color = "green";
+                    } else {
+                        option.text = item.cw_code;
+                    }
+                    select.appendChild(option);
+                });
 
-                if (item.is_completed) {
-                    option.text = `${item.cw_code} (Completed)`;
-                    option.disabled = true;
-                    option.style.color = "green";
-                } else {
-                    option.text = item.cw_code;
-                }
-                select.appendChild(option);
-            });
-
-            select.disabled = false;
+                select.disabled = false;
+            } catch (e) { console.error(e); }
         }
 
         async function loadDetails() {
@@ -231,51 +238,48 @@
                 return;
             }
 
-            // Note: We are fetching the REMAINING quantities from our updated API
-            const res = await fetch(`/api/codes?zone=${zone}&villa_type=${villa_type}&villa_no=${villa_no}&level=${level}`);
-            const data = await res.json();
-            const itemData = data.find(i => i.cw_code === cw_code);
+            try {
+                const res = await fetch(`/api/codes?zone=${zone}&villa_type=${villa_type}&villa_no=${villa_no}&level=${level}`);
+                const data = await res.json();
+                const itemData = data.find(i => i.cw_code === cw_code);
 
-            // Fetch full details for description/location
-            const resDetails = await fetch(`/api/code_details?zone=${zone}&villa_type=${villa_type}&villa_no=${villa_no}&level=${level}&cw_code=${cw_code}`);
-            const details = await resDetails.json();
+                const resDetails = await fetch(`/api/code_details?zone=${zone}&villa_type=${villa_type}&villa_no=${villa_no}&level=${level}&cw_code=${cw_code}`);
+                const details = await resDetails.json();
 
-            if (itemData && details.description) {
-                document.getElementById('desc_box').innerText = details.description;
-                document.getElementById('description').value = details.description;
+                if (itemData && details.description) {
+                    document.getElementById('desc_box').innerText = details.description;
+                    document.getElementById('description').value = details.description;
 
-                document.getElementById('item_box').innerText = details.item_type;
-                document.getElementById('item_type').value = details.item_type;
+                    document.getElementById('item_box').innerText = details.item_type;
+                    document.getElementById('item_type').value = details.item_type;
 
-                document.getElementById('loc_box').innerText = details.location;
-                document.getElementById('location').value = details.location;
+                    document.getElementById('loc_box').innerText = details.location;
+                    document.getElementById('location').value = details.location;
 
-                // Show REMAINING quantities instead of total requirements
-                document.getElementById('alum_req_box').innerText = itemData.remaining_alum;
-                document.getElementById('alum_req').value = itemData.remaining_alum;
+                    document.getElementById('alum_req_box').innerText = itemData.remaining_alum;
+                    document.getElementById('alum_req').value = itemData.remaining_alum;
 
-                document.getElementById('glass_fixed_req_box').innerText = itemData.remaining_gfix;
-                document.getElementById('glass_fixed_req').value = itemData.remaining_gfix;
+                    document.getElementById('glass_fixed_req_box').innerText = itemData.remaining_gfix;
+                    document.getElementById('glass_fixed_req').value = itemData.remaining_gfix;
 
-                document.getElementById('glass_shutter_req_box').innerText = itemData.remaining_gshut;
-                document.getElementById('glass_shutter_req').value = itemData.remaining_gshut;
+                    document.getElementById('glass_shutter_req_box').innerText = itemData.remaining_gshut;
+                    document.getElementById('glass_shutter_req').value = itemData.remaining_gshut;
 
-                // Reset inputs to 0
-                const alumInput = document.getElementById('alum_inst');
-                const gfixInput = document.getElementById('glass_fixed_inst');
-                const gshutInput = document.getElementById('glass_shutter_inst');
+                    const alumInput = document.getElementById('alum_inst');
+                    const gfixInput = document.getElementById('glass_fixed_inst');
+                    const gshutInput = document.getElementById('glass_shutter_inst');
 
-                alumInput.value = 0;
-                gfixInput.value = 0;
-                gshutInput.value = 0;
+                    alumInput.value = 0;
+                    gfixInput.value = 0;
+                    gshutInput.value = 0;
 
-                // BLOCK INPUTS IF REQUIRED IS 0
-                alumInput.disabled = (itemData.remaining_alum === 0);
-                gfixInput.disabled = (itemData.remaining_gfix === 0);
-                gshutInput.disabled = (itemData.remaining_gshut === 0);
+                    alumInput.disabled = (itemData.remaining_alum === 0);
+                    gfixInput.disabled = (itemData.remaining_gfix === 0);
+                    gshutInput.disabled = (itemData.remaining_gshut === 0);
 
-                document.getElementById('details_section').classList.remove('hidden');
-            }
+                    document.getElementById('details_section').classList.remove('hidden');
+                }
+            } catch (e) { console.error(e); }
         }
 
         function addToCart() {
@@ -334,6 +338,10 @@
                 return;
             }
 
+            const submitBtn = document.querySelector('.btn-submit');
+            submitBtn.disabled = true;
+            submitBtn.innerText = "SUBMITTING...";
+
             const payload = {
                 team_leader: team_leader,
                 zone: document.getElementById('zone').value,
@@ -344,16 +352,27 @@
                 items: cart
             };
 
-            const res = await fetch('/submit', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(payload)
-            });
+            try {
+                const res = await fetch('/submit', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
 
-            if (res.ok) {
-                window.location.href = "/success";
-            } else {
-                alert("Error submitting form. Please try again.");
+                if (res.ok) {
+                    cart = [];
+                    document.getElementById('cart_list').innerHTML = '';
+                    document.getElementById('cart_section').classList.add('hidden');
+                    window.location.href = "/success";
+                } else {
+                    alert("Server responded with an error. Please try again.");
+                    submitBtn.disabled = false;
+                    submitBtn.innerText = "SUBMIT ALL";
+                }
+            } catch (error) {
+                alert("Network error. Please try again.");
+                submitBtn.disabled = false;
+                submitBtn.innerText = "SUBMIT ALL";
             }
         }
     </script>
