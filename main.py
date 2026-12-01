@@ -11,9 +11,15 @@ from openpyxl.styles import Font, PatternFill
 app = FastAPI()
 templates = Jinja2Templates(directory="templates")
 
-# ⚠️ PASTE YOUR SUPABASE CONNECTION STRING HERE
-# Make sure to replace [YOUR-PASSWORD] with your actual database password!
-DATABASE_URL = "postgresql://postgres.socnpniyarjppyntykqg:X4n2DcaVRos4yx1I@aws-0-ap-northeast-1.pooler.supabase.com:5432/postgres"
+import os # Make sure this is at the very top of your file
+
+# ⚠️ SECURE DATABASE CONNECTION
+# Render will use the hidden Environment Variable.
+# Your laptop will use the fallback string below.
+DATABASE_URL = os.environ.get(
+    "DATABASE_URL",
+    "postgresql://postgres.socnpniyarjppyntykqg:X4n2DcaVRos4yx1@aws-0-ap-northeast-1.pooler.supabase.com:5432/postgres"
+)
 def get_db():
     # Connect to Supabase PostgreSQL
     return psycopg2.connect(DATABASE_URL)
