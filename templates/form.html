@@ -5,36 +5,216 @@
     <title>Site Progress Form</title>
     <style>
         body { font-family: Arial, sans-serif; max-width: 500px; margin: 20px auto; padding: 0 12px; }
-        label { display: block; margin-top: 12px; font-weight: bold; }
-        input, select { width: 100%; padding: 10px; font-size: 16px; margin-top: 4px; box-sizing: border-box; }
-        button { margin-top: 20px; width: 100%; padding: 14px; font-size: 18px; background: #0b6cf0; color: white; border: none; border-radius: 6px; }
+        label { display: block; margin-top: 12px; font-weight: bold; font-size: 14px; color: #333;}
+        input, select, textarea { width: 100%; padding: 10px; font-size: 16px; margin-top: 4px; box-sizing: border-box; border: 1px solid #ccc; border-radius: 4px;}
+        .readonly-box { background-color: #f0f0f0; border: 1px solid #ccc; padding: 10px; border-radius: 4px; margin-top: 4px; font-size: 14px; color: #555; }
+        button { margin-top: 20px; width: 100%; padding: 14px; font-size: 18px; background: #0b6cf0; color: white; border: none; border-radius: 6px; cursor: pointer; }
+        .hidden { display: none; }
+        hr { margin: 20px 0; border: 0; border-top: 1px solid #eee; }
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     </style>
 </head>
 <body>
     <h2>Site Progress Update</h2>
     <form method="post" action="/submit">
-        <label>Site Name</label>
-        <input type="text" name="site_name" required>
 
-        <label>Floor / Area</label>
-        <input type="text" name="floor" placeholder="e.g. 3rd floor">
+        <label>Team Leader Name</label>
+        <input type="text" name="team_leader" required placeholder="Enter your name">
 
-        <label>Task</label>
-        <input type="text" name="task" required placeholder="e.g. rebar installation">
-
-        <label>Status</label>
-        <select name="status" required>
-            <option value="Not started">Not started</option>
-            <option value="In progress">In progress</option>
-            <option value="Completed">Completed</option>
-            <option value="Delayed">Delayed</option>
+        <label>1. Zone</label>
+        <select id="zone" name="zone" required onchange="loadVillaTypes()">
+            <option value="">Select Zone</option>
+            <option value="1">Zone 1</option>
+            <option value="2">Zone 2</option>
+            <option value="3">Zone 3</option>
+            <option value="4">Zone 4</option>
+            <option value="5">Zone 5</option>
         </select>
 
-        <label>Date</label>
-        <input type="date" name="report_date" value="{{ today }}" required>
+        <label>2. Villa Type</label>
+        <select id="villa_type" name="villa_type" required onchange="loadVillas()" disabled>
+            <option value="">Select Villa Type</option>
+        </select>
+
+        <label>3. Villa Number</label>
+        <select id="villa_no" name="villa_no" required onchange="loadLevels()" disabled>
+            <option value="">Select Villa No</option>
+        </select>
+
+        <label>4. Level</label>
+        <select id="level" name="level" required onchange="loadCodes()" disabled>
+            <option value="">Select Level</option>
+        </select>
+
+        <label>5. CW Code</label>
+        <select id="cw_code" name="cw_code" required onchange="loadDetails()" disabled>
+            <option value="">Select CW Code</option>
+        </select>
+
+        <!-- Auto-filled Read-only section -->
+        <div id="details_section" class="hidden">
+            <hr>
+            <label>Description / Item</label>
+            <div id="desc_box" class="readonly-box"></div>
+            <input type="hidden" id="description" name="description">
+
+            <div class="grid-2">
+                <div>
+                    <label>Item Type</label>
+                    <div id="item_box" class="readonly-box"></div>
+                    <input type="hidden" id="item_type" name="item_type">
+                </div>
+                <div>
+                    <label>Location</label>
+                    <div id="loc_box" class="readonly-box"></div>
+                    <input type="hidden" id="location" name="location">
+                </div>
+            </div>
+
+            <div class="grid-2" style="margin-top: 10px;">
+                <div>
+                    <label>Alum Req</label>
+                    <div id="alum_req_box" class="readonly-box"></div>
+                    <input type="hidden" id="alum_req" name="alum_req">
+                </div>
+                <div>
+                    <label>Glass Fixed Req</label>
+                    <div id="glass_fixed_req_box" class="readonly-box"></div>
+                    <input type="hidden" id="glass_fixed_req" name="glass_fixed_req">
+                </div>
+                <div>
+                    <label>Glass Shutter Req</label>
+                    <div id="glass_shutter_req_box" class="readonly-box"></div>
+                    <input type="hidden" id="glass_shutter_req" name="glass_shutter_req">
+                </div>
+            </div>
+            <hr>
+
+            <!-- Inputs for the team -->
+            <label>Alum Installed</label>
+            <input type="number" name="alum_inst" required value="0" min="0">
+
+            <label>Glass Fixed Installed</label>
+            <input type="number" name="glass_fixed_inst" required value="0" min="0">
+
+            <label>Glass Shutter Installed</label>
+            <input type="number" name="glass_shutter_inst" required value="0" min="0">
+
+            <label>Notes / Status</label>
+            <input type="text" name="notes" placeholder="e.g. Broken, In progress">
+        </div>
 
         <button type="submit">Submit</button>
     </form>
-    <p><a href="/list">View all submissions</a></p>
+
+    <script>
+        function resetDropdown(id, placeholder) {
+            const select = document.getElementById(id);
+            select.innerHTML = `<option value="">${placeholder}</option>`;
+            select.disabled = true;
+        }
+
+        async function loadVillaTypes() {
+            const zone = document.getElementById('zone').value;
+            resetDropdown('villa_type', 'Select Villa Type');
+            resetDropdown('villa_no', 'Select Villa No');
+            resetDropdown('level', 'Select Level');
+            resetDropdown('cw_code', 'Select CW Code');
+            document.getElementById('details_section').classList.add('hidden');
+
+            if (!zone) return;
+            const res = await fetch(`/api/villa_types?zone=${zone}`);
+            const data = await res.json();
+            const select = document.getElementById('villa_type');
+            data.forEach(type => select.innerHTML += `<option value="${type}">${type}</option>`);
+            select.disabled = false;
+        }
+
+        async function loadVillas() {
+            const zone = document.getElementById('zone').value;
+            const villa_type = document.getElementById('villa_type').value;
+            resetDropdown('villa_no', 'Select Villa No');
+            resetDropdown('level', 'Select Level');
+            resetDropdown('cw_code', 'Select CW Code');
+            document.getElementById('details_section').classList.add('hidden');
+
+            if (!villa_type) return;
+            const res = await fetch(`/api/villas?zone=${zone}&villa_type=${villa_type}`);
+            const data = await res.json();
+            const select = document.getElementById('villa_no');
+            data.forEach(villa => select.innerHTML += `<option value="${villa}">${villa}</option>`);
+            select.disabled = false;
+        }
+
+        async function loadLevels() {
+            const zone = document.getElementById('zone').value;
+            const villa_type = document.getElementById('villa_type').value;
+            const villa_no = document.getElementById('villa_no').value;
+            resetDropdown('level', 'Select Level');
+            resetDropdown('cw_code', 'Select CW Code');
+            document.getElementById('details_section').classList.add('hidden');
+
+            if (!villa_no) return;
+            const res = await fetch(`/api/levels?zone=${zone}&villa_type=${villa_type}&villa_no=${villa_no}`);
+            const data = await res.json();
+            const select = document.getElementById('level');
+            data.forEach(level => select.innerHTML += `<option value="${level}">${level}</option>`);
+            select.disabled = false;
+        }
+
+        async function loadCodes() {
+            const zone = document.getElementById('zone').value;
+            const villa_type = document.getElementById('villa_type').value;
+            const villa_no = document.getElementById('villa_no').value;
+            const level = document.getElementById('level').value;
+            resetDropdown('cw_code', 'Select CW Code');
+            document.getElementById('details_section').classList.add('hidden');
+
+            if (!level) return;
+            const res = await fetch(`/api/codes?zone=${zone}&villa_type=${villa_type}&villa_no=${villa_no}&level=${level}`);
+            const data = await res.json();
+            const select = document.getElementById('cw_code');
+            data.forEach(code => select.innerHTML += `<option value="${code}">${code}</option>`);
+            select.disabled = false;
+        }
+
+        async function loadDetails() {
+            const zone = document.getElementById('zone').value;
+            const villa_type = document.getElementById('villa_type').value;
+            const villa_no = document.getElementById('villa_no').value;
+            const level = document.getElementById('level').value;
+            const cw_code = document.getElementById('cw_code').value;
+
+            if (!cw_code) {
+                document.getElementById('details_section').classList.add('hidden');
+                return;
+            }
+
+            const res = await fetch(`/api/code_details?zone=${zone}&villa_type=${villa_type}&villa_no=${villa_no}&level=${level}&cw_code=${cw_code}`);
+            const data = await res.json();
+
+            if (data.description) {
+                document.getElementById('desc_box').innerText = data.description;
+                document.getElementById('description').value = data.description;
+
+                document.getElementById('item_box').innerText = data.item_type;
+                document.getElementById('item_type').value = data.item_type;
+
+                document.getElementById('loc_box').innerText = data.location;
+                document.getElementById('location').value = data.location;
+
+                document.getElementById('alum_req_box').innerText = data.alum_req;
+                document.getElementById('alum_req').value = data.alum_req;
+
+                document.getElementById('glass_fixed_req_box').innerText = data.glass_fixed_req;
+                document.getElementById('glass_fixed_req').value = data.glass_fixed_req;
+
+                document.getElementById('glass_shutter_req_box').innerText = data.glass_shutter_req;
+                document.getElementById('glass_shutter_req').value = data.glass_shutter_req;
+
+                document.getElementById('details_section').classList.remove('hidden');
+            }
+        }
+    </script>
 </body>
 </html>

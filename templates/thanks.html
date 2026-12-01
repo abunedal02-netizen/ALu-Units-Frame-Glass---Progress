@@ -6,12 +6,14 @@
     <style>
         body { font-family: Arial, sans-serif; max-width: 500px; margin: 40px auto; padding: 0 12px; text-align: center; }
         .ok { font-size: 48px; }
+        .btn { display: inline-block; margin-top: 20px; padding: 12px 24px; background: #0b6cf0; color: white; text-decoration: none; border-radius: 6px; font-weight: bold; }
     </style>
 </head>
 <body>
     <div class="ok">✅</div>
-    <h2>Submitted!</h2>
-    <p><strong>{{ site_name }}</strong> — {{ task }}</p>
-    <p><a href="/">Submit another</a> | <a href="/list">View all</a></p>
+    <h2>Submitted Successfully!</h2>
+    <p><strong>{{ site_name }}</strong></p>
+    <p>{{ task }}</p>
+    <a href="/" class="btn">Submit Another</a>
 </body>
 </html>
