@@ -84,7 +84,7 @@
 
         <div class="grid-3" style="margin-top: 10px;">
             <div>
-                <label>Alum Req (Remaining)</label>
+                <label>Alum Req (Rem)</label>
                 <div id="alum_req_box" class="readonly-box"></div>
                 <input type="hidden" id="alum_req">
             </div>
@@ -271,32 +271,25 @@
                     document.getElementById('glass_shutter_req_box').innerText = itemData.remaining_gshut;
                     document.getElementById('glass_shutter_req').value = itemData.remaining_gshut;
 
-                    // NEW DROPDOWN LOGIC HERE:
+                    // Populate Dropdowns
                     const alumSelect = document.getElementById('alum_inst');
                     const gfixSelect = document.getElementById('glass_fixed_inst');
                     const gshutSelect = document.getElementById('glass_shutter_inst');
 
-                    // Clear old options
                     alumSelect.innerHTML = '<option value="0">0</option>';
                     gfixSelect.innerHTML = '<option value="0">0</option>';
                     gshutSelect.innerHTML = '<option value="0">0</option>';
 
-                    // Fill Alum Dropdown
                     for (let i = 1; i <= itemData.remaining_alum; i++) {
                         alumSelect.innerHTML += `<option value="${i}">${i}</option>`;
                     }
-
-                    // Fill Glass Fixed Dropdown
                     for (let i = 1; i <= itemData.remaining_gfix; i++) {
                         gfixSelect.innerHTML += `<option value="${i}">${i}</option>`;
                     }
-
-                    // Fill Glass Shutter Dropdown
                     for (let i = 1; i <= itemData.remaining_gshut; i++) {
                         gshutSelect.innerHTML += `<option value="${i}">${i}</option>`;
                     }
 
-                    // Disable if remaining is 0
                     alumSelect.disabled = (itemData.remaining_alum === 0);
                     gfixSelect.disabled = (itemData.remaining_gfix === 0);
                     gshutSelect.disabled = (itemData.remaining_gshut === 0);
@@ -309,6 +302,13 @@
         function addToCart() {
             const cw_code = document.getElementById('cw_code').value;
 
+            // 🔥 THE FIX: Check if this code is already in the cart
+            const isDuplicate = cart.some(item => item.cw_code === cw_code);
+            if (isDuplicate) {
+                alert("This CW Code is already in your list! Please select a different one.");
+                return; // Stop the function here
+            }
+
             const item = {
                 cw_code: cw_code,
                 description: document.getElementById('description').value,
@@ -317,7 +317,6 @@
                 alum_req: parseInt(document.getElementById('alum_req').value) || 0,
                 glass_fixed_req: parseInt(document.getElementById('glass_fixed_req').value) || 0,
                 glass_shutter_req: parseInt(document.getElementById('glass_shutter_req').value) || 0,
-                // These now pull from the dropdown selects
                 alum_inst: parseInt(document.getElementById('alum_inst').value) || 0,
                 glass_fixed_inst: parseInt(document.getElementById('glass_fixed_inst').value) || 0,
                 glass_shutter_inst: parseInt(document.getElementById('glass_shutter_inst').value) || 0
