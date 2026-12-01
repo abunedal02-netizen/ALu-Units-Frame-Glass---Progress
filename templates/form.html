@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Site Progress Form</title>
+    <style>
+        body { font-family: Arial, sans-serif; max-width: 500px; margin: 20px auto; padding: 0 12px; }
+        label { display: block; margin-top: 12px; font-weight: bold; }
+        input, select { width: 100%; padding: 10px; font-size: 16px; margin-top: 4px; box-sizing: border-box; }
+        button { margin-top: 20px; width: 100%; padding: 14px; font-size: 18px; background: #0b6cf0; color: white; border: none; border-radius: 6px; }
+    </style>
+</head>
+<body>
+    <h2>Site Progress Update</h2>
+    <form method="post" action="/submit">
+        <label>Site Name</label>
+        <input type="text" name="site_name" required>
+
+        <label>Floor / Area</label>
+        <input type="text" name="floor" placeholder="e.g. 3rd floor">
+
+        <label>Task</label>
+        <input type="text" name="task" required placeholder="e.g. rebar installation">
+
+        <label>Status</label>
+        <select name="status" required>
+            <option value="Not started">Not started</option>
+            <option value="In progress">In progress</option>
+            <option value="Completed">Completed</option>
+            <option value="Delayed">Delayed</option>
+        </select>
+
+        <label>Date</label>
+        <input type="date" name="report_date" value="{{ today }}" required>
+
+        <button type="submit">Submit</button>
+    </form>
+    <p><a href="/list">View all submissions</a></p>
+</body>
+</html>

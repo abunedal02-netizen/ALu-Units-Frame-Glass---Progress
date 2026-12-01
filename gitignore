@@ -1,0 +1,4 @@
+.venv/
+progress.db
+progress_report.xlsx
+__pycache__/
