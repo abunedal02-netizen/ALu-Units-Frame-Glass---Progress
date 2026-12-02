@@ -6,15 +6,44 @@
     <style>
         body { font-family: Arial, sans-serif; max-width: 600px; margin: 20px auto; padding: 0 12px; }
         label { display: block; margin-top: 12px; font-weight: bold; font-size: 14px; color: #333;}
-        input, select, textarea { width: 100%; padding: 10px; font-size: 16px; margin-top: 4px; box-sizing: border-box; border: 1px solid #ccc; border-radius: 4px;}
+
+        input, select, textarea {
+            width: 100%;
+            padding: 10px;
+            font-size: 14px;
+            margin-top: 4px;
+            box-sizing: border-box;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            text-overflow: ellipsis;
+        }
+
+        select { font-weight: 500; }
         select:disabled { background-color: #e9ecef; color: #6c757d; cursor: not-allowed; }
-        .readonly-box { background-color: #f0f0f0; border: 1px solid #ccc; padding: 10px; border-radius: 4px; margin-top: 4px; font-size: 14px; color: #555; }
+
+        .readonly-box { background-color: #f0f0f0; border: 1px solid #ccc; padding: 10px; border-radius: 4px; margin-top: 4px; font-size: 13px; color: #555; word-wrap: break-word;}
+
         button { margin-top: 15px; width: 100%; padding: 12px; font-size: 16px; background: #0b6cf0; color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: bold;}
         .hidden { display: none; }
         hr { margin: 20px 0; border: 0; border-top: 1px solid #eee; }
-        .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
         .cart-box { border: 2px solid #0b6cf0; padding: 10px; margin-top: 20px; border-radius: 6px; background-color: #f9fbff;}
-        .cart-item { border-bottom: 1px solid #ccc; padding: 8px 0; font-size: 14px; }
+        .cart-item { border-bottom: 1px solid #ccc; padding: 8px 0; font-size: 14px; word-wrap: break-word; display: flex; justify-content: space-between; align-items: center; }
+
+        .btn-remove {
+            background: #dc3545;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            padding: 5px 10px;
+            font-size: 14px;
+            cursor: pointer;
+            width: auto;
+            margin-top: 0;
+        }
+
         .btn-add { background: #28a745; }
         .btn-submit { background: #0b6cf0; margin-top: 20px; font-size: 18px;}
         option:disabled { color: #ccc; background-color: #f5f5f5; font-style: italic; }
@@ -36,13 +65,12 @@
         <option value="5">Zone 5</option>
     </select>
 
-    <div class="grid-3">
-        <div>
-            <label>2. Villa Type</label>
-            <select id="villa_type" required onchange="loadVillas()" disabled>
-                <option value="">Select Type</option>
-            </select>
-        </div>
+    <label>2. Villa Type</label>
+    <select id="villa_type" required onchange="loadVillas()" disabled>
+        <option value="">Select Type</option>
+    </select>
+
+    <div class="grid-2">
         <div>
             <label>3. Villa No</label>
             <select id="villa_no" required onchange="loadLevels()" disabled>
@@ -69,7 +97,7 @@
         <div id="desc_box" class="readonly-box"></div>
         <input type="hidden" id="description">
 
-        <div class="grid-3" style="margin-top: 10px;">
+        <div class="grid-2" style="margin-top: 10px;">
             <div>
                 <label>Item Type</label>
                 <div id="item_box" class="readonly-box"></div>
@@ -82,7 +110,7 @@
             </div>
         </div>
 
-        <div class="grid-3" style="margin-top: 10px;">
+        <div class="grid-2" style="margin-top: 10px;">
             <div>
                 <label>Alum Req (Rem)</label>
                 <div id="alum_req_box" class="readonly-box"></div>
@@ -93,15 +121,18 @@
                 <div id="glass_fixed_req_box" class="readonly-box"></div>
                 <input type="hidden" id="glass_fixed_req">
             </div>
-            <div>
-                <label>Glass Shutter Req (Rem)</label>
-                <div id="glass_shutter_req_box" class="readonly-box"></div>
-                <input type="hidden" id="glass_shutter_req">
-            </div>
         </div>
+
+        <!-- FULL WIDTH FOR GLASS SHUTTER REQ -->
+        <div style="margin-top: 10px;">
+            <label>Glass Shutter Req (Rem)</label>
+            <div id="glass_shutter_req_box" class="readonly-box"></div>
+            <input type="hidden" id="glass_shutter_req">
+        </div>
+
         <hr>
 
-        <div class="grid-3">
+        <div class="grid-2">
             <div>
                 <label>Alum Installed</label>
                 <select id="alum_inst" required>
@@ -114,12 +145,14 @@
                     <option value="0">0</option>
                 </select>
             </div>
-            <div>
-                <label>Glass Shutter Inst</label>
-                <select id="glass_shutter_inst" required>
-                    <option value="0">0</option>
-                </select>
-            </div>
+        </div>
+
+        <!-- FULL WIDTH FOR GLASS SHUTTER INST -->
+        <div style="margin-top: 10px;">
+            <label>Glass Shutter Inst</label>
+            <select id="glass_shutter_inst" required>
+                <option value="0">0</option>
+            </select>
         </div>
 
         <button type="button" class="btn-add" onclick="addToCart()">➕ Add to Submit List</button>
@@ -155,7 +188,7 @@
 
             if (!zone) return;
             try {
-                const res = await fetch(`/api/villa_types?zone=${zone}`);
+                const res = await fetch(`/api/villa_types?zone=${encodeURIComponent(zone)}`);
                 const data = await res.json();
                 const select = document.getElementById('villa_type');
                 data.forEach(type => select.innerHTML += `<option value="${type}">${type}</option>`);
@@ -173,7 +206,7 @@
 
             if (!villa_type) return;
             try {
-                const res = await fetch(`/api/villas?zone=${zone}&villa_type=${villa_type}`);
+                const res = await fetch(`/api/villas?zone=${encodeURIComponent(zone)}&villa_type=${encodeURIComponent(villa_type)}`);
                 const data = await res.json();
                 const select = document.getElementById('villa_no');
                 data.forEach(villa => select.innerHTML += `<option value="${villa}">${villa}</option>`);
@@ -191,7 +224,7 @@
 
             if (!villa_no) return;
             try {
-                const res = await fetch(`/api/levels?zone=${zone}&villa_type=${villa_type}&villa_no=${villa_no}`);
+                const res = await fetch(`/api/levels?zone=${encodeURIComponent(zone)}&villa_type=${encodeURIComponent(villa_type)}&villa_no=${encodeURIComponent(villa_no)}`);
                 const data = await res.json();
                 const select = document.getElementById('level');
                 data.forEach(level => select.innerHTML += `<option value="${level}">${level}</option>`);
@@ -210,7 +243,7 @@
             if (!level) return;
 
             try {
-                const res = await fetch(`/api/codes?zone=${zone}&villa_type=${villa_type}&villa_no=${villa_no}&level=${level}`);
+                const res = await fetch(`/api/codes?zone=${encodeURIComponent(zone)}&villa_type=${encodeURIComponent(villa_type)}&villa_no=${encodeURIComponent(villa_no)}&level=${encodeURIComponent(level)}`);
                 const data = await res.json();
                 const select = document.getElementById('cw_code');
 
@@ -245,11 +278,11 @@
             }
 
             try {
-                const res = await fetch(`/api/codes?zone=${zone}&villa_type=${villa_type}&villa_no=${villa_no}&level=${level}`);
+                const res = await fetch(`/api/codes?zone=${encodeURIComponent(zone)}&villa_type=${encodeURIComponent(villa_type)}&villa_no=${encodeURIComponent(villa_no)}&level=${encodeURIComponent(level)}`);
                 const data = await res.json();
                 const itemData = data.find(i => i.cw_code === cw_code);
 
-                const resDetails = await fetch(`/api/code_details?zone=${zone}&villa_type=${villa_type}&villa_no=${villa_no}&level=${level}&cw_code=${cw_code}`);
+                const resDetails = await fetch(`/api/code_details?zone=${encodeURIComponent(zone)}&villa_type=${encodeURIComponent(villa_type)}&villa_no=${encodeURIComponent(villa_no)}&level=${encodeURIComponent(level)}&cw_code=${encodeURIComponent(cw_code)}`);
                 const details = await resDetails.json();
 
                 if (itemData && details.description) {
@@ -271,7 +304,6 @@
                     document.getElementById('glass_shutter_req_box').innerText = itemData.remaining_gshut;
                     document.getElementById('glass_shutter_req').value = itemData.remaining_gshut;
 
-                    // Populate Dropdowns
                     const alumSelect = document.getElementById('alum_inst');
                     const gfixSelect = document.getElementById('glass_fixed_inst');
                     const gshutSelect = document.getElementById('glass_shutter_inst');
@@ -302,11 +334,10 @@
         function addToCart() {
             const cw_code = document.getElementById('cw_code').value;
 
-            // 🔥 THE FIX: Check if this code is already in the cart
             const isDuplicate = cart.some(item => item.cw_code === cw_code);
             if (isDuplicate) {
                 alert("This CW Code is already in your list! Please select a different one.");
-                return; // Stop the function here
+                return;
             }
 
             const item = {
@@ -329,6 +360,11 @@
             document.getElementById('details_section').classList.add('hidden');
         }
 
+        function removeFromCart(index) {
+            cart.splice(index, 1);
+            renderCart();
+        }
+
         function renderCart() {
             const cartSection = document.getElementById('cart_section');
             const list = document.getElementById('cart_list');
@@ -344,8 +380,11 @@
             cart.forEach((item, index) => {
                 list.innerHTML += `
                     <div class="cart-item">
-                        <strong>${item.cw_code}</strong> - ${item.location}<br>
-                        <small>Alum Inst: ${item.alum_inst}, Glass Fix Inst: ${item.glass_fixed_inst}, Glass Shut Inst: ${item.glass_shutter_inst}</small>
+                        <div>
+                            <strong>${item.cw_code}</strong> - ${item.location}<br>
+                            <small>Alum Inst: ${item.alum_inst}, Glass Fix Inst: ${item.glass_fixed_inst}, Glass Shut Inst: ${item.glass_shutter_inst}</small>
+                        </div>
+                        <button type="button" class="btn-remove" onclick="removeFromCart(${index})">❌</button>
                     </div>
                 `;
             });
