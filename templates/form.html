@@ -97,6 +97,14 @@
         <div id="desc_box" class="readonly-box"></div>
         <input type="hidden" id="description">
 
+        <!-- CLICKABLE IMAGE ADDED HERE -->
+        <div id="image_container" class="hidden" style="text-align: center; margin-top: 10px;">
+            <a id="cw_image_link" href="" target="_blank">
+                <img id="cw_image" src="" alt="Tap to enlarge" style="max-width: 100%; max-height: 200px; border-radius: 6px; border: 1px solid #ccc; cursor: pointer;">
+            </a>
+            <p style="font-size: 12px; color: #0b6cf0; margin-top: 5px;">👆 Tap image to zoom in</p>
+        </div>
+
         <div class="grid-2" style="margin-top: 10px;">
             <div>
                 <label>Item Type</label>
@@ -123,7 +131,6 @@
             </div>
         </div>
 
-        <!-- FULL WIDTH FOR GLASS SHUTTER REQ -->
         <div style="margin-top: 10px;">
             <label>Glass Shutter Req (Rem)</label>
             <div id="glass_shutter_req_box" class="readonly-box"></div>
@@ -147,12 +154,16 @@
             </div>
         </div>
 
-        <!-- FULL WIDTH FOR GLASS SHUTTER INST -->
         <div style="margin-top: 10px;">
             <label>Glass Shutter Inst</label>
             <select id="glass_shutter_inst" required>
                 <option value="0">0</option>
             </select>
+        </div>
+
+        <div style="margin-top: 15px;">
+            <label>Note / Status for this item</label>
+            <input type="text" id="item_notes" placeholder="e.g. Broken glass, Waiting for material">
         </div>
 
         <button type="button" class="btn-add" onclick="addToCart()">➕ Add to Submit List</button>
@@ -163,8 +174,8 @@
         <h3>Items to Submit:</h3>
         <div id="cart_list"></div>
 
-        <label>Notes for this submission (Optional)</label>
-        <input type="text" id="notes" placeholder="e.g. Broken glass in 2 items">
+        <label>General Notes for this submission (Optional)</label>
+        <input type="text" id="general_notes" placeholder="e.g. General note for the whole batch">
 
         <button type="button" class="btn-submit" onclick="submitAll()">SUBMIT ALL</button>
     </div>
@@ -289,6 +300,19 @@
                     document.getElementById('desc_box').innerText = details.description;
                     document.getElementById('description').value = details.description;
 
+                    // Display Image and set the link for zooming
+                    const imgContainer = document.getElementById('image_container');
+                    const imgElement = document.getElementById('cw_image');
+                    const imgLink = document.getElementById('cw_image_link');
+
+                    if (details.image_url) {
+                        imgElement.src = details.image_url;
+                        imgLink.href = details.image_url; // Sets the link to open in new tab
+                        imgContainer.classList.remove('hidden');
+                    } else {
+                        imgContainer.classList.add('hidden');
+                    }
+
                     document.getElementById('item_box').innerText = details.item_type;
                     document.getElementById('item_type').value = details.item_type;
 
@@ -326,6 +350,8 @@
                     gfixSelect.disabled = (itemData.remaining_gfix === 0);
                     gshutSelect.disabled = (itemData.remaining_gshut === 0);
 
+                    document.getElementById('item_notes').value = "";
+
                     document.getElementById('details_section').classList.remove('hidden');
                 }
             } catch (e) { console.error(e); }
@@ -350,7 +376,8 @@
                 glass_shutter_req: parseInt(document.getElementById('glass_shutter_req').value) || 0,
                 alum_inst: parseInt(document.getElementById('alum_inst').value) || 0,
                 glass_fixed_inst: parseInt(document.getElementById('glass_fixed_inst').value) || 0,
-                glass_shutter_inst: parseInt(document.getElementById('glass_shutter_inst').value) || 0
+                glass_shutter_inst: parseInt(document.getElementById('glass_shutter_inst').value) || 0,
+                item_notes: document.getElementById('item_notes').value
             };
 
             cart.push(item);
@@ -378,11 +405,14 @@
             list.innerHTML = "";
 
             cart.forEach((item, index) => {
+                let noteHtml = item.item_notes ? `<br><span style="color: #dc3545; font-weight: bold;">Note: ${item.item_notes}</span>` : '';
+
                 list.innerHTML += `
                     <div class="cart-item">
                         <div>
                             <strong>${item.cw_code}</strong> - ${item.location}<br>
                             <small>Alum Inst: ${item.alum_inst}, Glass Fix Inst: ${item.glass_fixed_inst}, Glass Shut Inst: ${item.glass_shutter_inst}</small>
+                            ${noteHtml}
                         </div>
                         <button type="button" class="btn-remove" onclick="removeFromCart(${index})">❌</button>
                     </div>
@@ -411,7 +441,7 @@
                 villa_type: document.getElementById('villa_type').value,
                 villa_no: document.getElementById('villa_no').value,
                 level: document.getElementById('level').value,
-                notes: document.getElementById('notes').value,
+                general_notes: document.getElementById('general_notes').value,
                 items: cart
             };
 

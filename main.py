@@ -1,5 +1,5 @@
 from fastapi import FastAPI, Request, Form
-from fastapi.responses import HTMLResponse, StreamingResponse, JSONResponse, RedirectResponse
+from fastapi.responses import HTMLResponse, StreamingResponse, JSONResponse
 from fastapi.templating import Jinja2Templates
 import os
 import psycopg2
@@ -24,7 +24,6 @@ def init_db():
     try:
         conn = get_db()
         cursor = conn.cursor()
-        # Create the progress table for submissions
         cursor.execute("""
             CREATE TABLE IF NOT EXISTS progress (
                 id SERIAL PRIMARY KEY,
@@ -110,7 +109,6 @@ def get_codes(zone: str, villa_type: str, villa_no: str, level: str):
     conn = get_db()
     cursor = conn.cursor()
 
-    # 1. Get all possible codes and their required quantities
     cursor.execute("""
         SELECT cw_code, alum_req, glass_fixed_req, glass_shutter_req 
         FROM openings 
@@ -119,7 +117,6 @@ def get_codes(zone: str, villa_type: str, villa_no: str, level: str):
     """, (zone, villa_type, villa_no, level))
     rows = cursor.fetchall()
 
-    # 2. Get total installed quantities for each code from the progress table
     cursor.execute("""
         SELECT cw_code, 
                SUM(alum_inst), 
@@ -134,7 +131,6 @@ def get_codes(zone: str, villa_type: str, villa_no: str, level: str):
     cursor.close()
     conn.close()
 
-    # Create a dictionary of progress for easy lookup: {'CW12': {'alum': 1, 'gfix': 2, 'gshut': 0}}
     progress_dict = {row[0]: {'alum': row[1], 'gfix': row[2], 'gshut': row[3]} for row in progress_data}
 
     codes_list = []
@@ -144,12 +140,10 @@ def get_codes(zone: str, villa_type: str, villa_no: str, level: str):
         req_gfix = row[2]
         req_gshut = row[3]
 
-        # Get installed quantities (default to 0 if none)
         inst_alum = progress_dict.get(code, {}).get('alum', 0) or 0
         inst_gfix = progress_dict.get(code, {}).get('gfix', 0) or 0
         inst_gshut = progress_dict.get(code, {}).get('gshut', 0) or 0
 
-        # Check if fully completed
         is_completed = (inst_alum >= req_alum) and (inst_gfix >= req_gfix) and (inst_gshut >= req_gshut)
 
         codes_list.append({
@@ -168,7 +162,7 @@ def get_code_details(zone: str, villa_type: str, villa_no: str, level: str, cw_c
     conn = get_db()
     cursor = conn.cursor()
     cursor.execute("""
-        SELECT description, item_type, location, alum_req, glass_fixed_req, glass_shutter_req 
+        SELECT description, item_type, location, alum_req, glass_fixed_req, glass_shutter_req, image_url, drawing_url 
         FROM openings 
         WHERE zone = %s AND villa_type = %s AND villa_no = %s AND level = %s AND cw_code = %s
     """, (zone, villa_type, villa_no, level, cw_code))
@@ -183,7 +177,9 @@ def get_code_details(zone: str, villa_type: str, villa_no: str, level: str, cw_c
             "location": row[2],
             "alum_req": row[3],
             "glass_fixed_req": row[4],
-            "glass_shutter_req": row[5]
+            "glass_shutter_req": row[5],
+            "image_url": row[6],
+            "drawing_url": row[7]
         })
     return JSONResponse(content={})
 
@@ -192,23 +188,19 @@ def get_code_details(zone: str, villa_type: str, villa_no: str, level: str, cw_c
 
 @app.post("/submit")
 async def submit_form(request: Request):
-    # We now receive JSON data instead of Form data for multiple codes
     data = await request.json()
     team_leader = data.get('team_leader')
     zone = data.get('zone')
     villa_type = data.get('villa_type')
     villa_no = data.get('villa_no')
     level = data.get('level')
-    notes = data.get('notes')
-    items = data.get('items')  # This is the list of CW codes and quantities
+    general_notes = data.get('general_notes')  # Updated to match the new form
+    items = data.get('items')
 
     conn = get_db()
     cursor = conn.cursor()
 
-    # Loop through each item the team added
-    # Loop through each item the team added
     for item in items:
-        # CHECK: Is this code already fully completed in the database?
         cursor.execute("""
             SELECT SUM(alum_inst), SUM(glass_fixed_inst), SUM(glass_shutter_inst)
             FROM progress
@@ -220,14 +212,17 @@ async def submit_form(request: Request):
         already_gfix = result[1] or 0
         already_gshut = result[2] or 0
 
-        # If they try to submit an item that is already fully installed, skip it!
         if (already_alum >= item['alum_req'] and
                 already_gfix >= item['glass_fixed_req'] and
                 already_gshut >= item['glass_shutter_req']):
             print(f"Skipping duplicate submission for {item['cw_code']}")
-            continue  # Skip to the next item in the list
+            continue
 
-        # If not completed, insert it normally
+        # Combine general notes and item specific notes
+        final_notes = item.get('item_notes', '')
+        if general_notes:
+            final_notes = f"{general_notes} | {final_notes}"
+
         cursor.execute("""
             INSERT INTO progress (team_leader, zone, villa_type, villa_no, level, cw_code, description, item_type, location, alum_req, glass_fixed_req, glass_shutter_req, alum_inst, glass_fixed_inst, glass_shutter_inst, notes)
             VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
@@ -235,7 +230,8 @@ async def submit_form(request: Request):
             team_leader, zone, villa_type, villa_no, level, item['cw_code'], item['description'], item['item_type'],
             item['location'],
             item['alum_req'], item['glass_fixed_req'], item['glass_shutter_req'],
-            item['alum_inst'], item['glass_fixed_inst'], item['glass_shutter_inst'], notes
+            item['alum_inst'], item['glass_fixed_inst'], item['glass_shutter_inst'],
+            final_notes
         ))
 
     conn.commit()
@@ -243,6 +239,15 @@ async def submit_form(request: Request):
     conn.close()
 
     return JSONResponse(content={"status": "success"})
+
+
+@app.get("/success", response_class=HTMLResponse)
+def success_page(request: Request):
+    return templates.TemplateResponse(
+        request=request,
+        name="thanks.html",
+        context={"site_name": "Multiple Items", "task": "Successfully saved to database."}
+    )
 
 
 @app.get("/download-excel")
@@ -277,11 +282,4 @@ def download_excel():
         output,
         media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
         headers={"Content-Disposition": "attachment; filename=progress_report.xlsx"}
-    )
-@app.get("/success", response_class=HTMLResponse)
-def success_page(request: Request):
-    return templates.TemplateResponse(
-        request=request,
-        name="thanks.html",
-        context={"site_name": "Multiple Items", "task": "Successfully saved to database."}
     )
