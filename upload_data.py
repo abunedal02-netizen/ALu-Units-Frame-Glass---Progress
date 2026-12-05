@@ -17,6 +17,8 @@ def upload_excel_to_supabase():
 
     print("Re-creating table 'openings'...")
     cursor.execute("DROP TABLE IF EXISTS openings")
+
+    # CREATE TABLE NOW INCLUDES image_url AND drawing_url
     cursor.execute("""
         CREATE TABLE openings (
             id SERIAL PRIMARY KEY,
@@ -30,15 +32,24 @@ def upload_excel_to_supabase():
             location TEXT,
             alum_req INTEGER,
             glass_fixed_req INTEGER,
-            glass_shutter_req INTEGER
+            glass_shutter_req INTEGER,
+            image_url TEXT,
+            drawing_url TEXT
         )
     """)
     conn.commit()
 
     print("Reading master_list.xlsx...")
+    # Skip the first 2 rows (headers on row 3)
     df = pd.read_excel("master_list.xlsx", header=2)
 
     df.columns = [str(c).strip().lower() for c in df.columns]
+
+    # Ensure the columns exist in the dataframe, even if empty in Excel
+    if 'image_url' not in df.columns:
+        df['image_url'] = ""
+    if 'drawing_url' not in df.columns:
+        df['drawing_url'] = ""
 
     rename_map = {
         'zone': 'zone',
@@ -52,7 +63,9 @@ def upload_excel_to_supabase():
         'location': 'location',
         'alum_req': 'alum_req',
         'glass_req_fixed': 'glass_fixed_req',
-        'glass_req_shutter': 'glass_shutter_req'
+        'glass_req_shutter': 'glass_shutter_req',
+        'image_url': 'image_url',
+        'drawing_url': 'drawing_url'
     }
     df = df.rename(columns=rename_map)
 
@@ -70,27 +83,32 @@ def upload_excel_to_supabase():
             except:
                 return 0
 
+        def safe_str(val):
+            if pd.isna(val): return ""
+            return str(val).strip()
+
         data_to_insert.append((
-            str(row['zone']).strip(),
-            str(row['villa_type']).strip(),
-            str(row['villa_no']).strip(),
-            str(row['level']).strip(),
-            str(row['cw_code']).strip(),
-            str(row['description']).strip(),
-            str(row['item_type']).strip(),
-            str(row['location']).strip(),
+            safe_str(row['zone']),
+            safe_str(row['villa_type']),
+            safe_str(row['villa_no']),
+            safe_str(row['level']),
+            safe_str(row['cw_code']),
+            safe_str(row['description']),
+            safe_str(row['item_type']),
+            safe_str(row['location']),
             safe_int(row['alum_req']),
             safe_int(row['glass_fixed_req']),
-            safe_int(row['glass_shutter_req'])
+            safe_int(row['glass_shutter_req']),
+            safe_str(row.get('image_url', '')),
+            safe_str(row.get('drawing_url', ''))
         ))
 
     print(f"Uploading {len(data_to_insert)} rows ALL AT ONCE (this is very fast)...")
 
-    # ⚡ This is the magic fast command
     execute_values(
         cursor,
         """
-        INSERT INTO openings (zone, villa_type, villa_no, level, cw_code, description, item_type, location, alum_req, glass_fixed_req, glass_shutter_req)
+        INSERT INTO openings (zone, villa_type, villa_no, level, cw_code, description, item_type, location, alum_req, glass_fixed_req, glass_shutter_req, image_url, drawing_url)
         VALUES %s
         """,
         data_to_insert,
