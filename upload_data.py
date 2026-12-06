@@ -18,7 +18,7 @@ def upload_excel_to_supabase():
     print("Re-creating table 'openings'...")
     cursor.execute("DROP TABLE IF EXISTS openings")
 
-    # CREATE TABLE NOW INCLUDES image_url AND drawing_url
+    # CREATE TABLE NOW INCLUDES floor_plan_url
     cursor.execute("""
         CREATE TABLE openings (
             id SERIAL PRIMARY KEY,
@@ -34,22 +34,21 @@ def upload_excel_to_supabase():
             glass_fixed_req INTEGER,
             glass_shutter_req INTEGER,
             image_url TEXT,
-            drawing_url TEXT
+            drawing_url TEXT,
+            floor_plan_url TEXT
         )
     """)
     conn.commit()
 
     print("Reading master_list.xlsx...")
-    # Skip the first 2 rows (headers on row 3)
     df = pd.read_excel("master_list.xlsx", header=2)
 
     df.columns = [str(c).strip().lower() for c in df.columns]
 
     # Ensure the columns exist in the dataframe, even if empty in Excel
-    if 'image_url' not in df.columns:
-        df['image_url'] = ""
-    if 'drawing_url' not in df.columns:
-        df['drawing_url'] = ""
+    for col in ['image_url', 'drawing_url', 'floor_plan_url']:
+        if col not in df.columns:
+            df[col] = ""
 
     rename_map = {
         'zone': 'zone',
@@ -65,7 +64,8 @@ def upload_excel_to_supabase():
         'glass_req_fixed': 'glass_fixed_req',
         'glass_req_shutter': 'glass_shutter_req',
         'image_url': 'image_url',
-        'drawing_url': 'drawing_url'
+        'drawing_url': 'drawing_url',
+        'floor_plan_url': 'floor_plan_url'
     }
     df = df.rename(columns=rename_map)
 
@@ -99,16 +99,17 @@ def upload_excel_to_supabase():
             safe_int(row['alum_req']),
             safe_int(row['glass_fixed_req']),
             safe_int(row['glass_shutter_req']),
-            safe_str(row.get('image_url', '')),
-            safe_str(row.get('drawing_url', ''))
+            safe_str(row['image_url']),
+            safe_str(row['drawing_url']),
+            safe_str(row['floor_plan_url'])
         ))
 
-    print(f"Uploading {len(data_to_insert)} rows ALL AT ONCE (this is very fast)...")
+    print(f"Uploading {len(data_to_insert)} rows ALL AT ONCE...")
 
     execute_values(
         cursor,
         """
-        INSERT INTO openings (zone, villa_type, villa_no, level, cw_code, description, item_type, location, alum_req, glass_fixed_req, glass_shutter_req, image_url, drawing_url)
+        INSERT INTO openings (zone, villa_type, villa_no, level, cw_code, description, item_type, location, alum_req, glass_fixed_req, glass_shutter_req, image_url, drawing_url, floor_plan_url)
         VALUES %s
         """,
         data_to_insert,

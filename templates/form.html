@@ -85,6 +85,13 @@
         </div>
     </div>
 
+    <!-- Floor Plan Link Button -->
+    <div id="floor_plan_container" class="hidden" style="margin-top: 15px;">
+        <a id="floor_plan_link" href="" target="_blank" style="display: block; text-align: center; padding: 12px; background: #0b6cf0; color: white; text-decoration: none; border-radius: 6px; font-weight: bold;">
+            📐 Open Floor Plan
+        </a>
+    </div>
+
     <label>5. CW Code</label>
     <select id="cw_code" required onchange="loadDetails()" disabled>
         <option value="">Select CW Code</option>
@@ -97,7 +104,7 @@
         <div id="desc_box" class="readonly-box"></div>
         <input type="hidden" id="description">
 
-        <!-- CLICKABLE IMAGE ADDED HERE -->
+        <!-- Unit Image Display Area -->
         <div id="image_container" class="hidden" style="text-align: center; margin-top: 10px;">
             <a id="cw_image_link" href="" target="_blank">
                 <img id="cw_image" src="" alt="Tap to enlarge" style="max-width: 100%; max-height: 200px; border-radius: 6px; border: 1px solid #ccc; cursor: pointer;">
@@ -196,6 +203,7 @@
             resetDropdown('level', 'Select Level');
             resetDropdown('cw_code', 'Select CW Code');
             document.getElementById('details_section').classList.add('hidden');
+            document.getElementById('floor_plan_container').classList.add('hidden');
 
             if (!zone) return;
             try {
@@ -214,6 +222,7 @@
             resetDropdown('level', 'Select Level');
             resetDropdown('cw_code', 'Select CW Code');
             document.getElementById('details_section').classList.add('hidden');
+            document.getElementById('floor_plan_container').classList.add('hidden');
 
             if (!villa_type) return;
             try {
@@ -232,13 +241,21 @@
             resetDropdown('level', 'Select Level');
             resetDropdown('cw_code', 'Select CW Code');
             document.getElementById('details_section').classList.add('hidden');
+            document.getElementById('floor_plan_container').classList.add('hidden');
 
             if (!villa_no) return;
             try {
                 const res = await fetch(`/api/levels?zone=${encodeURIComponent(zone)}&villa_type=${encodeURIComponent(villa_type)}&villa_no=${encodeURIComponent(villa_no)}`);
                 const data = await res.json();
                 const select = document.getElementById('level');
-                data.forEach(level => select.innerHTML += `<option value="${level}">${level}</option>`);
+
+                data.forEach(item => {
+                    const option = document.createElement('option');
+                    option.value = item.level;
+                    option.text = item.level;
+                    option.dataset.plan = item.floor_plan_url || "";
+                    select.appendChild(option);
+                });
                 select.disabled = false;
             } catch (e) { console.error(e); }
         }
@@ -247,9 +264,24 @@
             const zone = document.getElementById('zone').value;
             const villa_type = document.getElementById('villa_type').value;
             const villa_no = document.getElementById('villa_no').value;
-            const level = document.getElementById('level').value;
+            const levelSelect = document.getElementById('level');
+            const level = levelSelect.value;
+
             resetDropdown('cw_code', 'Select CW Code');
             document.getElementById('details_section').classList.add('hidden');
+
+            const planContainer = document.getElementById('floor_plan_container');
+            const planLink = document.getElementById('floor_plan_link');
+
+            const selectedOption = levelSelect.options[levelSelect.selectedIndex];
+            const planUrl = selectedOption.dataset.plan;
+
+            if (planUrl) {
+                planLink.href = planUrl;
+                planContainer.classList.remove('hidden');
+            } else {
+                planContainer.classList.add('hidden');
+            }
 
             if (!level) return;
 
@@ -300,14 +332,13 @@
                     document.getElementById('desc_box').innerText = details.description;
                     document.getElementById('description').value = details.description;
 
-                    // Display Image and set the link for zooming
                     const imgContainer = document.getElementById('image_container');
                     const imgElement = document.getElementById('cw_image');
                     const imgLink = document.getElementById('cw_image_link');
 
                     if (details.image_url) {
                         imgElement.src = details.image_url;
-                        imgLink.href = details.image_url; // Sets the link to open in new tab
+                        imgLink.href = details.image_url;
                         imgContainer.classList.remove('hidden');
                     } else {
                         imgContainer.classList.add('hidden');

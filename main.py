@@ -95,13 +95,25 @@ def get_villas(zone: str, villa_type: str):
 def get_levels(zone: str, villa_type: str, villa_no: str):
     conn = get_db()
     cursor = conn.cursor()
-    cursor.execute(
-        "SELECT DISTINCT level FROM openings WHERE zone = %s AND villa_type = %s AND villa_no = %s ORDER BY level",
-        (zone, villa_type, villa_no))
-    levels = [row[0] for row in cursor.fetchall()]
+    # Use MAX() to grab the link from ANY row of this level
+    cursor.execute("""
+        SELECT level, MAX(floor_plan_url) as plan_url
+        FROM openings 
+        WHERE zone = %s AND villa_type = %s AND villa_no = %s 
+        GROUP BY level
+        ORDER BY level
+    """, (zone, villa_type, villa_no))
+    rows = cursor.fetchall()
     cursor.close()
     conn.close()
-    return JSONResponse(content=levels)
+
+    levels_list = []
+    for row in rows:
+        levels_list.append({
+            "level": row[0],
+            "floor_plan_url": row[1] if row[1] else ""
+        })
+    return JSONResponse(content=levels_list)
 
 
 @app.get("/api/codes")
@@ -194,7 +206,7 @@ async def submit_form(request: Request):
     villa_type = data.get('villa_type')
     villa_no = data.get('villa_no')
     level = data.get('level')
-    general_notes = data.get('general_notes')  # Updated to match the new form
+    general_notes = data.get('general_notes')
     items = data.get('items')
 
     conn = get_db()
@@ -218,7 +230,6 @@ async def submit_form(request: Request):
             print(f"Skipping duplicate submission for {item['cw_code']}")
             continue
 
-        # Combine general notes and item specific notes
         final_notes = item.get('item_notes', '')
         if general_notes:
             final_notes = f"{general_notes} | {final_notes}"
