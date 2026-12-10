@@ -1,49 +1,43 @@
-const CACHE_NAME = 'site-progress-v2';
-const API_CACHE_NAME = 'site-progress-api-v2';
+const CACHE_NAME = 'alu-progress-v2'; // Changed version name to force an update
 
+// These are the core files we want to save on the phone for instant loading
 const urlsToCache = [
     '/',
     '/manifest.json'
 ];
 
-// 1. Install
-self.addEventListener('install', event => {
-    self.skipWaiting();
-    event.waitUntil(
-        caches.open(CACHE_NAME).then(cache => cache.addAll(urlsToCache))
-    );
+// Listen for a message from the page to skip waiting and update
+self.addEventListener('message', (event) => {
+    if (event.data && event.data.type === 'SKIP_WAITING') {
+        self.skipWaiting();
+    }
 });
 
-// 2. Fetch
+// 2. Fetch events
 self.addEventListener('fetch', event => {
-    // API Calls: Network First, then Cache
-    if (event.request.url.includes('/api/')) {
+    // If the app is trying to load the HTML page itself (or manifest)
+    if (event.request.mode === 'navigate' || event.request.url.includes('/manifest.json')) {
         event.respondWith(
-            fetch(event.request).then(networkResponse => {
-                return caches.open(API_CACHE_NAME).then(cache => {
-                    cache.put(event.request, networkResponse.clone());
-                    return networkResponse;
-                });
-            }).catch(() => {
-                return caches.match(event.request);
+            caches.match(event.request).then(cachedResponse => {
+                // If we have it in cache, return it instantly! (No network wait)
+                if (cachedResponse) {
+                    return cachedResponse;
+                }
+                // If not, go to the network
+                return fetch(event.request);
             })
         );
     }
-    // Images: Cache First, then Network
-    else if (event.request.url.match(/\.(jpg|jpeg|png|webp)$/)) {
+    // For images, use Cache First
+    else if (event.request.url.match(/\.(jpg|jpeg|png|webp|svg)$/)) {
         event.respondWith(
             caches.match(event.request).then(response => {
                 if (response) return response;
-                return fetch(event.request).then(networkResponse => {
-                    return caches.open(CACHE_NAME).then(cache => {
-                        cache.put(event.request, networkResponse.clone());
-                        return networkResponse;
-                    });
-                });
+                return fetch(event.request);
             })
         );
     }
-    // HTML/JS/CSS: Network First, then Cache
+    // For everything else (API calls, etc), try network then cache
     else {
         event.respondWith(
             fetch(event.request).catch(() => {
@@ -53,13 +47,13 @@ self.addEventListener('fetch', event => {
     }
 });
 
-// 3. Activate
+// 3. Clean up old caches
 self.addEventListener('activate', event => {
     event.waitUntil(
         caches.keys().then(cacheNames => {
             return Promise.all(
                 cacheNames.map(cacheName => {
-                    if (cacheName !== CACHE_NAME && cacheName !== API_CACHE_NAME) {
+                    if (cacheName !== CACHE_NAME) {
                         return caches.delete(cacheName);
                     }
                 })

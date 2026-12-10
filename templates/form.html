@@ -5,7 +5,6 @@
     <title>ALu-Units / Frame & Glass - Progress</title>
     <link rel="manifest" href="/manifest.json">
     <style>
-        /* COLD GREY & COLD BLUE THEME */
         body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 600px; margin: 20px auto; padding: 0 12px; background-color: #f4f6f8; color: #333; }
         h2 { color: #2b3a4a; text-align: center; }
         label { display: block; margin-top: 12px; font-weight: 600; font-size: 14px; color: #4a5a6a;}
@@ -14,7 +13,6 @@
         select:disabled { background-color: #e2e6ea; color: #8a9ba8; cursor: not-allowed; }
         .readonly-box { background-color: #eef1f4; border: 1px solid #d0d8e0; padding: 10px; border-radius: 4px; margin-top: 4px; font-size: 13px; color: #5a6b7a; word-wrap: break-word;}
 
-        /* BUTTONS */
         button { margin-top: 15px; width: 100%; padding: 12px; font-size: 16px; background: #3b536b; color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; transition: background 0.3s;}
         button:hover { background: #2b3a4a; }
         .hidden { display: none; }
@@ -23,7 +21,6 @@
         .cart-box { border: 2px solid #3b536b; padding: 10px; margin-top: 20px; border-radius: 6px; background-color: #eef1f4;}
         .cart-item { border-bottom: 1px solid #d0d8e0; padding: 8px 0; font-size: 14px; word-wrap: break-word; display: flex; justify-content: space-between; align-items: center; }
 
-        /* SPECIFIC BUTTONS */
         .btn-remove { background: #d9534f; color: white; border: none; border-radius: 4px; padding: 5px 10px; font-size: 14px; cursor: pointer; width: auto; margin-top: 0;}
         .btn-remove:hover { background: #c9302c; }
         .btn-add { background: #5cb85c; }
@@ -33,34 +30,71 @@
 
         option:disabled { color: #ccc; background-color: #f5f5f5; font-style: italic; }
 
-        /* VIEW BUTTONS */
         .view-btn { display: block; text-align: center; padding: 12px; color: white; text-decoration: none; border-radius: 6px; font-weight: bold; margin-top: 10px; transition: opacity 0.3s;}
         .view-btn:hover { opacity: 0.9; }
-        .btn-iso { background: #5a7a9a; } /* Cold Blue */
-        .btn-table { background: #e09f3e; } /* Gold/Orange */
-        .btn-floor { background: #3b536b; } /* Dark Grey/Blue */
+        .btn-iso { background: #5a7a9a; }
+        .btn-table { background: #e09f3e; }
+        .btn-floor { background: #3b536b; }
 
-        /* SYNC BUTTON */
         .btn-sync { background: #3b536b; margin-bottom: 20px; display: flex; justify-content: center; align-items: center; gap: 10px; }
         .btn-sync.has-data { background: #d9534f; animation: pulse 2s infinite; }
         @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.7; } 100% { opacity: 1; } }
 
-        /* TOAST */
         #toast { visibility: hidden; min-width: 250px; margin-left: -125px; background-color: #2b3a4a; color: #fff; text-align: center; border-radius: 4px; padding: 16px; position: fixed; z-index: 1; left: 50%; bottom: 30px; font-size: 16px; opacity: 0; transition: opacity 0.5s, bottom 0.5s; }
         #toast.show { visibility: visible; opacity: 1; bottom: 50px; }
 
-        /* DONE SELECT */
         select.done-select { background-color: #d4edda; color: #155724; font-weight: bold; border-color: #c3e6cb; opacity: 1; }
+                /* SPLASH SCREEN STYLES */
+        #splash-screen {
+            position: fixed;
+            top: 0; left: 0; width: 100vw; height: 100vh;
+            background-color: #3b536b; /* Your Cold Blue/Grey Theme */
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 9999;
+            transition: opacity 0.5s ease-out;
+        }
+        .splash-content {
+            text-align: center;
+            color: white;
+        }
+        .splash-content h1 {
+            color: white;
+            font-size: 22px;
+            margin: 0;
+            font-weight: 600;
+        }
+        .splash-content h3 {
+            color: #a0b0c0;
+            font-size: 16px;
+            margin-top: 5px;
+            font-weight: 400;
+        }
     </style>
 </head>
 <body>
+    <!-- Update Available Banner -->
+    <div id="update-banner" style="display: none; position: fixed; top: 0; left: 0; width: 100%; background-color: #e09f3e; color: white; text-align: center; padding: 12px; z-index: 10000; font-weight: bold; box-shadow: 0 2px 5px rgba(0,0,0,0.2);">
+        🚀 A new update is available! <button onclick="updateApp()" style="width: auto; margin-top: 0; margin-left: 10px; background: #2b3a4a; padding: 5px 15px; font-size: 14px;">Refresh Now</button>
+    </div>
+        <!-- Welcome Splash Screen -->
+    <div id="splash-screen">
+        <div class="splash-content">
+            <!-- YOUR NEW ICON -->
+            <img src="https://raw.githubusercontent.com/abunedal02-netizen/unit_code_image/refs/heads/main/ALu-Progress-Frame%26Glass.jpeg" alt="App Icon" style="width: 120px; height: 120px; border-radius: 20px; margin-bottom: 20px; object-fit: cover; box-shadow: 0 4px 10px rgba(0,0,0,0.3);">
+            <h1>ALu-Units / Frame & Glass</h1>
+            <h3>Progress App</h3>
+        </div>
+    </div>
     <div id="toast"></div>
     <h2>ALu-Units / Frame & Glass - Progress</h2>
 
     <button id="downloadOfflineBtn" onclick="downloadOfflineData()">📥 Download Data for Offline Use</button>
     <p id="downloadStatus" style="color: #5cb85c; font-weight: bold; display: none; text-align: center; margin-top: 15px;">✅ Data is up to date!</p>
 
-    <button id="syncBtn" class="btn-sync hidden" onclick="syncPendingData()">🔄 Sync Pending Data <span id="syncCount" style="background: white; color: #d9534f; padding: 2px 8px; border-radius: 10px; font-size: 12px;">0</span></button>
+    <!-- The Sync Button is now always visible -->
+    <button id="syncBtn" class="btn-sync" onclick="syncPendingData()">🔄 Sync Pending Data <span id="syncCount" style="background: white; color: #d9534f; padding: 2px 8px; border-radius: 10px; font-size: 12px; display: none;">0</span></button>
 
     <label>Team Leader Name</label>
     <input type="text" id="team_leader" required placeholder="Enter your name">
@@ -123,8 +157,44 @@
     </div>
 
     <script>
-        if ('serviceWorker' in navigator) { window.addEventListener('load', () => { navigator.serviceWorker.register('/service-worker.js'); }); }
-        let cart = []; let db; 
+                let newWorker;
+
+        // Register Service Worker and listen for updates
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('/service-worker.js').then(reg => {
+                    // Force the browser to check for updates every time the app opens
+                    reg.update();
+
+                    reg.addEventListener('updatefound', () => {
+                        newWorker = reg.installing;
+                        newWorker.addEventListener('statechange', () => {
+                            if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
+                                // New update available!
+                                document.getElementById('update-banner').style.display = 'block';
+                            }
+                        });
+                    });
+                });
+            });
+        }
+
+        // Function to trigger the update when the user clicks "Refresh Now"
+        function updateApp() {
+            if (newWorker) {
+                newWorker.postMessage({ type: 'SKIP_WAITING' });
+            }
+            window.location.reload();
+        }
+
+        // Function to trigger the update when the user clicks "Refresh Now"
+        function updateApp() {
+            if (newWorker) {
+                newWorker.postMessage({ type: 'SKIP_WAITING' });
+            }
+            window.location.reload();
+        }
+        let cart = []; let db;
 
         function showToast(message, isSuccess = false) {
             const toast = document.getElementById("toast");
@@ -158,11 +228,11 @@
         }
 
         const dbPromise = new Promise((resolve, reject) => {
-            const request = indexedDB.open("OfflineImagesDB", 22);
+            const request = indexedDB.open("OfflineImagesDB", 25);
             request.onerror = (event) => reject(event.target.error);
-            request.onsuccess = (event) => { 
-                db = event.target.result; 
-                resolve(db); 
+            request.onsuccess = (event) => {
+                db = event.target.result;
+                resolve(db);
 
                 const transaction = db.transaction("villa_views", "readonly");
                 const store = transaction.objectStore("villa_views");
@@ -185,7 +255,7 @@
 
         window.addEventListener('online', () => {
             showToast("Network restored. Auto-syncing...");
-            setTimeout(checkPendingData, 2000); 
+            setTimeout(checkPendingData, 2000);
         });
         window.addEventListener('offline', checkPendingData);
         document.addEventListener('DOMContentLoaded', checkPendingData);
@@ -196,50 +266,60 @@
             const syncCount = document.getElementById('syncCount');
 
             if (pending.length > 0) {
-                syncBtn.classList.remove('hidden');
                 syncBtn.classList.add('has-data');
                 syncCount.innerText = pending.length;
+                syncCount.style.display = 'inline-block';
                 if (navigator.onLine) { await syncPendingData(); }
             } else {
-                syncBtn.classList.add('hidden');
                 syncBtn.classList.remove('has-data');
+                syncCount.style.display = 'none';
             }
         }
 
         async function syncPendingData() {
-            if (!navigator.onLine) { return; } 
+            if (!navigator.onLine) {
+                showToast("You are offline. Cannot sync right now.");
+                return;
+            }
+
             let pending = JSON.parse(localStorage.getItem('pending_submissions') || "[]");
-            if (pending.length === 0) return;
 
             const syncBtn = document.getElementById('syncBtn');
             syncBtn.innerText = "Syncing... Please wait.";
             syncBtn.disabled = true;
             let successCount = 0;
 
-            for (let i = 0; i < pending.length; i++) {
-                try {
-                    const res = await fetch('/submit', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(pending[i]) });
-                    const jsonRes = await res.json();
-                    if (res.ok && jsonRes.status === 'success') { 
-                        successCount++; 
-                    } else {
-                        console.error("Sync failed for item", pending[i], jsonRes);
-                    }
-                } catch (e) { console.error("Failed to sync item", e); }
+            // Only loop if there is data to sync
+            if (pending.length > 0) {
+                for (let i = 0; i < pending.length; i++) {
+                    try {
+                        const res = await fetch('/submit', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(pending[i]) });
+                        const jsonRes = await res.json();
+                        if (res.ok && jsonRes.status === 'success') {
+                            successCount++;
+                        } else {
+                            console.error("Sync failed for item", pending[i], jsonRes);
+                        }
+                    } catch (e) { console.error("Failed to sync item", e); }
+                }
+
+                if (successCount === pending.length) {
+                    localStorage.setItem('pending_submissions', "[]");
+                    showToast("All pending data synced successfully!", true);
+                } else {
+                    const remaining = pending.slice(successCount);
+                    localStorage.setItem('pending_submissions', JSON.stringify(remaining));
+                    showToast(`Synced ${successCount} items, but ${remaining.length} failed.`);
+                }
             }
 
-            if (successCount === pending.length) {
-                localStorage.setItem('pending_submissions', "[]");
-                showToast("All pending data synced successfully!", true);
-                await fetchAndSaveProgressSummary();
-            } else {
-                const remaining = pending.slice(successCount);
-                localStorage.setItem('pending_submissions', JSON.stringify(remaining));
-                showToast(`Synced ${successCount} items, but ${remaining.length} failed.`);
-            }
+            // ALWAYS fetch the latest progress summary when the sync button is pressed!
+            await fetchAndSaveProgressSummary();
+            showToast("Data updated successfully!", true);
+
             syncBtn.disabled = false;
             syncBtn.innerText = "🔄 Sync Pending Data";
-            checkPendingData(); 
+            checkPendingData();
         }
 
         async function fetchAndSaveProgressSummary() {
@@ -306,7 +386,7 @@
         async function openImageFromDB(event, storeName, imageKey) {
             event.preventDefault();
             if (!imageKey) return;
-            if (imageKey.startsWith('http')) { window.open(imageKey, '_blank'); } 
+            if (imageKey.startsWith('http')) { window.open(imageKey, '_blank'); }
             else {
                 const blob = await getImageFromDB(storeName, imageKey);
                 if (blob) {
@@ -329,13 +409,13 @@
                     const res = await fetch(url);
                     if (res.ok) {
                         const contentType = res.headers.get("content-type");
-                        if (contentType && contentType.includes("text/html")) { console.log("Got HTML instead of image, retrying..."); } 
+                        if (contentType && contentType.includes("text/html")) { console.log("Got HTML instead of image, retrying..."); }
                         else { return await res.blob(); }
                     }
                 } catch (e) { console.log(`Retry ${i+1} failed for ${url}`); }
-                await new Promise(r => setTimeout(r, 2000)); 
+                await new Promise(r => setTimeout(r, 2000));
             }
-            return null; 
+            return null;
         }
 
         async function downloadOfflineData() {
@@ -351,7 +431,7 @@
                 const floorPlanUrls = [...new Set(data.map(item => item.floor_plan_url).filter(url => url && url.trim() !== ""))];
                 let floorMap = JSON.parse(localStorage.getItem('offline_floor_map') || "{}");
                 for (let i = 0; i < floorPlanUrls.length; i++) {
-                    const url = floorPlanUrls[i]; const dbKey = `floor_${i}`; 
+                    const url = floorPlanUrls[i]; const dbKey = `floor_${i}`;
                     const existingBlob = await getImageFromDB("floor_plans", dbKey);
                     if (existingBlob && floorMap[url] === dbKey) continue;
                     btn.innerText = `Downloading Floor Plans (${i+1}/${floorPlanUrls.length})...`;
@@ -372,7 +452,7 @@
                 let viewMap = JSON.parse(localStorage.getItem('offline_villa_views_map') || "{}");
 
                 for (let i = 0; i < isometricUrls.length; i++) {
-                    const url = isometricUrls[i]; const dbKey = `view_iso_${i}`; 
+                    const url = isometricUrls[i]; const dbKey = `view_iso_${i}`;
                     const existingBlob = await getImageFromDB("villa_views", dbKey);
                     if (existingBlob && viewMap[url] === dbKey) continue;
                     btn.innerText = `Downloading Isometric Views (${i+1}/${isometricUrls.length})...`;
@@ -381,7 +461,7 @@
                     await new Promise(r => setTimeout(r, 500));
                 }
                 for (let i = 0; i < tableUrls.length; i++) {
-                    const url = tableUrls[i]; const dbKey = `view_tab_${i}`; 
+                    const url = tableUrls[i]; const dbKey = `view_tab_${i}`;
                     const existingBlob = await getImageFromDB("villa_views", dbKey);
                     if (existingBlob && viewMap[url] === dbKey) continue;
                     btn.innerText = `Downloading Villa Tables (${i+1}/${tableUrls.length})...`;
@@ -394,11 +474,11 @@
                 const unitImageUrls = [...new Set(data.map(item => item.image_url).filter(url => url && url.trim() !== ""))];
                 let unitMap = JSON.parse(localStorage.getItem('offline_unit_map') || "{}");
                 for (let i = 0; i < unitImageUrls.length; i++) {
-                    const url = unitImageUrls[i]; const dbKey = `unit_${i}`; 
+                    const url = unitImageUrls[i]; const dbKey = `unit_${i}`;
                     const existingBlob = await getImageFromDB("unit_images", dbKey);
                     if (existingBlob && unitMap[url] === dbKey) continue;
                     btn.innerText = `Downloading Unit Images (${i+1}/${unitImageUrls.length})...`;
-                    const blob = await downloadWithRetry(url, 3); 
+                    const blob = await downloadWithRetry(url, 3);
                     if (blob) { await saveImageToDB("unit_images", dbKey, blob); unitMap[url] = dbKey; }
                     if (i > 0 && i % 3 === 0) await new Promise(r => setTimeout(r, 500));
                 }
@@ -440,7 +520,7 @@
             types.forEach(item => {
                 const option = document.createElement('option');
                 option.value = item.villa_type; option.text = item.villa_type;
-                option.dataset.iso = JSON.stringify(item.iso_urls); option.dataset.drawings = JSON.stringify(item.drawing_urls); 
+                option.dataset.iso = JSON.stringify(item.iso_urls); option.dataset.drawings = JSON.stringify(item.drawing_urls);
                 select.appendChild(option);
             });
             select.disabled = false;
@@ -453,7 +533,7 @@
             let drawings = []; try { drawings = JSON.parse(selectedOption.dataset.drawings); } catch (e) {}
 
             const isoContainer = document.getElementById('isometric_container');
-            isoContainer.innerHTML = ''; 
+            isoContainer.innerHTML = '';
             if (isoUrls && isoUrls.length > 0) {
                 isoUrls.forEach((url, index) => {
                     const btn = document.createElement('a'); btn.href = '#'; btn.className = 'view-btn btn-iso';
@@ -467,7 +547,7 @@
             } else { isoContainer.classList.add('hidden'); }
 
             const tableContainer = document.getElementById('villa_type_tables_container');
-            tableContainer.innerHTML = ''; 
+            tableContainer.innerHTML = '';
             if (drawings && drawings.length > 0) {
                 drawings.forEach((url, index) => {
                     const btn = document.createElement('a'); btn.href = '#'; btn.className = 'view-btn btn-table';
@@ -523,7 +603,7 @@
 
             const planContainer = document.getElementById('floor_plan_container'); const planLink = document.getElementById('floor_plan_link');
             const planUrl = levelSelect.options[levelSelect.selectedIndex].dataset.plan;
-            planLink.onclick = null; 
+            planLink.onclick = null;
             if (planUrl) {
                 const floorMap = JSON.parse(localStorage.getItem('offline_floor_map') || "{}");
                 const dbKey = floorMap[planUrl] || planUrl;
@@ -562,7 +642,7 @@
                 });
             }
 
-            codes.forEach(item => { 
+            codes.forEach(item => {
                 const option = document.createElement('option');
                 option.value = item.cw_code;
                 option.text = item.is_completed ? `${item.cw_code} (Completed)` : item.cw_code;
@@ -606,9 +686,9 @@
                         }
                     }
 
-                    itemData = { 
-                        rem_alum: rem_alum, 
-                        rem_gfix: rem_gfix, 
+                    itemData = {
+                        rem_alum: rem_alum,
+                        rem_gfix: rem_gfix,
                         rem_gshut: rem_gshut,
                         req_alum: item.alum_req,
                         req_gfix: item.glass_fixed_req,
@@ -650,11 +730,11 @@
                     alumSelect.innerHTML = `<option value="0">0 (Done)</option>`;
                     alumSelect.disabled = true;
                     alumSelect.classList.add('done-select');
-                } 
+                }
                 else if (itemData.req_alum === 0) {
                     alumSelect.innerHTML = `<option value="0">0</option>`;
                     alumSelect.disabled = true;
-                } 
+                }
                 else {
                     alumSelect.innerHTML = '<option value="0">0</option>';
                     for (let i = 1; i <= itemData.rem_alum; i++) alumSelect.innerHTML += `<option value="${i}">${i}</option>`;
@@ -665,11 +745,11 @@
                     gfixSelect.innerHTML = `<option value="0">0 (Done)</option>`;
                     gfixSelect.disabled = true;
                     gfixSelect.classList.add('done-select');
-                } 
+                }
                 else if (itemData.req_gfix === 0) {
                     gfixSelect.innerHTML = `<option value="0">0</option>`;
                     gfixSelect.disabled = true;
-                } 
+                }
                 else {
                     gfixSelect.innerHTML = '<option value="0">0</option>';
                     for (let i = 1; i <= itemData.rem_gfix; i++) gfixSelect.innerHTML += `<option value="${i}">${i}</option>`;
@@ -680,11 +760,11 @@
                     gshutSelect.innerHTML = `<option value="0">0 (Done)</option>`;
                     gshutSelect.disabled = true;
                     gshutSelect.classList.add('done-select');
-                } 
+                }
                 else if (itemData.req_gshut === 0) {
                     gshutSelect.innerHTML = `<option value="0">0</option>`;
                     gshutSelect.disabled = true;
-                } 
+                }
                 else {
                     gshutSelect.innerHTML = '<option value="0">0</option>';
                     for (let i = 1; i <= itemData.rem_gshut; i++) gshutSelect.innerHTML += `<option value="${i}">${i}</option>`;
@@ -701,12 +781,12 @@
             const currentVillaNo = document.getElementById('villa_no').value;
             const currentLevel = document.getElementById('level').value;
 
-            const isDuplicateInCart = cart.some(item => 
+            const isDuplicateInCart = cart.some(item =>
                 item.cw_code === cw_code && item.villa_type === currentVillaType && item.villa_no === currentVillaNo && item.level === currentLevel
             );
 
             const pending = JSON.parse(localStorage.getItem('pending_submissions') || "[]");
-            const isDuplicateInPending = pending.some(sub => 
+            const isDuplicateInPending = pending.some(sub =>
                 sub.zone === document.getElementById('zone').value &&
                 sub.villa_type === currentVillaType &&
                 sub.villa_no === currentVillaNo &&
@@ -714,31 +794,31 @@
                 sub.items.some(i => i.cw_code === cw_code)
             );
 
-            if (isDuplicateInCart || isDuplicateInPending) { 
-                showToast("This exact CW Code is already in your list OR waiting to sync!", true); 
-                return; 
+            if (isDuplicateInCart || isDuplicateInPending) {
+                showToast("This exact CW Code is already in your list OR waiting to sync!", true);
+                return;
             }
 
             const item = {
-                cw_code: cw_code, 
+                cw_code: cw_code,
                 villa_type: currentVillaType,
                 villa_no: currentVillaNo,
                 level: currentLevel,
-                description: document.getElementById('description').value, 
-                item_type: document.getElementById('item_type').value, 
+                description: document.getElementById('description').value,
+                item_type: document.getElementById('item_type').value,
                 location: document.getElementById('location').value,
-                alum_req: parseInt(document.getElementById('alum_req').value) || 0, 
-                glass_fixed_req: parseInt(document.getElementById('glass_fixed_req').value) || 0, 
+                alum_req: parseInt(document.getElementById('alum_req').value) || 0,
+                glass_fixed_req: parseInt(document.getElementById('glass_fixed_req').value) || 0,
                 glass_shutter_req: parseInt(document.getElementById('glass_shutter_req').value) || 0,
-                alum_inst: parseInt(document.getElementById('alum_inst').value) || 0, 
-                glass_fixed_inst: parseInt(document.getElementById('glass_fixed_inst').value) || 0, 
+                alum_inst: parseInt(document.getElementById('alum_inst').value) || 0,
+                glass_fixed_inst: parseInt(document.getElementById('glass_fixed_inst').value) || 0,
                 glass_shutter_inst: parseInt(document.getElementById('glass_shutter_inst').value) || 0,
-                item_notes: document.getElementById('item_notes').value 
+                item_notes: document.getElementById('item_notes').value
             };
 
-            cart.push(item); 
-            renderCart(); 
-            document.getElementById('cw_code').value = ""; 
+            cart.push(item);
+            renderCart();
+            document.getElementById('cw_code').value = "";
             document.getElementById('details_section').classList.add('hidden');
         }
 
@@ -747,7 +827,7 @@
         function renderCart() {
             const cartSection = document.getElementById('cart_section'); const list = document.getElementById('cart_list');
             if (cart.length === 0) { cartSection.classList.add('hidden'); return; }
-            cartSection.classList.remove('hidden'); list.innerHTML = ""; 
+            cartSection.classList.remove('hidden'); list.innerHTML = "";
             cart.forEach((item, index) => {
                 let noteHtml = item.item_notes ? `<br><span style="color: #dc3545; font-weight: bold;">Note: ${item.item_notes}</span>` : '';
                 list.innerHTML += `
@@ -769,67 +849,49 @@
             if (!team_leader) { showToast("Please enter Team Leader Name first!"); return; }
             if (cart.length === 0) { showToast("Please add at least one CW Code to the list!"); return; }
 
-            const submitBtn = document.querySelector('.btn-submit'); 
-            submitBtn.disabled = true; 
+            const submitBtn = document.querySelector('.btn-submit');
+            submitBtn.disabled = true;
             submitBtn.innerText = "SUBMITTING...";
 
             const payload = {
-                team_leader: team_leader, 
-                zone: document.getElementById('zone').value, 
+                team_leader: team_leader,
+                zone: document.getElementById('zone').value,
                 villa_type: document.getElementById('villa_type').value,
-                villa_no: document.getElementById('villa_no').value, 
-                level: document.getElementById('level').value, 
-                general_notes: document.getElementById('general_notes').value, 
+                villa_no: document.getElementById('villa_no').value,
+                level: document.getElementById('level').value,
+                general_notes: document.getElementById('general_notes').value,
                 items: cart
             };
 
-            if (!navigator.onLine) {
-                const pending = JSON.parse(localStorage.getItem('pending_submissions') || "[]");
-                pending.push(payload); 
-                localStorage.setItem('pending_submissions', JSON.stringify(pending));
+            // 1. ALWAYS save locally to the pending queue first (Instant)
+            const pending = JSON.parse(localStorage.getItem('pending_submissions') || "[]");
+            pending.push(payload);
+            localStorage.setItem('pending_submissions', JSON.stringify(pending));
 
+            // 2. Clear the form immediately
+            resetForm();
+            submitBtn.disabled = false;
+            submitBtn.innerText = "SUBMIT ALL";
+
+            // 3. Show the sync button and trigger auto-sync if online
+            checkPendingData();
+
+            if (navigator.onLine) {
+                showToast("Saved locally! Syncing to cloud...", true);
+            } else {
                 showToast("Saved to phone! Will sync when online.", true);
-
-                resetForm(); 
-                submitBtn.disabled = false; 
-                submitBtn.innerText = "SUBMIT ALL";
-                checkPendingData();
-                return;
-            }
-
-            try {
-                const res = await fetch('/submit', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
-                const jsonRes = await res.json();
-
-                if (res.ok && jsonRes.status === 'success') { 
-                    showToast("Submitted successfully!", true);
-                    resetForm(); 
-                } 
-                else { 
-                    const pending = JSON.parse(localStorage.getItem('pending_submissions') || "[]");
-                    pending.push(payload); 
-                    localStorage.setItem('pending_submissions', JSON.stringify(pending));
-
-                    showToast("Server error! Saved to phone queue.", true);
-
-                    resetForm(); 
-                    submitBtn.disabled = false; 
-                    submitBtn.innerText = "SUBMIT ALL";
-                    checkPendingData();
-                }
-            } catch (error) {
-                const pending = JSON.parse(localStorage.getItem('pending_submissions') || "[]");
-                pending.push(payload); 
-                localStorage.setItem('pending_submissions', JSON.stringify(pending));
-
-                showToast("Network error! Saved to phone queue.", true);
-
-                resetForm(); 
-                submitBtn.disabled = false; 
-                submitBtn.innerText = "SUBMIT ALL";
-                checkPendingData();
             }
         }
+                // Hide Splash Screen after 2.5 seconds
+        window.addEventListener('load', () => {
+            setTimeout(() => {
+                const splash = document.getElementById('splash-screen');
+                splash.style.opacity = '0';
+                setTimeout(() => {
+                    splash.style.display = 'none';
+                }, 500); // Wait for fade out transition
+            }, 2500); // 2.5 seconds
+        });
     </script>
 </body>
 </html>
