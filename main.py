@@ -34,6 +34,10 @@ init_db()
 def get_manifest():
     return FileResponse("templates/manifest.json")
 
+@app.get("/icon.jpeg")
+def get_icon():
+    return FileResponse("templates/icon.jpeg", media_type="image/jpeg")
+
 @app.get("/service-worker.js")
 def get_service_worker():
     return FileResponse("service-worker.js", media_type="application/javascript")

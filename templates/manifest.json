@@ -8,13 +8,13 @@
   "theme_color": "#3b536b",
   "icons": [
     {
-      "src": "https://raw.githubusercontent.com/abunedal02-netizen/unit_code_image/refs/heads/main/ALu-Progress-Frame%26Glass.jpeg",
+      "src": "/icon.jpeg",
       "sizes": "192x192",
       "type": "image/jpeg",
       "purpose": "any"
     },
     {
-      "src": "https://raw.githubusercontent.com/abunedal02-netizen/unit_code_image/refs/heads/main/ALu-Progress-Frame%26Glass.jpeg",
+      "src": "/icon.jpeg",
       "sizes": "512x512",
       "type": "image/jpeg",
       "purpose": "any maskable"
