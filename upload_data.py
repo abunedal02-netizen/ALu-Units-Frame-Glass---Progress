@@ -18,7 +18,7 @@ def upload_excel_to_supabase():
     print("Re-creating table 'openings'...")
     cursor.execute("DROP TABLE IF EXISTS openings")
 
-    # CREATE TABLE NOW INCLUDES floor_plan_url
+    # CREATE TABLE NOW INCLUDES isometric_url
     cursor.execute("""
         CREATE TABLE openings (
             id SERIAL PRIMARY KEY,
@@ -35,7 +35,8 @@ def upload_excel_to_supabase():
             glass_shutter_req INTEGER,
             image_url TEXT,
             drawing_url TEXT,
-            floor_plan_url TEXT
+            floor_plan_url TEXT,
+            isometric_url TEXT
         )
     """)
     conn.commit()
@@ -45,8 +46,8 @@ def upload_excel_to_supabase():
 
     df.columns = [str(c).strip().lower() for c in df.columns]
 
-    # Ensure the columns exist in the dataframe, even if empty in Excel
-    for col in ['image_url', 'drawing_url', 'floor_plan_url']:
+    # Ensure the columns exist in the dataframe
+    for col in ['image_url', 'drawing_url', 'floor_plan_url', 'isometric_url']:
         if col not in df.columns:
             df[col] = ""
 
@@ -65,7 +66,8 @@ def upload_excel_to_supabase():
         'glass_req_shutter': 'glass_shutter_req',
         'image_url': 'image_url',
         'drawing_url': 'drawing_url',
-        'floor_plan_url': 'floor_plan_url'
+        'floor_plan_url': 'floor_plan_url',
+        'isometric_url': 'isometric_url'  # <--- NEW COLUMN MAPPED
     }
     df = df.rename(columns=rename_map)
 
@@ -101,7 +103,8 @@ def upload_excel_to_supabase():
             safe_int(row['glass_shutter_req']),
             safe_str(row['image_url']),
             safe_str(row['drawing_url']),
-            safe_str(row['floor_plan_url'])
+            safe_str(row['floor_plan_url']),
+            safe_str(row['isometric_url'])
         ))
 
     print(f"Uploading {len(data_to_insert)} rows ALL AT ONCE...")
@@ -109,7 +112,7 @@ def upload_excel_to_supabase():
     execute_values(
         cursor,
         """
-        INSERT INTO openings (zone, villa_type, villa_no, level, cw_code, description, item_type, location, alum_req, glass_fixed_req, glass_shutter_req, image_url, drawing_url, floor_plan_url)
+        INSERT INTO openings (zone, villa_type, villa_no, level, cw_code, description, item_type, location, alum_req, glass_fixed_req, glass_shutter_req, image_url, drawing_url, floor_plan_url, isometric_url)
         VALUES %s
         """,
         data_to_insert,
