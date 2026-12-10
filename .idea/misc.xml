@@ -1,4 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <project version="4">
+<<<<<<< HEAD
   <component name="ProjectRootManager" version="2" project-jdk-name="~\PycharmProjects\PythonProject_PWA_Offline\PythonProject_PWA\.venv" project-jdk-type="Python SDK" />
+=======
+  <component name="ProjectRootManager" version="2" project-jdk-name="~\PycharmProjects\PythonProject_Supabase_online\PythonProject_Supabase\.venv" project-jdk-type="Python SDK" />
+>>>>>>> 124ed83872872eb7d41e8e3b0cd7b901e9bd6bb0
 </project>

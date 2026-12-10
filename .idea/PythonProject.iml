@@ -5,7 +5,11 @@
       <excludeFolder url="file://$MODULE_DIR$/.venv" />
       <excludeFolder url="file://$MODULE_DIR$/progress.db" />
     </content>
+<<<<<<< HEAD
     <orderEntry type="jdk" jdkName="~\PycharmProjects\PythonProject_PWA_Offline\PythonProject_PWA\.venv" jdkType="Python SDK" />
+=======
+    <orderEntry type="jdk" jdkName="~\PycharmProjects\PythonProject_Supabase_online\PythonProject_Supabase\.venv" jdkType="Python SDK" />
+>>>>>>> 124ed83872872eb7d41e8e3b0cd7b901e9bd6bb0
     <orderEntry type="sourceFolder" forTests="false" />
   </component>
 </module>
