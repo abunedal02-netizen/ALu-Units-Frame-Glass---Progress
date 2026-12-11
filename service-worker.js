@@ -2,7 +2,7 @@ const CACHE_NAME = 'alu-progress-v2';
 const urlsToCache = [
     '/',
     '/manifest.json',
-    '/icon.png'
+    '/al.png'
 ];
 
 self.addEventListener('install', event => {
@@ -12,7 +12,7 @@ self.addEventListener('install', event => {
 });
 
 self.addEventListener('fetch', event => {
-    if (event.request.mode === 'navigate' || event.request.url.includes('/manifest.json') || event.request.url.includes('/icon.png')) {
+    if (event.request.mode === 'navigate' || event.request.url.includes('/manifest.json') || event.request.url.includes('/al.png')) {
         event.respondWith(
             caches.match(event.request).then(cachedResponse => {
                 return cachedResponse || fetch(event.request);

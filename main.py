@@ -32,15 +32,15 @@ init_db()
 
 @app.get("/manifest.json")
 def get_manifest():
-    return FileResponse("templates/manifest.json")
+    return FileResponse("manifest.json" , media_type="application/manifest+json")
 
 @app.get("/service-worker.js")
 def get_service_worker():
     return FileResponse("service-worker.js", media_type="application/javascript")
 
-@app.get("/icon.png")
+@app.get("/al.png")
 def get_icon():
-    return FileResponse("templates/icon.png", media_type="image/png")
+    return FileResponse("al.png" , media_type="image/png")
 
 @app.get("/", response_class=HTMLResponse)
 def show_form(request: Request):

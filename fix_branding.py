@@ -851,7 +851,7 @@ manifest = {
     "theme_color": "#3b536b",
     "icons": [
         {
-            "src": "https://cdn-icons-png.flaticon.com/512/3142/3142739.png",
+            "src": "/al.png",
             "sizes": "512x512",
             "type": "image/png"
         }
