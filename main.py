@@ -34,13 +34,13 @@ init_db()
 def get_manifest():
     return FileResponse("templates/manifest.json")
 
-@app.get("/icon.jpeg")
-def get_icon():
-    return FileResponse("templates/icon.jpeg", media_type="image/jpeg")
-
 @app.get("/service-worker.js")
 def get_service_worker():
     return FileResponse("service-worker.js", media_type="application/javascript")
+
+@app.get("/icon.png")
+def get_icon():
+    return FileResponse("templates/icon.png", media_type="image/png")
 
 @app.get("/", response_class=HTMLResponse)
 def show_form(request: Request):
@@ -147,13 +147,9 @@ async def submit_form(request: Request):
         general_notes = data.get('general_notes', '')
         items = data.get('items', []) 
 
-        print(f"\n--- NEW SUBMISSION ---")
-        print(f"Team Leader: {team_leader} | Zone: {zone} | Villa: {villa_type} {villa_no} | Level: {level}")
-
         conn = get_db()
         cursor = conn.cursor()
 
-        inserted_count = 0
         for item in items:
             cursor.execute("SELECT SUM(alum_inst), SUM(glass_fixed_inst), SUM(glass_shutter_inst) FROM progress WHERE zone = %s AND villa_type = %s AND villa_no = %s AND level = %s AND cw_code = %s", (zone, villa_type, villa_no, level, str(item['cw_code'])))
             result = cursor.fetchone()
@@ -161,9 +157,7 @@ async def submit_form(request: Request):
             already_gfix = result[1] or 0
             already_gshut = result[2] or 0
 
-            # Skip only if ALL are completed
             if (already_alum >= int(item['alum_req']) and already_gfix >= int(item['glass_fixed_req']) and already_gshut >= int(item['glass_shutter_req'])): 
-                print(f"Skipping completed item: {item['cw_code']}")
                 continue 
 
             final_notes = item.get('item_notes', '')
@@ -177,15 +171,12 @@ async def submit_form(request: Request):
                 int(item['alum_inst']), int(item['glass_fixed_inst']), int(item['glass_shutter_inst']), 
                 str(final_notes)
             ))
-            inserted_count += 1
 
         conn.commit()
         cursor.close()
         conn.close()
-        print(f"✅ Successfully inserted {inserted_count} items into Supabase.")
         return JSONResponse(content={"status": "success"})
     except Exception as e:
-        print(f"❌ ERROR SUBMITTING FORM:")
         traceback.print_exc()
         return JSONResponse(content={"status": "error", "message": str(e)}, status_code=500)
 
