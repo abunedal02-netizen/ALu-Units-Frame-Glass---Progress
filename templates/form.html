@@ -58,7 +58,7 @@
 <body>
     <!-- Update Available Banner -->
     <div id="update-banner">
-        🚀 A new update is available! <button onclick="updateApp()" style="width: auto; margin-top: 0; margin-left: 10px; background: #2b3a4a; padding: 5px 15px; font-size: 14px;">Refresh Now</button>
+        🚀 A new update is available! <button onclick="updateApp()" style="width: auto; margin-top: 0; margin-left: 10px; background: #2b3a4a; padding: 5px 15px; font-size: 14px;">Required Update</button>
     </div>
 
     <!-- Welcome Splash Screen -->
@@ -71,7 +71,7 @@
     </div>
 
     <div id="toast"></div>
-    <h2>ALu-Units / Frame & Glass - Progress V3</h2>
+    <h2>ALu-Units / Frame & Glass - Progress</h2>
 
     <button id="downloadOfflineBtn" onclick="downloadOfflineData()">📥 Download Data for Offline Use</button>
     <p id="downloadStatus" style="color: #5cb85c; font-weight: bold; display: none; text-align: center; margin-top: 15px;">✅ Data is up to date!</p>
@@ -147,6 +147,9 @@
                 setTimeout(() => { splash.style.display = 'none'; }, 500);
             }, 2500);
         });
+
+        // Force the banner to hide on load
+        document.getElementById('update-banner').style.display = 'none';
 
         // --- SERVICE WORKER & UPDATE LOGIC ---
         let newWorker;
