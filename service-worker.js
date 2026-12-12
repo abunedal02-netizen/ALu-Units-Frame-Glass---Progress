@@ -1,4 +1,4 @@
-const CACHE_NAME = 'alu-progress-v19'; // Updated version
+const CACHE_NAME = 'alu-progress-v20'; // Updated version
 const urlsToCache = [
     '/',
     '/manifest.json',
@@ -20,30 +20,30 @@ self.addEventListener('install', event => {
     );
 });
 
-// 2. Fetch events
+// 2. Fetch events — CACHE FIRST for app shell (offline-first)
 self.addEventListener('fetch', event => {
-    // For HTML page navigation, try network first, then cache
+    // API calls and form submissions: always go to network
+    if (event.request.url.includes('/api/') || event.request.url.includes('/submit')) {
+        event.respondWith(fetch(event.request));
+        return;
+    }
+
+    // Page navigation: serve cached app shell instantly, never wait for Render
     if (event.request.mode === 'navigate') {
         event.respondWith(
-            fetch(event.request).catch(() => {
-                return caches.match(event.request);
+            caches.match('/').then(cached => {
+                return cached || fetch(event.request);
             })
         );
+        return;
     }
-    // For images, manifest, and icon, try cache first
-    else if (event.request.url.match(/\.(jpg|jpeg|png|webp|svg)$/) || event.request.url.includes('/manifest.json') || event.request.url.includes('/icon.png')) {
-        event.respondWith(
-            caches.match(event.request).then(response => {
-                return response || fetch(event.request);
-            })
-        );
-    }
-    // For everything else
-    else {
-        event.respondWith(
-            fetch(event.request).catch(() => caches.match(event.request))
-        );
-    }
+
+    // Static assets (images, manifest, icon): cache first
+    event.respondWith(
+        caches.match(event.request).then(cached => {
+            return cached || fetch(event.request);
+        })
+    );
 });
 
 // 3. Activate and clean old caches
