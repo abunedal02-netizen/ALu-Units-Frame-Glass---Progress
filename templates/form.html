@@ -189,7 +189,7 @@
                     </tbody>
                 </table>
             </div>
-            <button onclick="closeSummaryModal()" style="background: #3b536b; margin-top: 20px;">Close</button>
+            <button type="button" onclick="closeSummaryModal(event)" style="background: #3b536b; margin-top: 20px;">Close</button>
         </div>
     </div>
 
@@ -988,7 +988,7 @@
 
         }
 
-                async function openSummaryModal() {
+        async function openSummaryModal() {
             const zone = document.getElementById('zone').value;
             const villa_type = document.getElementById('villa_type').value;
             const villa_no = document.getElementById('villa_no').value;
@@ -1063,7 +1063,10 @@
                 `;
             });
 
-            document.getElementById('summary-modal').style.display = 'block';
+            function closeSummaryModal(event) {
+            if(event) event.preventDefault(); // Prevents any default button behavior
+            const modal = document.getElementById('summary-modal');
+            modal.style.display = 'none';
         }
 
     </script>
