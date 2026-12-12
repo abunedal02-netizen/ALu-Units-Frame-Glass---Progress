@@ -151,26 +151,40 @@ async def submit_form(request: Request):
         cursor = conn.cursor()
 
         for item in items:
-            cursor.execute("SELECT SUM(alum_inst), SUM(glass_fixed_inst), SUM(glass_shutter_inst) FROM progress WHERE zone = %s AND villa_type = %s AND villa_no = %s AND level = %s AND cw_code = %s", (zone, villa_type, villa_no, level, str(item['cw_code'])))
+            # 1. Get what has already been installed for this specific item
+            cursor.execute(
+                "SELECT SUM(alum_inst), SUM(glass_fixed_inst), SUM(glass_shutter_inst) FROM progress WHERE zone = %s AND villa_type = %s AND villa_no = %s AND level = %s AND cw_code = %s",
+                (zone, villa_type, villa_no, level, str(item['cw_code'])))
             result = cursor.fetchone()
             already_alum = result[0] or 0
             already_gfix = result[1] or 0
             already_gshut = result[2] or 0
 
-            if (already_alum >= int(item['alum_req']) and already_gfix >= int(item['glass_fixed_req']) and already_gshut >= int(item['glass_shutter_req'])): 
-                continue 
+            # 2. Calculate the ACTUAL remaining work before this new submission
+            actual_rem_alum = max(0, int(item['alum_req']) - already_alum)
+            actual_rem_gfix = max(0, int(item['glass_fixed_req']) - already_gfix)
+            actual_rem_gshut = max(0, int(item['glass_shutter_req']) - already_gshut)
 
+            # 3. Only skip if the user is submitting 0 for everything (meaning they didn't do any work)
+            if (int(item['alum_inst']) == 0 and int(item['glass_fixed_inst']) == 0 and int(
+                    item['glass_shutter_inst']) == 0):
+                print(f"Skipping {item['cw_code']} because 0 was entered for all installations.")
+                continue
+
+            # 4. Otherwise, insert the new progress!
             final_notes = item.get('item_notes', '')
-            if general_notes: 
+            if general_notes:
                 final_notes = f"{general_notes} | {final_notes}"
 
-            cursor.execute("INSERT INTO progress (team_leader, zone, villa_type, villa_no, level, cw_code, description, item_type, location, alum_req, glass_fixed_req, glass_shutter_req, alum_inst, glass_fixed_inst, glass_shutter_inst, notes) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)", (
-                str(team_leader), str(zone), str(villa_type), str(villa_no), str(level), 
-                str(item['cw_code']), str(item['description']), str(item['item_type']), str(item['location']), 
-                int(item['alum_req']), int(item['glass_fixed_req']), int(item['glass_shutter_req']), 
-                int(item['alum_inst']), int(item['glass_fixed_inst']), int(item['glass_shutter_inst']), 
-                str(final_notes)
-            ))
+            cursor.execute(
+                "INSERT INTO progress (team_leader, zone, villa_type, villa_no, level, cw_code, description, item_type, location, alum_req, glass_fixed_req, glass_shutter_req, alum_inst, glass_fixed_inst, glass_shutter_inst, notes) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)",
+                (
+                    str(team_leader), str(zone), str(villa_type), str(villa_no), str(level),
+                    str(item['cw_code']), str(item['description']), str(item['item_type']), str(item['location']),
+                    int(item['alum_req']), int(item['glass_fixed_req']), int(item['glass_shutter_req']),
+                    int(item['alum_inst']), int(item['glass_fixed_inst']), int(item['glass_shutter_inst']),
+                    str(final_notes)
+                ))
 
         conn.commit()
         cursor.close()
