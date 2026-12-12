@@ -58,6 +58,14 @@
 <body>
 
     <script>
+        // This deletes the banner entirely from the page before the browser draws it
+        const bannerToRemove = document.getElementById('update-banner');
+        if (bannerToRemove) {
+            bannerToRemove.remove();
+        }
+    </script>
+
+    <script>
         // Force hide the banner immediately on page load
         document.addEventListener("DOMContentLoaded", function() {
             document.getElementById('update-banner').style.display = 'none';
@@ -79,7 +87,7 @@
     </div>
 
     <div id="toast"></div>
-    <h2>ALu-Units / Frame & Glass - Progress</h2>
+    <h2>ALu-Units / Frame & Glass - Progress Onsite</h2>
 
     <button id="downloadOfflineBtn" onclick="downloadOfflineData()">📥 Download Data for Offline Use</button>
     <p id="downloadStatus" style="color: #5cb85c; font-weight: bold; display: none; text-align: center; margin-top: 15px;">✅ Data is up to date!</p>
@@ -156,9 +164,6 @@
             }, 2500);
         });
 
-        // Force the banner to hide on load
-        document.getElementById('update-banner').style.display = 'none';
-
         // --- SERVICE WORKER & UPDATE LOGIC ---
         let newWorker;
 
@@ -189,20 +194,20 @@
         }
 
         function updateApp() {
+            // 1. Remove the banner from the screen instantly
             const banner = document.getElementById('update-banner');
-            banner.style.display = 'none'; // Hide instantly
+            if (banner) banner.remove();
 
+            // 2. Tell the Service Worker to update
             if (newWorker) {
                 newWorker.postMessage({ type: 'SKIP_WAITING' });
             }
 
-            // Force a hard reload by adding a timestamp to the URL (Cache Buster)
+            // 3. Force a hard reload with a cache-buster
             const newUrl = window.location.href.split('?')[0] + '?update=' + new Date().getTime();
-
-            // Wait half a second for the Service Worker to take over, then redirect
             setTimeout(() => {
                 window.location.href = newUrl;
-            }, 500);
+            }, 300);
         }
 
         // Listen for the Service Worker to take control, then reload automatically
