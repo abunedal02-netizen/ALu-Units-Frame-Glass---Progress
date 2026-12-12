@@ -71,7 +71,7 @@
     </div>
 
     <div id="toast"></div>
-    <h2>ALu-Units / Frame & Glass - Progress V2</h2>
+    <h2>ALu-Units / Frame & Glass - Progress V3</h2>
 
     <button id="downloadOfflineBtn" onclick="downloadOfflineData()">📥 Download Data for Offline Use</button>
     <p id="downloadStatus" style="color: #5cb85c; font-weight: bold; display: none; text-align: center; margin-top: 15px;">✅ Data is up to date!</p>
@@ -150,10 +150,18 @@
 
         // --- SERVICE WORKER & UPDATE LOGIC ---
         let newWorker;
+
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', () => {
                 navigator.serviceWorker.register('/service-worker.js').then(reg => {
-                    reg.update(); // Force check for updates on load
+
+                    // 1. Check if there is ALREADY a waiting worker
+                    if (reg.waiting) {
+                        newWorker = reg.waiting;
+                        document.getElementById('update-banner').style.display = 'block';
+                    }
+
+                    // 2. Listen for NEW updates while the app is open
                     reg.addEventListener('updatefound', () => {
                         newWorker = reg.installing;
                         newWorker.addEventListener('statechange', () => {
@@ -162,13 +170,19 @@
                             }
                         });
                     });
+
+                    // 3. Force a check for updates every time the app opens
+                    reg.update();
                 });
             });
         }
 
         function updateApp() {
-            if (newWorker) { newWorker.postMessage({ type: 'SKIP_WAITING' }); }
-            window.location.reload();
+            if (newWorker) {
+                newWorker.postMessage({ type: 'SKIP_WAITING' });
+            }
+            // Force a hard reload to bypass the browser cache
+            window.location.reload(true);
         }
 
         let cart = []; let db;
