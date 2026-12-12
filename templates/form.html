@@ -45,7 +45,7 @@
 
         select.done-select { background-color: #d4edda; color: #155724; font-weight: bold; border-color: #c3e6cb; opacity: 1; }
 
-        /* SPLASH SCREEN STYLES */
+        /* SPLASH SCREEN */
         #splash-screen { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background-color: #3b536b; display: flex; justify-content: center; align-items: center; z-index: 9999; transition: opacity 0.5s ease-out; }
         .splash-content { text-align: center; color: white; }
         .splash-content h1 { color: white; font-size: 22px; margin: 0; font-weight: 600; }
@@ -56,39 +56,28 @@
     </style>
 </head>
 <body>
-
-    <!-- Update Available Banner -->
-    <div id="update-banner" style="display: none; position: fixed; top: 0; left: 0; width: 100%; background-color: #e09f3e; color: white; text-align: center; padding: 15px; z-index: 10000; font-weight: bold; font-size: 16px; box-shadow: 0 2px 5px rgba(0,0,0,0.2);">
-        🚀 A required update is available! <br>
-        <button onclick="updateApp()" style="width: auto; margin-top: 10px; background: #2b3a4a; padding: 8px 20px; font-size: 14px; border-radius: 4px;">Update Required</button>
+    <!-- Update Banner -->
+    <div id="update-banner">
+        🚀 A required update is available! <button onclick="updateApp()" style="width: auto; margin-top: 0; margin-left: 10px; background: #2b3a4a; padding: 5px 15px; font-size: 14px;">Update Now</button>
     </div>
 
-    <style>
-        @keyframes pulse-red {
-            0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(217, 83, 79, 0.7); }
-            70% { transform: scale(1); box-shadow: 0 0 0 10px rgba(217, 83, 79, 0); }
-            100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(217, 83, 79, 0); }
-        }
-    </style>
-
-    <!-- Welcome Splash Screen -->
+    <!-- Splash Screen -->
     <div id="splash-screen">
         <div class="splash-content">
-            <img src="al.png" alt="App Icon" style="width: 120px; height: 120px; border-radius: 20px; margin-bottom: 20px; object-fit: cover; box-shadow: 0 4px 10px rgba(0,0,0,0.3);">
+            <img src="/al.png" alt="App Icon" style="width: 120px; height: 120px; border-radius: 20px; margin-bottom: 20px; object-fit: cover; box-shadow: 0 4px 10px rgba(0,0,0,0.3);">
             <h1>ALu-Units / Frame & Glass</h1>
             <h3>Progress App</h3>
         </div>
     </div>
 
     <div id="toast"></div>
-    <h2>ALu-Units /Frame&Glass-Progress</h2>
+    <h2>ALu-Units / Frame & Glass - Progress</h2>
 
     <button id="downloadOfflineBtn" onclick="downloadOfflineData()">📥 Download Data for Offline Use</button>
     <p id="downloadStatus" style="color: #5cb85c; font-weight: bold; display: none; text-align: center; margin-top: 15px;">✅ Data is up to date!</p>
 
     <button id="syncBtn" class="btn-sync" onclick="syncPendingData()">🔄 Sync Pending Data <span id="syncCount" style="background: white; color: #d9534f; padding: 2px 8px; border-radius: 10px; font-size: 12px; display: none;">0</span></button>
-
-        <button id="viewPendingBtn" class="btn-sync hidden" onclick="openReviewModal()" style="background: #5a7a9a; margin-top: -10px;">📋 Check Pending Submissions</button>
+    <button id="viewPendingBtn" class="btn-sync hidden" onclick="openReviewModal()" style="background: #5a7a9a; margin-top: -10px;">📋 Check Pending Submissions</button>
 
     <label>Team Leader Name</label>
     <input type="text" id="team_leader" required placeholder="Enter your name">
@@ -103,11 +92,17 @@
     <div id="villa_type_tables_container" class="hidden"></div>
 
     <div class="grid-2" style="margin-top: 15px;">
-        <div><label>3. Villa No</label><select id="villa_no" required onchange="loadLevels()" disabled><option value="">Select Villa</option></select></div>
-        <div><label>4. Level</label><select id="level" required onchange="loadCodes()" disabled><option value="">Select Level</option></select></div>
+        <div>
+            <label>3. Villa No</label>
+            <select id="villa_no" required onchange="loadLevels()" disabled><option value="">Select Villa</option></select>
+        </div>
+        <div>
+            <label>4. Level</label>
+            <select id="level" required onchange="loadCodes()" disabled><option value="">Select Level</option></select>
+        </div>
     </div>
 
-        <!-- Villa Summary Button -->
+    <!-- Villa Summary Button -->
     <div id="villa_summary_btn_container" class="hidden" style="margin-top: 10px;">
         <button type="button" onclick="openSummaryModal()" class="view-btn btn-floor" style="margin-top: 0;">📊 Open Villa Status</button>
     </div>
@@ -155,22 +150,18 @@
         <button type="button" class="btn-submit" onclick="submitAll()">SUBMIT ALL</button>
     </div>
 
-        <!-- Pending Submissions Review Modal -->
+    <!-- Review Modal -->
     <div id="review-modal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); z-index: 10001; overflow-y: auto; padding: 20px;">
-        <div style="background: white; max-width: 600px; margin: 20px auto; padding: 20px; border-radius: 8px; box-shadow: 0 4px 15px rgba(0,0,0,0.5);">
+        <div style="background: white; max-width: 600px; margin: 20px auto; padding: 20px; border-radius: 8px;">
             <h3 style="margin-top: 0; color: #2b3a4a; border-bottom: 2px solid #eee; padding-bottom: 10px;">Pending Submissions</h3>
-            <div id="review-list" style="max-height: 60vh; overflow-y: auto; margin-bottom: 20px;">
-                <!-- Pending items will be injected here -->
-            </div>
-            <div style="display: flex; gap: 10px;">
-                <button onclick="closeReview()" style="background: #888; margin-top: 0;">Close</button>
-            </div>
+            <div id="review-list" style="max-height: 60vh; overflow-y: auto; margin-bottom: 20px;"></div>
+            <button onclick="closeReview()" style="background: #888; margin-top: 0;">Close</button>
         </div>
     </div>
 
-        <!-- Summary Modal -->
+    <!-- Summary Modal -->
     <div id="summary-modal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); z-index: 10001; overflow-y: auto; padding: 20px;">
-        <div style="background: white; max-width: 650px; margin: 20px auto; padding: 20px; border-radius: 8px; box-shadow: 0 4px 15px rgba(0,0,0,0.5);">
+        <div style="background: white; max-width: 650px; margin: 20px auto; padding: 20px; border-radius: 8px;">
             <h3 style="margin-top: 0; color: #2b3a4a; border-bottom: 2px solid #eee; padding-bottom: 10px;">📊 Villa Status Overview</h3>
             <div id="summary-title" style="font-weight: bold; color: #3b536b; margin-bottom: 15px; font-size: 15px;"></div>
             <div style="overflow-x: auto;">
@@ -184,9 +175,7 @@
                             <th style="padding: 8px; border: 1px solid #ddd;">Glass Shut</th>
                         </tr>
                     </thead>
-                    <tbody id="summary_table_body">
-                        <!-- Rows generated by JS -->
-                    </tbody>
+                    <tbody id="summary_table_body"></tbody>
                 </table>
             </div>
             <button type="button" onclick="closeSummaryModal(event)" style="background: #3b536b; margin-top: 20px;">Close</button>
@@ -194,7 +183,7 @@
     </div>
 
     <script>
-        // Hide Splash Screen after 2.5 seconds (Failsafe: max 3 seconds)
+        // --- SPLASH SCREEN ---
         window.addEventListener('load', () => {
             setTimeout(() => {
                 const splash = document.getElementById('splash-screen');
@@ -205,20 +194,15 @@
             }, 2500);
         });
 
-        // --- SERVICE WORKER & UPDATE LOGIC ---
+        // --- SERVICE WORKER & UPDATE ---
         let newWorker;
-
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', () => {
                 navigator.serviceWorker.register('/service-worker.js').then(reg => {
-
-                    // 1. Check if there is ALREADY a waiting worker
                     if (reg.waiting) {
                         newWorker = reg.waiting;
                         document.getElementById('update-banner').style.display = 'block';
                     }
-
-                    // 2. Listen for NEW updates while the app is open
                     reg.addEventListener('updatefound', () => {
                         newWorker = reg.installing;
                         newWorker.addEventListener('statechange', () => {
@@ -227,8 +211,6 @@
                             }
                         });
                     });
-
-                    // 3. Force a check for updates every time the app opens
                     reg.update();
                 });
             });
@@ -236,30 +218,13 @@
 
         function updateApp() {
             const banner = document.getElementById('update-banner');
-
-            // 1. Tell the Service Worker to update in the background
-            if (newWorker) {
-                newWorker.postMessage({ type: 'SKIP_WAITING' });
-            }
-
-            // 2. Change the banner text to tell the user to restart
-            banner.style.backgroundColor = '#5cb85c'; // Turn it green
-            banner.innerHTML = '✅ Update Installed Successfully!<br><span style="font-size: 18px; font-weight: normal;">Restart the app</span>';
-
-            // 3. Hide the banner after 6 seconds so it doesn't block the screen
-            setTimeout(() => {
-                banner.style.display = 'none';
-            }, 6000);
+            if (newWorker) { newWorker.postMessage({ type: 'SKIP_WAITING' }); }
+            banner.style.backgroundColor = '#5cb85c';
+            banner.innerHTML = '✅ Restart the App';
+            setTimeout(() => { banner.style.display = 'none'; }, 6000);
         }
 
-        // Listen for the Service Worker to take control, then reload automatically
-        let refreshing = false;
-        navigator.serviceWorker.addEventListener('controllerchange', () => {
-            if (refreshing) return;
-            refreshing = true;
-            window.location.reload();
-        });
-
+        // --- GLOBAL VARIABLES ---
         let cart = []; let db;
 
         function showToast(message, isSuccess = false) {
@@ -286,16 +251,17 @@
             document.getElementById('villa_type_tables_container').innerHTML = '';
             document.getElementById('isometric_container').classList.add('hidden');
             document.getElementById('villa_type_tables_container').classList.add('hidden');
+            document.getElementById('villa_summary_btn_container').classList.add('hidden');
             document.getElementById('floor_plan_container').classList.add('hidden');
             document.getElementById('details_section').classList.add('hidden');
             document.getElementById('cart_section').classList.add('hidden');
             document.getElementById('cart_list').innerHTML = '';
-            document.getElementById('villa_summary_btn_container').classList.add('hidden');
             cart = [];
         }
 
+        // --- INDEXED DB ---
         const dbPromise = new Promise((resolve, reject) => {
-            const request = indexedDB.open("OfflineImagesDB", 26);
+            const request = indexedDB.open("OfflineImagesDB", 30);
             request.onerror = (event) => reject(event.target.error);
             request.onsuccess = (event) => {
                 db = event.target.result;
@@ -332,18 +298,19 @@
                 syncBtn.classList.add('has-data');
                 syncCount.innerText = pending.length;
                 syncCount.style.display = 'inline-block';
-                viewPendingBtn.classList.remove('hidden'); // Show the review button
+                viewPendingBtn.classList.remove('hidden');
             } else {
                 syncBtn.classList.remove('has-data');
                 syncCount.style.display = 'none';
-                viewPendingBtn.classList.add('hidden'); // Hide the review button
+                viewPendingBtn.classList.add('hidden');
             }
         }
 
-                function openReviewModal() {
+        // --- REVIEW MODAL ---
+        function openReviewModal() {
             const pending = JSON.parse(localStorage.getItem('pending_submissions') || "[]");
             const list = document.getElementById('review-list');
-            list.innerHTML = ''; // Clear previous list
+            list.innerHTML = '';
 
             if (pending.length === 0) return;
 
@@ -370,14 +337,12 @@
                     </div>
                 `;
             });
-
             document.getElementById('review-modal').style.display = 'block';
         }
 
-        function closeReview() {
-            document.getElementById('review-modal').style.display = 'none';
-        }
+        function closeReview() { document.getElementById('review-modal').style.display = 'none'; }
 
+        // --- SYNC LOGIC ---
         async function syncPendingData() {
             if (!navigator.onLine) {
                 showToast("You are offline. Cannot sync right now.");
@@ -385,7 +350,6 @@
             }
 
             let pending = JSON.parse(localStorage.getItem('pending_submissions') || "[]");
-
             const syncBtn = document.getElementById('syncBtn');
             syncBtn.innerText = "Syncing... Please wait.";
             syncBtn.disabled = true;
@@ -396,11 +360,7 @@
                     try {
                         const res = await fetch('/submit', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(pending[i]) });
                         const jsonRes = await res.json();
-                        if (res.ok && jsonRes.status === 'success') {
-                            successCount++;
-                        } else {
-                            console.error("Sync failed for item", pending[i], jsonRes);
-                        }
+                        if (res.ok && jsonRes.status === 'success') { successCount++; }
                     } catch (e) { console.error("Failed to sync item", e); }
                 }
 
@@ -416,9 +376,9 @@
 
             await fetchAndSaveProgressSummary();
             showToast("Data updated successfully!", true);
-
             syncBtn.disabled = false;
             syncBtn.innerText = "🔄 Sync Pending Data";
+            closeReview();
             checkPendingData();
         }
 
@@ -439,6 +399,7 @@
             } catch (e) { console.log("Failed to fetch summary", e); }
         }
 
+        // --- DOWNLOAD DATA ---
         async function saveImageToDB(storeName, key, blob) {
             const database = await dbPromise;
             return new Promise((resolve, reject) => {
@@ -592,12 +553,14 @@
             }
         }
 
+        // --- DROPDOWNS & FORM LOGIC ---
         function resetDropdown(id, placeholder) { const select = document.getElementById(id); select.innerHTML = `<option value="">${placeholder}</option>`; select.disabled = true; }
 
         async function loadVillaTypes() {
             const zone = document.getElementById('zone').value;
             resetDropdown('villa_type', 'Select Type'); resetDropdown('villa_no', 'Select Villa'); resetDropdown('level', 'Select Level'); resetDropdown('cw_code', 'Select CW Code');
             document.getElementById('details_section').classList.add('hidden'); document.getElementById('floor_plan_container').classList.add('hidden');
+            document.getElementById('villa_summary_btn_container').classList.add('hidden');
             document.getElementById('isometric_container').classList.add('hidden'); document.getElementById('villa_type_tables_container').classList.add('hidden');
             if (!zone) return;
 
@@ -666,6 +629,7 @@
             const zone = document.getElementById('zone').value; const villa_type = document.getElementById('villa_type').value;
             resetDropdown('villa_no', 'Select Villa'); resetDropdown('level', 'Select Level'); resetDropdown('cw_code', 'Select CW Code');
             document.getElementById('details_section').classList.add('hidden'); document.getElementById('floor_plan_container').classList.add('hidden');
+            document.getElementById('villa_summary_btn_container').classList.add('hidden');
             if (!villa_type) return;
             const select = document.getElementById('villa_no'); let villas = [];
             const dataOff = await getOfflineData();
@@ -675,11 +639,8 @@
         }
 
         async function loadLevels() {
-            const zone = document.getElementById('zone').value;
-            const villa_type = document.getElementById('villa_type').value;
-            const villa_no = document.getElementById('villa_no').value;
+            const zone = document.getElementById('zone').value; const villa_type = document.getElementById('villa_type').value; const villa_no = document.getElementById('villa_no').value;
 
-            // Show or hide the summary button based on villa selection
             if (villa_no) {
                 document.getElementById('villa_summary_btn_container').classList.remove('hidden');
             } else {
@@ -983,11 +944,9 @@
             submitBtn.disabled = false;
             submitBtn.innerText = "SUBMIT ALL";
 
-            // 3. Show the sync button and trigger auto-sync if online
+            // 3. Show the sync button
             checkPendingData();
-
             showToast("Saved locally! Press Sync to submit to server.", true);
-
         }
 
         async function openSummaryModal() {
@@ -1065,12 +1024,13 @@
                 `;
             });
 
-            function closeSummaryModal(event) {
-            if(event) event.preventDefault(); // Prevents any default button behavior
-            const modal = document.getElementById('summary-modal');
-            modal.style.display = 'none';
+            document.getElementById('summary-modal').style.display = 'block';
         }
 
+        function closeSummaryModal(event) {
+            if(event) event.preventDefault();
+            document.getElementById('summary-modal').style.display = 'none';
+        }
     </script>
 </body>
 </html>

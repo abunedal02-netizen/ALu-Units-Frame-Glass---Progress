@@ -1,14 +1,14 @@
-const CACHE_NAME = 'alu-progress-v19';
+const CACHE_NAME = 'alu-progress-v19'; // Updated version
 const urlsToCache = [
     '/',
     '/manifest.json',
     '/al.png'
 ];
 
+// 1. Install the Service Worker safely
 self.addEventListener('install', event => {
     event.waitUntil(
         caches.open(CACHE_NAME).then(cache => {
-            // Try to cache each file individually so one failure doesn't crash the app
             return Promise.all(
                 urlsToCache.map(url => {
                     return cache.add(url).catch(error => {
@@ -20,8 +20,9 @@ self.addEventListener('install', event => {
     );
 });
 
+// 2. Fetch events
 self.addEventListener('fetch', event => {
-    // For the HTML page (navigate), always try network first, then cache
+    // For HTML page navigation, try network first, then cache
     if (event.request.mode === 'navigate') {
         event.respondWith(
             fetch(event.request).catch(() => {
@@ -29,23 +30,15 @@ self.addEventListener('fetch', event => {
             })
         );
     }
-    // For manifest and icon, always try network first, then cache
-    else if (event.request.url.includes('/manifest.json') || event.request.url.includes('/icon.png')) {
-        event.respondWith(
-            fetch(event.request).catch(() => {
-                return caches.match(event.request);
-            })
-        );
-    }
-    // For images, use cache first (for offline speed)
-    else if (event.request.url.match(/\.(jpg|jpeg|png|webp|svg)$/)) {
+    // For images, manifest, and icon, try cache first
+    else if (event.request.url.match(/\.(jpg|jpeg|png|webp|svg)$/) || event.request.url.includes('/manifest.json') || event.request.url.includes('/icon.png')) {
         event.respondWith(
             caches.match(event.request).then(response => {
                 return response || fetch(event.request);
             })
         );
     }
-    // For everything else (API calls), network first
+    // For everything else
     else {
         event.respondWith(
             fetch(event.request).catch(() => caches.match(event.request))
@@ -53,6 +46,7 @@ self.addEventListener('fetch', event => {
     }
 });
 
+// 3. Activate and clean old caches
 self.addEventListener('activate', event => {
     event.waitUntil(
         caches.keys().then(cacheNames => {
@@ -63,7 +57,13 @@ self.addEventListener('activate', event => {
                     }
                 })
             );
-        })
+        }).then(() => self.clients.claim()) // Force control of the page
     );
 });
 
+// 4. Message listener for update
+self.addEventListener('message', (event) => {
+    if (event.data && event.data.type === 'SKIP_WAITING') {
+        self.skipWaiting();
+    }
+});
