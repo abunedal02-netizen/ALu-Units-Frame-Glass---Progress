@@ -71,7 +71,7 @@
     </div>
 
     <div id="toast"></div>
-    <h2>ALu-Units / Frame & Glass - Progress Form</h2>
+    <h2>ALu-Units / Frame & Glass - Progress</h2>
 
     <button id="downloadOfflineBtn" onclick="downloadOfflineData()">📥 Download Data for Offline Use</button>
     <p id="downloadStatus" style="color: #5cb85c; font-weight: bold; display: none; text-align: center; margin-top: 15px;">✅ Data is up to date!</p>
@@ -188,10 +188,13 @@
                 newWorker.postMessage({ type: 'SKIP_WAITING' });
             }
 
-            // Force a clear, hard reload to bypass the phone's memory
+            // Force a hard reload by adding a timestamp to the URL (Cache Buster)
+            const newUrl = window.location.href.split('?')[0] + '?update=' + new Date().getTime();
+
+            // Wait half a second for the Service Worker to take over, then redirect
             setTimeout(() => {
-                window.location.href = window.location.href;
-            }, 100);
+                window.location.href = newUrl;
+            }, 500);
         }
 
         // Listen for the Service Worker to take control, then reload automatically
