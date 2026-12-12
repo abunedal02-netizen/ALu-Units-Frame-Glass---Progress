@@ -242,7 +242,7 @@
 
             // 2. Change the banner text to tell the user to restart
             banner.style.backgroundColor = '#5cb85c'; // Turn it green
-            banner.innerHTML = '✅ Update Installed Successfully!<br><span style="font-size: 16px; font-weight: normal;">Restart the app</span>';
+            banner.innerHTML = '✅ Update Installed Successfully!<br><span style="font-size: 18px; font-weight: normal;">Restart the app</span>';
 
             // 3. Hide the banner after 6 seconds so it doesn't block the screen
             setTimeout(() => {
@@ -988,29 +988,29 @@
 
         }
 
-        async function openSummaryModal() {
+                async function openSummaryModal() {
             const zone = document.getElementById('zone').value;
             const villa_type = document.getElementById('villa_type').value;
             const villa_no = document.getElementById('villa_no').value;
 
             if (!villa_no) return;
-            // Set the dynamic title
+
+            // 1. Set the dynamic title
             document.getElementById('summary-title').innerText = `Zone: ${zone} | Villa Type: ${villa_type} | Villa No: ${villa_no}`;
 
             const dataOff = await getOfflineData();
             if (!dataOff) return;
 
-            // 1. Get the unique list of CW codes for this Villa (using the first level we find)
+            // 2. Get the unique list of CW codes AND Levels for this Villa
             const villaData = dataOff.filter(item => item.zone === zone && item.villa_type === villa_type && item.villa_no === villa_no);
 
-            // Group by CW Code AND Level to remove duplicates
             const uniqueUnits = {};
             villaData.forEach(item => {
                 const uniqueKey = `${item.cw_code}_${item.level}`;
                 if (!uniqueUnits[uniqueKey]) {
                     uniqueUnits[uniqueKey] = {
                         cw_code: item.cw_code,
-                        level: item.level, // Capture the level
+                        level: item.level,
                         req_alum: item.alum_req,
                         req_gfix: item.glass_fixed_req,
                         req_gshut: item.glass_shutter_req
@@ -1018,7 +1018,7 @@
                 }
             });
 
-            // 2. Get the progress summary for this Villa
+            // 3. Get the progress summary for this Villa
             const database = await dbPromise;
             const summary = await new Promise((resolve, reject) => {
                 const transaction = database.transaction("progress_summary", "readonly");
@@ -1029,23 +1029,15 @@
             });
 
             const tbody = document.getElementById('summary_table_body');
-            tbody.innerHTML += `
-                    <tr>
-                        <td style="padding: 8px; border: 1px solid #ddd; font-weight: bold;">${unit.cw_code}</td>
-                        <td style="padding: 8px; border: 1px solid #ddd;">${unit.level}</td>
-                        <td style="padding: 8px; border: 1px solid #ddd;">${getStatus(unit.req_alum, inst_alum)}</td>
-                        <td style="padding: 8px; border: 1px solid #ddd;">${getStatus(unit.req_gfix, inst_gfix)}</td>
-                        <td style="padding: 8px; border: 1px solid #ddd;">${getStatus(unit.req_gshut, inst_gshut)}</td>
-                    </tr>
-                `;
+            tbody.innerHTML = '';
 
-            // 3. Generate the table rows
+            // 4. Generate the table rows
             Object.values(uniqueUnits).forEach(unit => {
-                // Calculate total installed for this specific CW code across all levels
+                // Calculate total installed for this specific CW code AND Level
                 let inst_alum = 0, inst_gfix = 0, inst_gshut = 0;
 
                 summary.forEach(prog => {
-                    if (prog.zone === zone && prog.villa_type === villa_type && prog.villa_no === villa_no && prog.cw_code === unit.cw_code) {
+                    if (prog.zone === zone && prog.villa_type === villa_type && prog.villa_no === villa_no && prog.cw_code === unit.cw_code && prog.level === unit.level) {
                         inst_alum += prog.alum_inst || 0;
                         inst_gfix += prog.glass_fixed_inst || 0;
                         inst_gshut += prog.glass_shutter_inst || 0;
@@ -1063,6 +1055,7 @@
                 tbody.innerHTML += `
                     <tr>
                         <td style="padding: 8px; border: 1px solid #ddd; font-weight: bold;">${unit.cw_code}</td>
+                        <td style="padding: 8px; border: 1px solid #ddd;">${unit.level}</td>
                         <td style="padding: 8px; border: 1px solid #ddd;">${getStatus(unit.req_alum, inst_alum)}</td>
                         <td style="padding: 8px; border: 1px solid #ddd;">${getStatus(unit.req_gfix, inst_gfix)}</td>
                         <td style="padding: 8px; border: 1px solid #ddd;">${getStatus(unit.req_gshut, inst_gshut)}</td>
@@ -1071,10 +1064,6 @@
             });
 
             document.getElementById('summary-modal').style.display = 'block';
-        }
-
-        function closeSummaryModal() {
-            document.getElementById('summary-modal').style.display = 'none';
         }
 
     </script>
