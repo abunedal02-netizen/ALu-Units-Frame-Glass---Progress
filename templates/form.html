@@ -71,7 +71,7 @@
     </div>
 
     <div id="toast"></div>
-    <h2>ALu-Units / Frame & Glass - Progress</h2>
+    <h2>ALu-Units / Frame & Glass - Progress Form</h2>
 
     <button id="downloadOfflineBtn" onclick="downloadOfflineData()">📥 Download Data for Offline Use</button>
     <p id="downloadStatus" style="color: #5cb85c; font-weight: bold; display: none; text-align: center; margin-top: 15px;">✅ Data is up to date!</p>
@@ -182,13 +182,16 @@
 
         function updateApp() {
             const banner = document.getElementById('update-banner');
-            banner.style.display = 'none'; // Hide instantly on click
-            banner.innerText = "Updating... Please wait.";
+            banner.style.display = 'none'; // Hide instantly
 
             if (newWorker) {
                 newWorker.postMessage({ type: 'SKIP_WAITING' });
             }
-            window.location.reload();
+
+            // Force a clear, hard reload to bypass the phone's memory
+            setTimeout(() => {
+                window.location.href = window.location.href;
+            }, 100);
         }
 
         // Listen for the Service Worker to take control, then reload automatically
