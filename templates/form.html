@@ -56,6 +56,14 @@
     </style>
 </head>
 <body>
+
+    <script>
+        // Force hide the banner immediately on page load
+        document.addEventListener("DOMContentLoaded", function() {
+            document.getElementById('update-banner').style.display = 'none';
+        });
+    </script>
+
     <!-- Update Available Banner -->
     <div id="update-banner">
         🚀 A new update is available! <button onclick="updateApp()" style="width: auto; margin-top: 0; margin-left: 10px; background: #2b3a4a; padding: 5px 15px; font-size: 14px;">Required Update</button>
@@ -71,7 +79,7 @@
     </div>
 
     <div id="toast"></div>
-    <h2>ALu-Units / Frame & Glass - Progress</h2>
+    <h2>ALu-Units / Frame & Glass - Progress F</h2>
 
     <button id="downloadOfflineBtn" onclick="downloadOfflineData()">📥 Download Data for Offline Use</button>
     <p id="downloadStatus" style="color: #5cb85c; font-weight: bold; display: none; text-align: center; margin-top: 15px;">✅ Data is up to date!</p>
