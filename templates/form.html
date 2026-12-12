@@ -57,24 +57,10 @@
 </head>
 <body>
 
-    <script>
-        // This deletes the banner entirely from the page before the browser draws it
-        const bannerToRemove = document.getElementById('update-icon').style.display = 'block';
-        if (bannerToRemove) {
-            bannerToRemove.remove();
-        }
-    </script>
-
-    <script>
-        // Force hide the banner immediately on page load
-        document.addEventListener("DOMContentLoaded", function() {
-            document.getElementById('update-icon').style.display = 'block';
-        });
-    </script>
-
-    <!-- Update Icon -->
-    <div id="update-icon" onclick="updateApp()" style="display: none; position: fixed; top: 15px; right: 15px; width: 45px; height: 45px; background-color: #d9534f; color: white; border-radius: 50%; text-align: center; line-height: 45px; font-size: 20px; cursor: pointer; z-index: 10000; box-shadow: 0 4px 10px rgba(0,0,0,0.3); animation: pulse-red 2s infinite;">
-        ⬇️
+    <!-- Update Available Banner -->
+    <div id="update-banner" style="display: none; position: fixed; top: 0; left: 0; width: 100%; background-color: #e09f3e; color: white; text-align: center; padding: 15px; z-index: 10000; font-weight: bold; font-size: 16px; box-shadow: 0 2px 5px rgba(0,0,0,0.2);">
+        🚀 A required update is available! <br>
+        <button onclick="updateApp()" style="width: auto; margin-top: 10px; background: #2b3a4a; padding: 8px 20px; font-size: 14px; border-radius: 4px;">Update Now</button>
     </div>
 
     <style>
@@ -95,7 +81,7 @@
     </div>
 
     <div id="toast"></div>
-    <h2>ALu-Units / Frame & Glass - Progress</h2>
+    <h2>ALu-Units / Frame & Glass - Progress Form</h2>
 
     <button id="downloadOfflineBtn" onclick="downloadOfflineData()">📥 Download Data for Offline Use</button>
     <p id="downloadStatus" style="color: #5cb85c; font-weight: bold; display: none; text-align: center; margin-top: 15px;">✅ Data is up to date!</p>
@@ -182,7 +168,7 @@
                     // 1. Check if there is ALREADY a waiting worker
                     if (reg.waiting) {
                         newWorker = reg.waiting;
-                        document.getElementById('update-icon').style.display = 'block';
+                        document.getElementById('update-banner').style.display = 'block';
                     }
 
                     // 2. Listen for NEW updates while the app is open
@@ -190,7 +176,7 @@
                         newWorker = reg.installing;
                         newWorker.addEventListener('statechange', () => {
                             if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
-                                document.getElementById('update-icon').style.display = 'block';
+                                document.getElementById('update-banner').style.display = 'block';
                             }
                         });
                     });
@@ -202,23 +188,21 @@
         }
 
         function updateApp() {
-            const icon = document.getElementById('update-icon');
+            const banner = document.getElementById('update-banner');
 
-            // 1. Instantly change icon to green and show a checkmark
-            icon.style.backgroundColor = '#5cb85c';
-            icon.style.animation = 'none'; // Stop pulsing
-            icon.innerHTML = '✔️';
-
-            // 2. Tell the Service Worker to update
+            // 1. Tell the Service Worker to update in the background
             if (newWorker) {
                 newWorker.postMessage({ type: 'SKIP_WAITING' });
             }
 
-            // 3. Wait 1.5 seconds so the user sees the green checkmark, then reload
+            // 2. Change the banner text to tell the user to restart
+            banner.style.backgroundColor = '#5cb85c'; // Turn it green
+            banner.innerHTML = '✅ Update Installed Successfully!<br><span style="font-size: 14px; font-weight: normal;">Please close the app completely (swipe it away) and reopen it to see the new features.</span>';
+
+            // 3. Hide the banner after 6 seconds so it doesn't block the screen
             setTimeout(() => {
-                const newUrl = window.location.href.split('?')[0] + '?update=' + new Date().getTime();
-                window.location.href = newUrl;
-            }, 1500);
+                banner.style.display = 'none';
+            }, 6000);
         }
 
         // Listen for the Service Worker to take control, then reload automatically
