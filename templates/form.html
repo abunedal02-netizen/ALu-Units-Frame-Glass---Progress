@@ -172,11 +172,13 @@
     <div id="summary-modal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); z-index: 10001; overflow-y: auto; padding: 20px;">
         <div style="background: white; max-width: 650px; margin: 20px auto; padding: 20px; border-radius: 8px; box-shadow: 0 4px 15px rgba(0,0,0,0.5);">
             <h3 style="margin-top: 0; color: #2b3a4a; border-bottom: 2px solid #eee; padding-bottom: 10px;">📊 Villa Status Overview</h3>
+            <div id="summary-title" style="font-weight: bold; color: #3b536b; margin-bottom: 15px; font-size: 15px;"></div>
             <div style="overflow-x: auto;">
                 <table style="width: 100%; border-collapse: collapse; font-size: 13px; text-align: left;">
                     <thead>
                         <tr style="background-color: #3b536b; color: white;">
                             <th style="padding: 8px; border: 1px solid #ddd;">Unit Code</th>
+                            <th style="padding: 8px; border: 1px solid #ddd;">Level</th>
                             <th style="padding: 8px; border: 1px solid #ddd;">Alum</th>
                             <th style="padding: 8px; border: 1px solid #ddd;">Glass Fix</th>
                             <th style="padding: 8px; border: 1px solid #ddd;">Glass Shut</th>
@@ -240,7 +242,7 @@
 
             // 2. Change the banner text to tell the user to restart
             banner.style.backgroundColor = '#5cb85c'; // Turn it green
-            banner.innerHTML = '✅ Update Installed Successfully!<br><span style="font-size: 14px; font-weight: normal;">Restart the app</span>';
+            banner.innerHTML = '✅ Update Installed Successfully!<br><span style="font-size: 16px; font-weight: normal;">Restart the app</span>';
 
             // 3. Hide the banner after 6 seconds so it doesn't block the screen
             setTimeout(() => {
@@ -986,12 +988,14 @@
 
         }
 
-                async function openSummaryModal() {
+        async function openSummaryModal() {
             const zone = document.getElementById('zone').value;
             const villa_type = document.getElementById('villa_type').value;
             const villa_no = document.getElementById('villa_no').value;
 
             if (!villa_no) return;
+            // Set the dynamic title
+            document.getElementById('summary-title').innerText = `Zone: ${zone} | Villa Type: ${villa_type} | Villa No: ${villa_no}`;
 
             const dataOff = await getOfflineData();
             if (!dataOff) return;
@@ -999,12 +1003,14 @@
             // 1. Get the unique list of CW codes for this Villa (using the first level we find)
             const villaData = dataOff.filter(item => item.zone === zone && item.villa_type === villa_type && item.villa_no === villa_no);
 
-            // Group by CW Code to remove duplicates (since a CW code exists on multiple levels sometimes)
+            // Group by CW Code AND Level to remove duplicates
             const uniqueUnits = {};
             villaData.forEach(item => {
-                if (!uniqueUnits[item.cw_code]) {
-                    uniqueUnits[item.cw_code] = {
+                const uniqueKey = `${item.cw_code}_${item.level}`;
+                if (!uniqueUnits[uniqueKey]) {
+                    uniqueUnits[uniqueKey] = {
                         cw_code: item.cw_code,
+                        level: item.level, // Capture the level
                         req_alum: item.alum_req,
                         req_gfix: item.glass_fixed_req,
                         req_gshut: item.glass_shutter_req
@@ -1023,7 +1029,15 @@
             });
 
             const tbody = document.getElementById('summary_table_body');
-            tbody.innerHTML = '';
+            tbody.innerHTML += `
+                    <tr>
+                        <td style="padding: 8px; border: 1px solid #ddd; font-weight: bold;">${unit.cw_code}</td>
+                        <td style="padding: 8px; border: 1px solid #ddd;">${unit.level}</td>
+                        <td style="padding: 8px; border: 1px solid #ddd;">${getStatus(unit.req_alum, inst_alum)}</td>
+                        <td style="padding: 8px; border: 1px solid #ddd;">${getStatus(unit.req_gfix, inst_gfix)}</td>
+                        <td style="padding: 8px; border: 1px solid #ddd;">${getStatus(unit.req_gshut, inst_gshut)}</td>
+                    </tr>
+                `;
 
             // 3. Generate the table rows
             Object.values(uniqueUnits).forEach(unit => {
