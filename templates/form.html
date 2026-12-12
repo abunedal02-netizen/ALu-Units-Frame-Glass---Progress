@@ -71,7 +71,7 @@
     </div>
 
     <div id="toast"></div>
-    <h2>ALu-Units / Frame & Glass - Progress</h2>
+    <h2>ALu-Units / Frame & Glass - Progress ALu</h2>
 
     <button id="downloadOfflineBtn" onclick="downloadOfflineData()">📥 Download Data for Offline Use</button>
     <p id="downloadStatus" style="color: #5cb85c; font-weight: bold; display: none; text-align: center; margin-top: 15px;">✅ Data is up to date!</p>
@@ -184,9 +184,17 @@
             if (newWorker) {
                 newWorker.postMessage({ type: 'SKIP_WAITING' });
             }
-            // Force a hard reload to bypass the browser cache
+            // Force a hard reload that bypasses the HTTP cache
             window.location.reload(true);
         }
+
+        // Listen for the Service Worker to take control, then reload automatically
+        let refreshing = false;
+        navigator.serviceWorker.addEventListener('controllerchange', () => {
+            if (refreshing) return;
+            refreshing = true;
+            window.location.reload();
+        });
 
         let cart = []; let db;
 
