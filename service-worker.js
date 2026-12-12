@@ -1,4 +1,4 @@
-const CACHE_NAME = 'alu-progress-v4';
+const CACHE_NAME = 'alu-progress-v5';
 const urlsToCache = [
     '/',
     '/manifest.json',
@@ -12,20 +12,31 @@ self.addEventListener('install', event => {
 });
 
 self.addEventListener('fetch', event => {
-    if (event.request.mode === 'navigate' || event.request.url.includes('/manifest.json') || event.request.url.includes('/al.png')) {
+    // For the HTML page (navigate), always try network first, then cache
+    if (event.request.mode === 'navigate') {
         event.respondWith(
-            caches.match(event.request).then(cachedResponse => {
-                return cachedResponse || fetch(event.request);
+            fetch(event.request).catch(() => {
+                return caches.match(event.request);
             })
         );
-    } 
+    }
+    // For manifest and icon, always try network first, then cache
+    else if (event.request.url.includes('/manifest.json') || event.request.url.includes('/icon.png')) {
+        event.respondWith(
+            fetch(event.request).catch(() => {
+                return caches.match(event.request);
+            })
+        );
+    }
+    // For images, use cache first (for offline speed)
     else if (event.request.url.match(/\.(jpg|jpeg|png|webp|svg)$/)) {
         event.respondWith(
             caches.match(event.request).then(response => {
                 return response || fetch(event.request);
             })
         );
-    } 
+    }
+    // For everything else (API calls), network first
     else {
         event.respondWith(
             fetch(event.request).catch(() => caches.match(event.request))
