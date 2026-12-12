@@ -197,7 +197,7 @@
 
             // 2. Change the banner text to tell the user to restart
             banner.style.backgroundColor = '#5cb85c'; // Turn it green
-            banner.innerHTML = '✅ Update Installed Successfully!<br><span style="font-size: 14px; font-weight: normal;">Restart the app</span>';
+            banner.innerHTML = '✅ Update Installed Successfully!';
 
             // 3. Hide the banner after 6 seconds so it doesn't block the screen
             setTimeout(() => {
@@ -272,11 +272,6 @@
             };
         });
 
-        window.addEventListener('online', () => {
-            showToast("Network restored. Auto-syncing...");
-            setTimeout(checkPendingData, 2000);
-        });
-        window.addEventListener('offline', checkPendingData);
         document.addEventListener('DOMContentLoaded', checkPendingData);
 
         async function checkPendingData() {
@@ -288,7 +283,6 @@
                 syncBtn.classList.add('has-data');
                 syncCount.innerText = pending.length;
                 syncCount.style.display = 'inline-block';
-                if (navigator.onLine) { await syncPendingData(); }
             } else {
                 syncBtn.classList.remove('has-data');
                 syncCount.style.display = 'none';
@@ -893,11 +887,8 @@
             // 3. Show the sync button and trigger auto-sync if online
             checkPendingData();
 
-            if (navigator.onLine) {
-                showToast("Saved locally! Syncing to cloud...", true);
-            } else {
-                showToast("Saved to phone! Will sync when online.", true);
-            }
+            showToast("Saved locally! Press Sync to submit to server.", true);
+
         }
     </script>
 </body>
