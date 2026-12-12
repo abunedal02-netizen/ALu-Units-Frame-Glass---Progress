@@ -194,12 +194,14 @@
     </div>
 
     <script>
-        // --- SPLASH SCREEN LOGIC ---
+        // Hide Splash Screen after 2.5 seconds (Failsafe: max 3 seconds)
         window.addEventListener('load', () => {
             setTimeout(() => {
                 const splash = document.getElementById('splash-screen');
-                splash.style.opacity = '0';
-                setTimeout(() => { splash.style.display = 'none'; }, 500);
+                if (splash) {
+                    splash.style.opacity = '0';
+                    setTimeout(() => { splash.style.display = 'none'; }, 500);
+                }
             }, 2500);
         });
 

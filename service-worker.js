@@ -1,4 +1,4 @@
-const CACHE_NAME = 'alu-progress-v17';
+const CACHE_NAME = 'alu-progress-v19';
 const urlsToCache = [
     '/',
     '/manifest.json',
@@ -7,7 +7,16 @@ const urlsToCache = [
 
 self.addEventListener('install', event => {
     event.waitUntil(
-        caches.open(CACHE_NAME).then(cache => cache.addAll(urlsToCache))
+        caches.open(CACHE_NAME).then(cache => {
+            // Try to cache each file individually so one failure doesn't crash the app
+            return Promise.all(
+                urlsToCache.map(url => {
+                    return cache.add(url).catch(error => {
+                        console.log('Failed to cache:', url, error);
+                    });
+                })
+            );
+        })
     );
 });
 
