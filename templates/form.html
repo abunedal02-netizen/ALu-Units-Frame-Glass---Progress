@@ -683,13 +683,16 @@
         // 2. PULL: Download ALL progress data from Supabase (paginated)
         syncBtn.innerText = "Downloading latest progress...";
         try {
+            loadingText.style.display = 'block';
+            loadingText.innerText = "Connecting to server...";
+            syncBtn.innerText = "Connecting...";
             // Get total count first
             const countRes = await fetch('/api/progress-count');
             const countData = await countRes.json();
             const totalRows = countData.total;
 
             let allRecords = [];
-            const limit = 500; // Fetch 500 at a time
+            const limit = 100; // Fetch 100 at a time
 
             // Loop through pages
             for (let offset = 0; offset < totalRows; offset += limit) {
