@@ -125,6 +125,34 @@ def get_progress_summary():
     conn.close()
     return [{"zone": row[0], "villa_type": row[1], "villa_no": row[2], "level": row[3], "cw_code": row[4], "alum_inst": row[5], "glass_fixed_inst": row[6], "glass_shutter_inst": row[7]} for row in rows]
 
+@app.get("/api/progress-count")
+def get_progress_count():
+    conn = get_db()
+    cursor = conn.cursor()
+    cursor.execute("SELECT COUNT(*) FROM progress")
+    total = cursor.fetchone()[0]
+    cursor.close()
+    conn.close()
+    return {"total": total}
+
+
+@app.get("/api/progress-all")
+def get_progress_all(limit: int = 500, offset: int = 0):
+    conn = get_db()
+    cursor = conn.cursor()
+    cursor.execute(
+        "SELECT id, team_leader, zone, villa_type, villa_no, level, cw_code, "
+        "description, item_type, location, alum_req, glass_fixed_req, glass_shutter_req, "
+        "alum_inst, glass_fixed_inst, glass_shutter_inst, notes, submitted_at "
+        "FROM progress ORDER BY id ASC LIMIT %s OFFSET %s",
+        (limit, offset)
+    )
+    rows = cursor.fetchall()
+    col_names = [desc[0] for desc in cursor.description]
+    cursor.close()
+    conn.close()
+    return [dict(zip(col_names, row)) for row in rows]
+
 @app.get("/api/download-all")
 def download_all():
     conn = get_db()
