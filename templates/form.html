@@ -316,6 +316,9 @@
 <p id="downloadStatus" style="color: #5cb85c; font-weight: bold; display: none; text-align: center; margin-top: 15px;">✅
     Data is up to date!</p>
 
+<p id="loadingText" style="color: #e09f3e; font-weight: bold; display: none; text-align: center; margin-top: 15px;">
+    Downloading: 0%</p>
+
 <button id="syncBtn" class="btn-sync" onclick="syncPendingData()">🔄 Sync Pending Data <span id="syncCount"
                                                                                             style="background: white; color: #d9534f; padding: 2px 8px; border-radius: 10px; font-size: 12px; display: none;">0</span>
 </button>
@@ -681,30 +684,36 @@
         }
 
         // 2. PULL: Download ALL progress data from Supabase (paginated)
-        syncBtn.innerText = "Downloading latest progress...";
+        const loadingText = document.getElementById('loadingText');
+        loadingText.style.display = 'block';
+        loadingText.innerText = "Connecting to server...";
+        syncBtn.innerText = "Connecting...";
+
         try {
-            loadingText.style.display = 'block';
-            loadingText.innerText = "Connecting to server...";
-            syncBtn.innerText = "Connecting...";
-            // Get total count first
             const countRes = await fetch('/api/progress-count');
             const countData = await countRes.json();
             const totalRows = countData.total;
 
             let allRecords = [];
-            const limit = 100; // Fetch 100 at a time
+            const limit = 100;
 
-            // Loop through pages
             for (let offset = 0; offset < totalRows; offset += limit) {
-                syncBtn.innerText = `Downloading... (${Math.min(offset + limit, totalRows)}/${totalRows})`;
+                let currentCount = Math.min(offset + limit, totalRows);
+                let percent = Math.round((offset / totalRows) * 100);
+
+                loadingText.innerText = `Downloading: ${offset} / ${totalRows} (${percent}%)`;
+                syncBtn.innerText = "Downloading Data...";
+
                 const pageRes = await fetch(`/api/progress-all?limit=${limit}&offset=${offset}`);
                 const pageData = await pageRes.json();
                 if (pageData.length > 0) {
                     allRecords = allRecords.concat(pageData);
                 } else {
-                    break; // Safety break if empty array returned unexpectedly
+                    break;
                 }
             }
+
+            loadingText.innerText = `Downloading: ${totalRows} / ${totalRows} (100%)`;
 
             // Save the full master list to IndexedDB
             const database = await dbPromise;
@@ -715,7 +724,6 @@
                 tx.onerror = (e) => reject(e.target.error);
             });
 
-            // Still update the summary for the UI logic
             await fetchAndSaveProgressSummary();
 
         } catch (e) {
@@ -723,20 +731,24 @@
             showToast("Failed to download data. Check connection.");
             syncBtn.disabled = false;
             syncBtn.innerText = originalText;
+            loadingText.style.display = 'none';
             return;
         }
 
-        // 3. Refresh UI & Finish
-        showToast(`Sync complete! ${successCount} uploaded, ${totalRows} records pulled.`, true);
-        syncBtn.disabled = false;
-        syncBtn.innerText = "🔄 Sync Pending Data";
-        closeReview();
-        checkPendingData();
+        loadingText.style.display = 'none';
+    }
 
-        // Refresh the dropdowns if a zone is currently selected
-        if (document.getElementById('zone').value) {
-            await loadVillaTypes();
-        }
+    // 3. Refresh UI & Finish
+    showToast(`Sync complete! ${successCount} uploaded, ${totalRows} records pulled.`, true);
+    syncBtn.disabled = false;
+    syncBtn.innerText = "🔄 Sync Pending Data";
+    closeReview();
+    checkPendingData();
+
+    // Refresh the dropdowns if a zone is currently selected
+    if (document.getElementById('zone').value) {
+        await loadVillaTypes();
+    }
     }
 
     async function fetchAndSaveProgressSummary() {
