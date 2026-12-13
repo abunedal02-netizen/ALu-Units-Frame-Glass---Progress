@@ -315,7 +315,6 @@
 <button id="downloadOfflineBtn" onclick="downloadOfflineData()">📥 Download Data for Offline Use</button>
 <p id="downloadStatus" style="color: #5cb85c; font-weight: bold; display: none; text-align: center; margin-top: 15px;">✅
     Data is up to date!</p>
-
 <p id="loadingText" style="color: #e09f3e; font-weight: bold; display: none; text-align: center; margin-top: 15px;">
     Downloading: 0%</p>
 
@@ -736,19 +735,18 @@
         }
 
         loadingText.style.display = 'none';
-    }
 
-    // 3. Refresh UI & Finish
-    showToast(`Sync complete! ${successCount} uploaded, ${totalRows} records pulled.`, true);
-    syncBtn.disabled = false;
-    syncBtn.innerText = "🔄 Sync Pending Data";
-    closeReview();
-    checkPendingData();
+        // 3. Refresh UI & Finish
+        showToast(`Sync complete! ${successCount} uploaded, ${totalRows} records pulled.`, true);
+        syncBtn.disabled = false;
+        syncBtn.innerText = "🔄 Sync Pending Data";
+        closeReview();
+        checkPendingData();
 
-    // Refresh the dropdowns if a zone is currently selected
-    if (document.getElementById('zone').value) {
-        await loadVillaTypes();
-    }
+        // Refresh the dropdowns if a zone is currently selected
+        if (document.getElementById('zone').value) {
+            await loadVillaTypes();
+        }
     }
 
     async function fetchAndSaveProgressSummary() {
@@ -874,7 +872,7 @@
                 const countData = await countRes.json();
                 const totalRows = countData.total;
                 let allRecords = [];
-                const limit = 500;
+                const limit = 100;
                 for (let offset = 0; offset < totalRows; offset += limit) {
                     const pageRes = await fetch(`/api/progress-all?limit=${limit}&offset=${offset}`);
                     const pageData = await pageRes.json();
@@ -899,13 +897,14 @@
                 const dbKey = `floor_${i}`;
                 const existingBlob = await getImageFromDB("floor_plans", dbKey);
                 if (existingBlob && floorMap[url] === dbKey) continue;
-                btn.innerText = `Downloading Floor Plans (${i + 1}/${floorPlanUrls.length})...`;
+                let percent = Math.round(((i + 1) / floorPlanUrls.length) * 100);
+                btn.innerText = `Floor Plans: ${i + 1}/${floorPlanUrls.length} (${percent}%)`;
                 const blob = await downloadWithRetry(url);
                 if (blob) {
                     await saveImageToDB("floor_plans", dbKey, blob);
                     floorMap[url] = dbKey;
                 }
-                await new Promise(r => setTimeout(r, 500));
+                await new Promise(r => setTimeout(r, 10));
             }
             localStorage.setItem('offline_floor_map', JSON.stringify(floorMap));
 
@@ -936,26 +935,28 @@
                 const dbKey = `view_iso_${i}`;
                 const existingBlob = await getImageFromDB("villa_views", dbKey);
                 if (existingBlob && viewMap[url] === dbKey) continue;
-                btn.innerText = `Downloading Isometric Views (${i + 1}/${isometricUrls.length})...`;
+                let percent = Math.round(((i + 1) / isometricUrls.length) * 100);
+                btn.innerText = `Isometric: ${i + 1}/${isometricUrls.length} (${percent}%)`;
                 const blob = await downloadWithRetry(url);
                 if (blob) {
                     await saveImageToDB("villa_views", dbKey, blob);
                     viewMap[url] = dbKey;
                 }
-                await new Promise(r => setTimeout(r, 500));
+                await new Promise(r => setTimeout(r, 10));
             }
             for (let i = 0; i < tableUrls.length; i++) {
                 const url = tableUrls[i];
                 const dbKey = `view_tab_${i}`;
                 const existingBlob = await getImageFromDB("villa_views", dbKey);
                 if (existingBlob && viewMap[url] === dbKey) continue;
-                btn.innerText = `Downloading Villa Tables (${i + 1}/${tableUrls.length})...`;
+                let percent = Math.round(((i + 1) / tableUrls.length) * 100);
+                btn.innerText = `Tables: ${i + 1}/${tableUrls.length} (${percent}%)`;
                 const blob = await downloadWithRetry(url);
                 if (blob) {
                     await saveImageToDB("villa_views", dbKey, blob);
                     viewMap[url] = dbKey;
                 }
-                await new Promise(r => setTimeout(r, 500));
+                await new Promise(r => setTimeout(r, 10));
             }
             localStorage.setItem('offline_villa_views_map', JSON.stringify(viewMap));
 
@@ -966,13 +967,14 @@
                 const dbKey = `unit_${i}`;
                 const existingBlob = await getImageFromDB("unit_images", dbKey);
                 if (existingBlob && unitMap[url] === dbKey) continue;
-                btn.innerText = `Downloading Unit Images (${i + 1}/${unitImageUrls.length})...`;
+                let percent = Math.round(((i + 1) / unitImageUrls.length) * 100);
+                btn.innerText = `Unit Images: ${i + 1}/${unitImageUrls.length} (${percent}%)`;
                 const blob = await downloadWithRetry(url, 3);
                 if (blob) {
                     await saveImageToDB("unit_images", dbKey, blob);
                     unitMap[url] = dbKey;
                 }
-                if (i > 0 && i % 3 === 0) await new Promise(r => setTimeout(r, 500));
+                if (i > 0 && i % 5 === 0) await new Promise(r => setTimeout(r, 10));
             }
             localStorage.setItem('offline_unit_map', JSON.stringify(unitMap));
 
@@ -1195,11 +1197,11 @@
         const dataOff = await getOfflineData();
 
         const database = await dbPromise;
-        const summary = await new Promise((resolve, reject) => {
+        const allRecords = await new Promise((resolve, reject) => {
             const transaction = database.transaction("progress_summary", "readonly");
             const store = transaction.objectStore("progress_summary");
-            const request = store.get("summary_json");
-            request.onsuccess = (event) => resolve(event.target.result);
+            const request = store.get("all_progress_records");
+            request.onsuccess = (event) => resolve(event.target.result || []);
             request.onerror = (e) => reject(e.target.error);
         });
 
@@ -1208,14 +1210,16 @@
 
             codes = filtered.map(item => {
                 let is_completed = false;
-                if (summary) {
-                    const prog = summary.find(p => p.zone === zone && p.villa_type === villa_type && p.villa_no === villa_no && p.level === level && p.cw_code === item.cw_code);
-                    if (prog) {
-                        const inst_alum = prog.alum_inst || 0;
-                        const inst_gfix = prog.glass_fixed_inst || 0;
-                        const inst_gshut = prog.glass_shutter_inst || 0;
-                        is_completed = (inst_alum >= item.alum_req) && (inst_gfix >= item.glass_fixed_req) && (inst_gshut >= item.glass_shutter_req);
-                    }
+                if (allRecords && allRecords.length > 0) {
+                    let sum_alum = 0, sum_gfix = 0, sum_gshut = 0;
+                    allRecords.forEach(p => {
+                        if (p.zone === zone && p.villa_type === villa_type && p.villa_no === villa_no && p.level === level && p.cw_code === item.cw_code) {
+                            sum_alum += (p.alum_inst || 0);
+                            sum_gfix += (p.glass_fixed_inst || 0);
+                            sum_gshut += (p.glass_shutter_inst || 0);
+                        }
+                    });
+                    is_completed = (sum_alum >= item.alum_req) && (sum_gfix >= item.glass_fixed_req) && (sum_gshut >= item.glass_shutter_req);
                 }
                 return {cw_code: item.cw_code, is_completed: is_completed};
             });
@@ -1552,7 +1556,6 @@
 
         // 4. Generate the table rows
         Object.values(uniqueUnits).forEach(unit => {
-
             // Calculate total installed for this specific CW code AND Level
             let inst_alum = 0, inst_gfix = 0, inst_gshut = 0;
 
