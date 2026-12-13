@@ -676,6 +676,7 @@
 
             if (successCount === pending.length) {
                 localStorage.setItem('pending_submissions', "[]");
+                checkPendingData();
             } else {
                 const remaining = pending.slice(successCount);
                 localStorage.setItem('pending_submissions', JSON.stringify(remaining));
@@ -731,6 +732,7 @@
             syncBtn.disabled = false;
             syncBtn.innerText = originalText;
             loadingText.style.display = 'none';
+            checkPendingData();
             return;
         }
 
