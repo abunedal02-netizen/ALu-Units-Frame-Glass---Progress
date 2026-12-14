@@ -319,7 +319,7 @@
     Downloading: 0%</p>
 
 <button id="syncBtn" class="btn-sync" onclick="syncPendingData()">🔄 Sync Data <span id="syncCount"
-                                                                                            style="background: white; color: #d9534f; padding: 2px 8px; border-radius: 10px; font-size: 12px; display: none;">0</span>
+                                                                                    style="background: white; color: #d9534f; padding: 2px 8px; border-radius: 10px; font-size: 12px; display: none;">0</span>
 </button>
 <button id="viewPendingBtn" class="btn-sync hidden" onclick="openReviewModal()"
         style="background: #5a7a9a; margin-top: -10px;">📋 Check Pending Submissions
@@ -327,6 +327,20 @@
 
 <label>Team Leader Name</label>
 <input type="text" id="team_leader" required placeholder="Enter your name">
+
+<div id="adminPanel" class="hidden"
+     style="margin-top: 10px; padding: 10px; background-color: #eef1f4; border: 1px solid #b0c0d0; border-radius: 6px;">
+    <p style="margin-top: 0; font-weight: bold; color: #3b536b; text-align: center;">🔒 Admin Reports</p>
+    <button type="button" onclick="downloadAdminExcel('raw')" style="background: #5cb85c; margin-top: 5px;">📥 Raw
+        Submissions (Original)
+    </button>
+    <button type="button" onclick="downloadAdminExcel('master')" style="background: #e09f3e; margin-top: 5px;">📥 Master
+        Project Status
+    </button>
+    <button type="button" onclick="downloadAdminExcel('villa')" style="background: #3b536b; margin-top: 5px;">📥 Selected
+        Villa Status
+    </button>
+</div>
 
 <label>1. Zone</label>
 <select id="zone" required onchange="loadVillaTypes()">
@@ -521,6 +535,23 @@
     // --- GLOBAL VARIABLES ---
     let cart = [];
     let db;
+
+    // --- ADMIN SECRET TRIGGER ---
+    const ADMIN_PASSWORD = "ALu@Obada"; // You can change this to anything you want
+
+    document.addEventListener('DOMContentLoaded', () => {
+        const teamLeaderInput = document.getElementById('team_leader');
+        if (teamLeaderInput) {
+            teamLeaderInput.addEventListener('input', function () {
+                const adminPanel = document.getElementById('adminPanel');
+                if (this.value.trim() === ADMIN_PASSWORD) {
+                    adminPanel.classList.remove('hidden');
+                } else {
+                    adminPanel.classList.add('hidden');
+                }
+            });
+        }
+    });
 
     function showToast(message, isSuccess = false) {
         const toast = document.getElementById("toast");
@@ -740,7 +771,7 @@
 
         // 3. Refresh UI & Finish
         syncBtn.disabled = false;
-        syncBtn.innerText = "🔄 Sync Pending Data";
+        syncBtn.innerText = "🔄 Sync Data";
         showToast(`Sync complete! ${successCount} uploaded, ${totalRows} records pulled.`, true);
         closeReview();
         checkPendingData();
@@ -1631,6 +1662,30 @@
     function closeSummaryModal(event) {
         if (event) event.preventDefault();
         document.getElementById('summary-modal').style.display = 'none';
+    }
+
+    function downloadAdminExcel(type) {
+        let url = "";
+
+        if (type === 'raw') {
+            url = "/download-excel"; // Your existing endpoint
+        } else if (type === 'master') {
+            url = "/api/export-master-excel";
+        } else if (type === 'villa') {
+            const zone = document.getElementById('zone').value;
+            const villa_type = document.getElementById('villa_type').value;
+            const villa_no = document.getElementById('villa_no').value;
+
+            if (!villa_no) {
+                showToast("Please select a Zone, Villa Type, and Villa No first!");
+                return;
+            }
+            url = `/api/export-villa-excel?zone=${zone}&villa_type=${villa_type}&villa_no=${villa_no}`;
+        }
+
+        // Trigger the download
+        window.location.href = url;
+        showToast("Downloading Excel...", true);
     }
 </script>
 </body>

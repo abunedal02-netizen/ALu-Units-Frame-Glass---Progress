@@ -11,16 +11,20 @@ import traceback
 
 app = FastAPI()
 templates = Jinja2Templates(directory="templates")
-DATABASE_URL = os.environ.get("DATABASE_URL", "postgresql://postgres.socnpniyarjppyntykqg:X4n2DcaVRos4yx1I@aws-0-ap-northeast-1.pooler.supabase.com:5432/postgres")
+DATABASE_URL = os.environ.get("DATABASE_URL",
+                              "postgresql://postgres.socnpniyarjppyntykqg:X4n2DcaVRos4yx1I@aws-0-ap-northeast-1.pooler.supabase.com:5432/postgres")
+
 
 def get_db():
     return psycopg2.connect(DATABASE_URL)
+
 
 def init_db():
     try:
         conn = get_db()
         cursor = conn.cursor()
-        cursor.execute("CREATE TABLE IF NOT EXISTS progress (id SERIAL PRIMARY KEY, team_leader TEXT, zone TEXT, villa_type TEXT, villa_no TEXT, level TEXT, cw_code TEXT, description TEXT, item_type TEXT, location TEXT, alum_req INTEGER, glass_fixed_req INTEGER, glass_shutter_req INTEGER, alum_inst INTEGER, glass_fixed_inst INTEGER, glass_shutter_inst INTEGER, notes TEXT, submitted_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP)")
+        cursor.execute(
+            "CREATE TABLE IF NOT EXISTS progress (id SERIAL PRIMARY KEY, team_leader TEXT, zone TEXT, villa_type TEXT, villa_no TEXT, level TEXT, cw_code TEXT, description TEXT, item_type TEXT, location TEXT, alum_req INTEGER, glass_fixed_req INTEGER, glass_shutter_req INTEGER, alum_inst INTEGER, glass_fixed_inst INTEGER, glass_shutter_inst INTEGER, notes TEXT, submitted_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP)")
         conn.commit()
         cursor.close()
         conn.close()
@@ -28,23 +32,29 @@ def init_db():
     except Exception as e:
         print(f"Database connection error: {e}")
 
+
 init_db()
+
 
 @app.get("/manifest.json")
 def get_manifest():
-    return FileResponse("manifest.json" , media_type="application/manifest+json")
+    return FileResponse("manifest.json", media_type="application/manifest+json")
+
 
 @app.get("/service-worker.js")
 def get_service_worker():
     return FileResponse("service-worker.js", media_type="application/javascript")
 
+
 @app.get("/al.png")
 def get_icon():
-    return FileResponse("al.png" , media_type="image/png")
+    return FileResponse("al.png", media_type="image/png")
+
 
 @app.get("/", response_class=HTMLResponse)
 def show_form(request: Request):
     return templates.TemplateResponse(request=request, name="form.html", context={"today": date.today().isoformat()})
+
 
 @app.get("/api/villa_types")
 def get_villa_types(zone: str):
@@ -70,60 +80,80 @@ def get_villa_types(zone: str):
                     grouped_data[v_type]["drawing_urls"].append(clean_d)
     types_list = []
     for v_type in sorted(grouped_data.keys()):
-        types_list.append({"villa_type": v_type, "isometric_url": grouped_data[v_type]["isometric_url"], "drawing_urls": grouped_data[v_type]["drawing_urls"]})
+        types_list.append({"villa_type": v_type, "isometric_url": grouped_data[v_type]["isometric_url"],
+                           "drawing_urls": grouped_data[v_type]["drawing_urls"]})
     return JSONResponse(content=types_list)
+
 
 @app.get("/api/villas")
 def get_villas(zone: str, villa_type: str):
     conn = get_db()
     cursor = conn.cursor()
-    cursor.execute("SELECT DISTINCT villa_no FROM openings WHERE zone = %s AND villa_type = %s ORDER BY villa_no", (zone, villa_type))
+    cursor.execute("SELECT DISTINCT villa_no FROM openings WHERE zone = %s AND villa_type = %s ORDER BY villa_no",
+                   (zone, villa_type))
     villas = [row[0] for row in cursor.fetchall()]
     cursor.close()
     conn.close()
     return JSONResponse(content=villas)
 
+
 @app.get("/api/levels")
 def get_levels(zone: str, villa_type: str, villa_no: str):
     conn = get_db()
     cursor = conn.cursor()
-    cursor.execute("SELECT level, MAX(floor_plan_url) as plan_url FROM openings WHERE zone = %s AND villa_type = %s AND villa_no = %s GROUP BY level ORDER BY level", (zone, villa_type, villa_no))
+    cursor.execute(
+        "SELECT level, MAX(floor_plan_url) as plan_url FROM openings WHERE zone = %s AND villa_type = %s AND villa_no = %s GROUP BY level ORDER BY level",
+        (zone, villa_type, villa_no))
     rows = cursor.fetchall()
     cursor.close()
     conn.close()
     return JSONResponse(content=[{"level": row[0], "floor_plan_url": row[1] if row[1] else ""} for row in rows])
 
+
 @app.get("/api/codes")
 def get_codes(zone: str, villa_type: str, villa_no: str, level: str):
     conn = get_db()
     cursor = conn.cursor()
-    cursor.execute("SELECT cw_code, alum_req, glass_fixed_req, glass_shutter_req FROM openings WHERE zone = %s AND villa_type = %s AND villa_no = %s AND level = %s ORDER BY cw_code", (zone, villa_type, villa_no, level))
+    cursor.execute(
+        "SELECT cw_code, alum_req, glass_fixed_req, glass_shutter_req FROM openings WHERE zone = %s AND villa_type = %s AND villa_no = %s AND level = %s ORDER BY cw_code",
+        (zone, villa_type, villa_no, level))
     rows = cursor.fetchall()
     cursor.close()
     conn.close()
-    return JSONResponse(content=[{"cw_code": row[0], "alum_req": row[1], "glass_fixed_req": row[2], "glass_shutter_req": row[3]} for row in rows])
+    return JSONResponse(
+        content=[{"cw_code": row[0], "alum_req": row[1], "glass_fixed_req": row[2], "glass_shutter_req": row[3]} for row
+                 in rows])
+
 
 @app.get("/api/code_details")
 def get_code_details(zone: str, villa_type: str, villa_no: str, level: str, cw_code: str):
     conn = get_db()
     cursor = conn.cursor()
-    cursor.execute("SELECT description, item_type, location, alum_req, glass_fixed_req, glass_shutter_req, image_url, drawing_url FROM openings WHERE zone = %s AND villa_type = %s AND villa_no = %s AND level = %s AND cw_code = %s", (zone, villa_type, villa_no, level, cw_code))
+    cursor.execute(
+        "SELECT description, item_type, location, alum_req, glass_fixed_req, glass_shutter_req, image_url, drawing_url FROM openings WHERE zone = %s AND villa_type = %s AND villa_no = %s AND level = %s AND cw_code = %s",
+        (zone, villa_type, villa_no, level, cw_code))
     row = cursor.fetchone()
     cursor.close()
     conn.close()
     if row:
-        return JSONResponse(content={"description": row[0], "item_type": row[1], "location": row[2], "alum_req": row[3], "glass_fixed_req": row[4], "glass_shutter_req": row[5], "image_url": row[6], "drawing_url": row[7]})
+        return JSONResponse(content={"description": row[0], "item_type": row[1], "location": row[2], "alum_req": row[3],
+                                     "glass_fixed_req": row[4], "glass_shutter_req": row[5], "image_url": row[6],
+                                     "drawing_url": row[7]})
     return JSONResponse(content={})
+
 
 @app.get("/api/progress-summary")
 def get_progress_summary():
     conn = get_db()
     cursor = conn.cursor()
-    cursor.execute("SELECT zone, villa_type, villa_no, level, cw_code, SUM(alum_inst), SUM(glass_fixed_inst), SUM(glass_shutter_inst) FROM progress GROUP BY zone, villa_type, villa_no, level, cw_code")
+    cursor.execute(
+        "SELECT zone, villa_type, villa_no, level, cw_code, SUM(alum_inst), SUM(glass_fixed_inst), SUM(glass_shutter_inst) FROM progress GROUP BY zone, villa_type, villa_no, level, cw_code")
     rows = cursor.fetchall()
     cursor.close()
     conn.close()
-    return [{"zone": row[0], "villa_type": row[1], "villa_no": row[2], "level": row[3], "cw_code": row[4], "alum_inst": row[5], "glass_fixed_inst": row[6], "glass_shutter_inst": row[7]} for row in rows]
+    return [{"zone": row[0], "villa_type": row[1], "villa_no": row[2], "level": row[3], "cw_code": row[4],
+             "alum_inst": row[5], "glass_fixed_inst": row[6], "glass_shutter_inst": row[7]} for row in rows]
+
 
 @app.get("/api/progress-count")
 def get_progress_count():
@@ -153,15 +183,21 @@ def get_progress_all(limit: int = 500, offset: int = 0):
     conn.close()
     return [dict(zip(col_names, row)) for row in rows]
 
+
 @app.get("/api/download-all")
 def download_all():
     conn = get_db()
     cursor = conn.cursor()
-    cursor.execute("SELECT zone, villa_type, villa_no, level, cw_code, description, item_type, location, alum_req, glass_fixed_req, glass_shutter_req, image_url, drawing_url, floor_plan_url, isometric_url FROM openings ORDER BY zone, villa_type, villa_no, level")
+    cursor.execute(
+        "SELECT zone, villa_type, villa_no, level, cw_code, description, item_type, location, alum_req, glass_fixed_req, glass_shutter_req, image_url, drawing_url, floor_plan_url, isometric_url FROM openings ORDER BY zone, villa_type, villa_no, level")
     rows = cursor.fetchall()
     cursor.close()
     conn.close()
-    return [{"zone": row[0], "villa_type": row[1], "villa_no": row[2], "level": row[3], "cw_code": row[4], "description": row[5], "item_type": row[6], "location": row[7], "alum_req": row[8], "glass_fixed_req": row[9], "glass_shutter_req": row[10], "image_url": row[11], "drawing_url": row[12], "floor_plan_url": row[13], "isometric_url": row[14]} for row in rows]
+    return [{"zone": row[0], "villa_type": row[1], "villa_no": row[2], "level": row[3], "cw_code": row[4],
+             "description": row[5], "item_type": row[6], "location": row[7], "alum_req": row[8],
+             "glass_fixed_req": row[9], "glass_shutter_req": row[10], "image_url": row[11], "drawing_url": row[12],
+             "floor_plan_url": row[13], "isometric_url": row[14]} for row in rows]
+
 
 @app.post("/submit")
 async def submit_form(request: Request):
@@ -173,7 +209,7 @@ async def submit_form(request: Request):
         villa_no = data.get('villa_no')
         level = data.get('level')
         general_notes = data.get('general_notes', '')
-        items = data.get('items', []) 
+        items = data.get('items', [])
 
         conn = get_db()
         cursor = conn.cursor()
@@ -222,9 +258,12 @@ async def submit_form(request: Request):
         traceback.print_exc()
         return JSONResponse(content={"status": "error", "message": str(e)}, status_code=500)
 
+
 @app.get("/success", response_class=HTMLResponse)
 def success_page(request: Request):
-    return templates.TemplateResponse(request=request, name="thanks.html", context={"site_name": "Multiple Items", "task": "Successfully saved to database."})
+    return templates.TemplateResponse(request=request, name="thanks.html", context={"site_name": "Multiple Items",
+                                                                                    "task": "Successfully saved to database."})
+
 
 @app.get("/download-excel")
 def download_excel():
@@ -249,4 +288,161 @@ def download_excel():
     output = io.BytesIO()
     wb.save(output)
     output.seek(0)
-    return StreamingResponse(output, media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", headers={"Content-Disposition": "attachment; filename=progress_report.xlsx"})
+    return StreamingResponse(output, media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                             headers={"Content-Disposition": "attachment; filename=progress_report.xlsx"})
+
+
+from fastapi.responses import StreamingResponse
+import io
+from openpyxl import Workbook
+from openpyxl.styles import Font, PatternFill
+
+
+# ==========================================
+# MASTER PROJECT STATUS EXCEL (ALL ZONES)
+# ==========================================
+@app.get("/api/export-master-excel")
+def export_master_excel():
+    conn = get_db()
+    cursor = conn.cursor()
+
+    # Get all openings and left join with aggregated progress
+    cursor.execute("""
+           SELECT o.zone, o.villa_type, o.villa_no, o.level, o.cw_code, o.item_type, o.location, 
+                  o.alum_req, o.glass_fixed_req, o.glass_shutter_req,
+                  COALESCE(p.sum_alum, 0), COALESCE(p.sum_gfix, 0), COALESCE(p.sum_gshut, 0)
+           FROM openings o
+           LEFT JOIN (
+               SELECT zone, villa_type, villa_no, level, cw_code, 
+                      SUM(alum_inst) as sum_alum, 
+                      SUM(glass_fixed_inst) as sum_gfix, 
+                      SUM(glass_shutter_inst) as sum_gshut
+               FROM progress
+               GROUP BY zone, villa_type, villa_no, level, cw_code
+           ) p ON o.zone = p.zone AND o.villa_type = p.villa_type AND o.villa_no = p.villa_no 
+                  AND o.level = p.level AND o.cw_code = p.cw_code
+           ORDER BY o.zone, o.villa_type, o.villa_no, o.level, o.cw_code
+       """)
+    rows = cursor.fetchall()
+    cursor.close()
+    conn.close()
+
+    wb = Workbook()
+    ws = wb.active
+    ws.title = "Master Status"
+
+    headers = ["Zone", "Villa Type", "Villa No", "Level", "CW Code", "Item Type", "Location", "Alum (R/I)",
+               "Glass Fix (R/I)", "Glass Shut (R/I)", "Status"]
+    ws.append(headers)
+
+    for cell in ws[1]:
+        cell.font = Font(bold=True, color="FFFFFF")
+        cell.fill = PatternFill(start_color="3B536B", end_color="3B536B", fill_type="solid")
+
+    for row in rows:
+        zone, vtype, vno, level, cw, itype, loc, req_alum, req_gfix, req_gshut, inst_alum, inst_gfix, inst_gshut = row
+
+        if inst_alum >= req_alum and inst_gfix >= req_gfix and inst_gshut >= req_gshut:
+            status = "DONE"
+            color = "C6EFCE"
+        elif inst_alum == 0 and inst_gfix == 0 and inst_gshut == 0:
+            status = "NOT STARTED"
+            color = "FFC7CE"
+        else:
+            status = "IN PROGRESS"
+            color = "FFEB9C"
+
+        ws.append([zone, vtype, vno, level, cw, itype, loc, f"{req_alum} / {inst_alum}", f"{req_gfix} / {inst_gfix}",
+                   f"{req_gshut} / {inst_gshut}", status])
+        ws.cell(row=ws.max_row, column=11).fill = PatternFill(start_color=color, end_color=color, fill_type="solid")
+
+    for col in ws.columns:
+        max_length = 0
+        column = col[0].column_letter
+        for cell in col:
+            try:
+                if len(str(cell.value)) > max_length: max_length = len(str(cell.value))
+            except:
+                pass
+        ws.column_dimensions[column].width = max_length + 2
+
+    output = io.BytesIO()
+    wb.save(output)
+    output.seek(0)
+    return StreamingResponse(output, media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                             headers={"Content-Disposition": "attachment; filename=Master_Project_Status.xlsx"})
+
+
+# ==========================================
+# SELECTED VILLA STATUS EXCEL (ONE VILLA)
+# ==========================================
+@app.get("/api/export-villa-excel")
+def export_villa_excel(zone: str, villa_type: str, villa_no: str):
+    conn = get_db()
+    cursor = conn.cursor()
+
+    cursor.execute("""
+           SELECT o.level, o.cw_code, o.item_type, o.location, 
+                  o.alum_req, o.glass_fixed_req, o.glass_shutter_req,
+                  COALESCE(p.sum_alum, 0), COALESCE(p.sum_gfix, 0), COALESCE(p.sum_gshut, 0)
+           FROM openings o
+           LEFT JOIN (
+               SELECT level, cw_code, 
+                      SUM(alum_inst) as sum_alum, 
+                      SUM(glass_fixed_inst) as sum_gfix, 
+                      SUM(glass_shutter_inst) as sum_gshut
+               FROM progress
+               WHERE zone = %s AND villa_type = %s AND villa_no = %s
+               GROUP BY level, cw_code
+           ) p ON o.level = p.level AND o.cw_code = p.cw_code
+           WHERE o.zone = %s AND o.villa_type = %s AND o.villa_no = %s
+           ORDER BY o.level, o.cw_code
+       """, (zone, villa_type, villa_no, zone, villa_type, villa_no))
+    rows = cursor.fetchall()
+    cursor.close()
+    conn.close()
+
+    wb = Workbook()
+    ws = wb.active
+    ws.title = f"Villa {villa_no} Status"
+
+    headers = ["Level", "CW Code", "Item Type", "Location", "Alum (R/I)", "Glass Fix (R/I)", "Glass Shut (R/I)",
+               "Status"]
+    ws.append(headers)
+
+    for cell in ws[1]:
+        cell.font = Font(bold=True, color="FFFFFF")
+        cell.fill = PatternFill(start_color="3B536B", end_color="3B536B", fill_type="solid")
+
+    for row in rows:
+        level, cw, itype, loc, req_alum, req_gfix, req_gshut, inst_alum, inst_gfix, inst_gshut = row
+
+        if inst_alum >= req_alum and inst_gfix >= req_gfix and inst_gshut >= req_gshut:
+            status = "DONE"
+            color = "C6EFCE"
+        elif inst_alum == 0 and inst_gfix == 0 and inst_gshut == 0:
+            status = "NOT STARTED"
+            color = "FFC7CE"
+        else:
+            status = "IN PROGRESS"
+            color = "FFEB9C"
+
+        ws.append([level, cw, itype, loc, f"{req_alum} / {inst_alum}", f"{req_gfix} / {inst_gfix}",
+                   f"{req_gshut} / {inst_gshut}", status])
+        ws.cell(row=ws.max_row, column=8).fill = PatternFill(start_color=color, end_color=color, fill_type="solid")
+
+    for col in ws.columns:
+        max_length = 0
+        column = col[0].column_letter
+        for cell in col:
+            try:
+                if len(str(cell.value)) > max_length: max_length = len(str(cell.value))
+            except:
+                pass
+        ws.column_dimensions[column].width = max_length + 2
+
+    output = io.BytesIO()
+    wb.save(output)
+    output.seek(0)
+    return StreamingResponse(output, media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                             headers={"Content-Disposition": f"attachment; filename=Villa_{villa_no}_Status.xlsx"})
