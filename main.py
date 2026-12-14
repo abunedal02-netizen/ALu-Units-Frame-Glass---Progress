@@ -265,7 +265,7 @@ def success_page(request: Request):
                                                                                     "task": "Successfully saved to database."})
 
 
-@app.get("/download-excel")
+@app.get("/api/download-excel")
 def download_excel():
     conn = get_db()
     cursor = conn.cursor()
@@ -406,8 +406,8 @@ def export_villa_excel(zone: str, villa_type: str, villa_no: str):
     ws = wb.active
     ws.title = f"Villa {villa_no} Status"
 
-    headers = ["Level", "CW Code", "Item Type", "Location", "Alum (R/I)", "Glass Fix (R/I)", "Glass Shut (R/I)",
-               "Status"]
+    headers = ["Zone", "Villa Type", "Villa No", "Level", "CW Code", "Item Type", "Location", "Alum (R/I)",
+               "Glass Fix (R/I)", "Glass Shut (R/I)", "Status"]
     ws.append(headers)
 
     for cell in ws[1]:
@@ -427,9 +427,9 @@ def export_villa_excel(zone: str, villa_type: str, villa_no: str):
             status = "IN PROGRESS"
             color = "FFEB9C"
 
-        ws.append([level, cw, itype, loc, f"{req_alum} / {inst_alum}", f"{req_gfix} / {inst_gfix}",
-                   f"{req_gshut} / {inst_gshut}", status])
-        ws.cell(row=ws.max_row, column=8).fill = PatternFill(start_color=color, end_color=color, fill_type="solid")
+        ws.append([zone, villa_type, villa_no, level, cw, itype, loc, f"{req_alum} / {inst_alum}",
+                   f"{req_gfix} / {inst_gfix}", f"{req_gshut} / {inst_gshut}", status])
+        ws.cell(row=ws.max_row, column=11).fill = PatternFill(start_color=color, end_color=color, fill_type="solid")
 
     for col in ws.columns:
         max_length = 0

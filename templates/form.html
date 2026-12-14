@@ -537,7 +537,7 @@
     let db;
 
     // --- ADMIN SECRET TRIGGER ---
-    const ADMIN_PASSWORD = "ALu@Obada"; // You can change this to anything you want
+    const ADMIN_PASSWORD = "Obada@Alu"; // You can change this to anything you want
 
     document.addEventListener('DOMContentLoaded', () => {
         const teamLeaderInput = document.getElementById('team_leader');
@@ -1668,7 +1668,7 @@
         let url = "";
 
         if (type === 'raw') {
-            url = "/download-excel"; // Your existing endpoint
+            url = "/api/download-excel"; // Updated endpoint
         } else if (type === 'master') {
             url = "/api/export-master-excel";
         } else if (type === 'villa') {
