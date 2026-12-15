@@ -331,6 +331,16 @@
 <div id="adminPanel" class="hidden"
      style="margin-top: 10px; padding: 10px; background-color: #eef1f4; border: 1px solid #b0c0d0; border-radius: 6px;">
     <p style="margin-top: 0; font-weight: bold; color: #3b536b; text-align: center;">🔒 Admin Reports</p>
+    <div id="adminNotificationArea"
+         style="background: #fff3cd; border: 1px solid #ffc107; border-radius: 4px; padding: 8px; margin-bottom: 10px; display: none;">
+        <div style="font-weight: bold; color: #856404; margin-bottom: 5px; display: flex; justify-content: space-between; align-items: center;">
+            <span id="newCountBadge">🔔 0 New Submissions</span>
+            <button type="button" onclick="clearAdminNotifications()"
+                    style="width: auto; margin: 0; padding: 2px 8px; font-size: 11px; background: #856404;">Clear
+            </button>
+        </div>
+        <div id="recentList" style="font-size: 12px; color: #333; max-height: 120px; overflow-y: auto;"></div>
+    </div>
     <button type="button" onclick="downloadAdminExcel('raw')" style="background: #5cb85c; margin-top: 5px;">📥 Raw
         Submissions (Original)
     </button>
@@ -536,8 +546,8 @@
     let cart = [];
     let db;
 
-    // --- ADMIN SECRET TRIGGER ---
-    const ADMIN_PASSWORD = "Obada@Alu"; // You can change this to anything you want
+    // --- ADMIN SECRET TRIGGER & NOTIFICATIONS ---
+    const ADMIN_PASSWORD = "Obada@Alu"; // Change this to your secret password
 
     document.addEventListener('DOMContentLoaded', () => {
         const teamLeaderInput = document.getElementById('team_leader');
@@ -546,12 +556,63 @@
                 const adminPanel = document.getElementById('adminPanel');
                 if (this.value.trim() === ADMIN_PASSWORD) {
                     adminPanel.classList.remove('hidden');
+                    checkAdminNotifications();
                 } else {
                     adminPanel.classList.add('hidden');
                 }
             });
         }
     });
+
+    async function checkAdminNotifications() {
+        const area = document.getElementById('adminNotificationArea');
+        const badge = document.getElementById('newCountBadge');
+        const list = document.getElementById('recentList');
+
+        try {
+            const res = await fetch('/api/recent-progress?limit=10');
+            if (!res.ok) return;
+            const records = await res.json();
+
+            const lastSeenId = parseInt(localStorage.getItem('admin_last_seen_id') || "0");
+            const newRecords = records.filter(r => r.id > lastSeenId);
+
+            if (newRecords.length > 0) {
+                area.style.display = 'block';
+                badge.innerText = `🔔 ${newRecords.length} New Submission${newRecords.length > 1 ? 's' : ''}`;
+
+                list.innerHTML = '';
+                newRecords.forEach(r => {
+                    const time = new Date(r.submitted_at).toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'});
+                    list.innerHTML += `
+                            <div style="border-bottom: 1px solid #ffeeba; padding: 4px 0;">
+                                <strong>${time}</strong> - ${r.team_leader} | Z${r.zone} ${r.villa_type} V${r.villa_no} (${r.level})
+                                <span style="color: #3b536b; font-weight: bold;">${r.cw_code}</span>
+                            </div>
+                        `;
+                });
+            } else {
+                area.style.display = 'none';
+            }
+        } catch (e) {
+            console.log("Notification check failed", e);
+        }
+    }
+
+    function clearAdminNotifications() {
+        const area = document.getElementById('adminNotificationArea');
+        area.style.display = 'none';
+        // Save the newest ID we have seen so it doesn't show again
+        fetch('/api/recent-progress?limit=1')
+            .then(res => res.json())
+            .then(records => {
+                if (records.length > 0) {
+                    localStorage.setItem('admin_last_seen_id', records[0].id);
+                }
+            })
+            .catch(e => console.log(e));
+        showToast("Notifications cleared.", true);
+    }
 
     function showToast(message, isSuccess = false) {
         const toast = document.getElementById("toast");

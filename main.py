@@ -446,3 +446,21 @@ def export_villa_excel(zone: str, villa_type: str, villa_no: str):
     output.seek(0)
     return StreamingResponse(output, media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
                              headers={"Content-Disposition": f"attachment; filename=Villa_{villa_no}_Status.xlsx"})
+
+
+@app.get("/api/recent-progress")
+def get_recent_progress(limit: int = 10):
+    conn = get_db()
+    cursor = conn.cursor()
+    cursor.execute("""
+        SELECT id, team_leader, zone, villa_type, villa_no, level, cw_code, 
+               alum_inst, glass_fixed_inst, glass_shutter_inst, submitted_at
+        FROM progress 
+        ORDER BY id DESC 
+        LIMIT %s
+    """, (limit,))
+    rows = cursor.fetchall()
+    col_names = [desc[0] for desc in cursor.description]
+    cursor.close()
+    conn.close()
+    return [dict(zip(col_names, row)) for row in rows]
