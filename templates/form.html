@@ -845,6 +845,32 @@
 
             await fetchAndSaveProgressSummary();
 
+            // Check if master openings data changed on server
+            try {
+                const openRes = await fetch('/api/download-all');
+                if (openRes.ok) {
+                    const openData = await openRes.json();
+                    const newFingerprint = openData.length + "_" + (openData[0]?.cw_code || "") + "_" + (openData[openData.length - 1]?.cw_code || "");
+                    const oldFingerprint = localStorage.getItem('openings_fingerprint') || "";
+
+                    if (!oldFingerprint) {
+                        localStorage.setItem('openings_fingerprint', newFingerprint);
+                    } else if (newFingerprint !== oldFingerprint) {
+                        const dlBtn = document.getElementById('downloadOfflineBtn');
+                        const statusEl = document.getElementById('downloadStatus');
+                        dlBtn.style.display = 'block';
+                        dlBtn.innerText = "🔄 Update Database (New Data Available)";
+                        dlBtn.disabled = false;
+                        statusEl.innerText = "⚠️ New site data available. Tap Update Database.";
+                        statusEl.style.color = "#e09f3e";
+                        showToast("New site data available! Tap Update Database.", true);
+                    }
+                }
+            } catch (e) {
+                console.log("Could not check openings update", e);
+            }
+
+
         } catch (e) {
             console.error("Failed to download all progress", e);
             showToast("Failed to download data. Check connection.");
@@ -1010,6 +1036,8 @@
             if (!res.ok) throw new Error(`Server returned ${res.status}`);
             const data = await res.json();
             await saveOfflineDataToDB(data);
+            const newFingerprint = data.length + "_" + (data[0]?.cw_code || "") + "_" + (data[data.length - 1]?.cw_code || "");
+            localStorage.setItem('openings_fingerprint', newFingerprint);
             await fetchAndSaveProgressSummary();
 
             // Also fetch the full progress history immediately
@@ -1161,8 +1189,12 @@
             }
             localStorage.setItem('offline_unit_map', JSON.stringify(unitMap));
 
+            btn.innerText = "📥 Download Data for Offline Use";
+            btn.disabled = false;
             btn.style.display = 'none';
             status.style.display = 'block';
+            status.style.color = "#5cb85c";
+            status.innerText = "✅ Data is up to date!";
             showToast("Success! Data and images saved.", true);
         } catch (error) {
             console.error("Download Error:", error);
