@@ -664,10 +664,20 @@
             const transaction = db.transaction("villa_views", "readonly");
             const store = transaction.objectStore("villa_views");
             const req = store.get("master_data_json");
-            req.onsuccess = (e) => {
+            req.onsuccess = async (e) => {
                 if (e.target.result) {
                     document.getElementById('downloadOfflineBtn').style.display = 'none';
-                    document.getElementById('downloadStatus').style.display = 'block';
+                    const statusEl = document.getElementById('downloadStatus');
+                    statusEl.style.display = 'block';
+
+                    if (navigator.storage && navigator.storage.persisted) {
+                        const isPersisted = await navigator.storage.persisted();
+                        if (isPersisted) {
+                            statusEl.innerText = "✅ Data is up to date & protected on this device!";
+                        } else {
+                            statusEl.innerText = "✅ Data is up to date (Open from Home Screen icon to protect storage)";
+                        }
+                    }
                 }
             };
         };
@@ -680,7 +690,19 @@
         };
     });
 
-    document.addEventListener('DOMContentLoaded', checkPendingData);
+    document.addEventListener('DOMContentLoaded', async () => {
+        await checkPendingData();
+
+        // Check if running as installed Home-Screen App
+        const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+        if (!isStandalone) {
+            console.log("Running in browser tab. For best offline storage, install to Home Screen.");
+        }
+
+        // Request persistent storage
+        const persisted = await ensurePersistentStorage();
+        console.log("Persistent storage active:", persisted);
+    });
 
     async function checkPendingData() {
         const pending = JSON.parse(localStorage.getItem('pending_submissions') || "[]");
@@ -953,11 +975,36 @@
         return null;
     }
 
+    async function ensurePersistentStorage() {
+        if (!navigator.storage || !navigator.storage.persist) {
+            console.log("Persistent storage API not supported on this browser.");
+            return false;
+        }
+        try {
+            const isPersisted = await navigator.storage.persisted();
+            if (isPersisted) return true;
+
+            const granted = await navigator.storage.persist();
+            if (granted) {
+                console.log("Persistent storage granted!");
+            } else {
+                console.log("Persistent storage NOT granted by browser.");
+            }
+            return granted;
+        } catch (e) {
+            console.error("Storage persist error:", e);
+            return false;
+        }
+    }
+
     async function downloadOfflineData() {
         const btn = document.getElementById('downloadOfflineBtn');
         const status = document.getElementById('downloadStatus');
         btn.innerText = "Connecting to server...";
         btn.disabled = true;
+
+        // Request permanent storage so phone doesn't delete offline data
+        await ensurePersistentStorage();
         try {
             const res = await fetch('/api/download-all');
             if (!res.ok) throw new Error(`Server returned ${res.status}`);
