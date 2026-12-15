@@ -1042,7 +1042,7 @@
             let isometricUrls = [];
             data.forEach(item => {
                 if (item.isometric_url) {
-                    item.isometric_url.split(',').forEach(url => {
+                    item.isometric_url.split(/[;,\s]+/).forEach(url => {
                         if (url.trim() !== "") isometricUrls.push(url.trim());
                     });
                 }
@@ -1052,7 +1052,7 @@
             let tableUrls = [];
             data.forEach(item => {
                 if (item.drawing_url) {
-                    item.drawing_url.split(',').forEach(url => {
+                    item.drawing_url.split(/[;,\s]+/).forEach(url => {
                         if (url.trim() !== "") tableUrls.push(url.trim());
                     });
                 }
@@ -1192,9 +1192,17 @@
         document.getElementById('villa_type_tables_container').classList.add('hidden');
         if (!zone) return;
 
+        const dataOff = await getOfflineData();
+        if (!dataOff || dataOff.length === 0) {
+            showToast("Offline data missing. Please tap 'Download Data for Offline Use' once while online.");
+            document.getElementById('downloadOfflineBtn').style.display = 'block';
+            document.getElementById('downloadStatus').style.display = 'none';
+            return;
+        }
+
         const select = document.getElementById('villa_type');
         let types = [];
-        const dataOff = await getOfflineData();
+        // dataOff is already fetched above
         if (dataOff) {
             const filtered = dataOff.filter(item => item.zone === zone);
             const uniqueMap = new Map();
@@ -1203,39 +1211,47 @@
                     let isoUrls = [];
                     filtered.forEach(f => {
                         if (f.villa_type === item.villa_type && f.isometric_url) {
-                            f.isometric_url.split(',').forEach(u => {
+                            f.isometric_url.split(/[;,\s]+/).forEach(u => {
                                 let c = u.trim();
                                 if (c !== "" && !isoUrls.includes(c)) isoUrls.push(c);
                             });
                         }
                     });
-                    let drawings = [];
-                    filtered.forEach(f => {
-                        if (f.villa_type === item.villa_type && f.drawing_url) {
-                            f.drawing_url.split(',').forEach(u => {
-                                let c = u.trim();
-                                if (c !== "" && !drawings.includes(c)) drawings.push(c);
-                            });
-                        }
-                    });
-                    uniqueMap.set(item.villa_type, {iso_urls: isoUrls, drawing_urls: drawings});
                 }
             });
-            types = Array.from(uniqueMap, ([villa_type, data]) => ({
-                villa_type,
-                iso_urls: data.iso_urls,
-                drawing_urls: data.drawing_urls
-            })).sort((a, b) => a.villa_type.localeCompare(b.villa_type));
+            let drawings = [];
+            filtered.forEach(f => {
+                if (f.villa_type === item.villa_type && f.isometric_url) {
+                    f.isometric_url.split(/[;,\s]+/).forEach(u => {
+                        let c = u.trim();
+                        if (c !== "" && !isoUrls.includes(c)) isoUrls.push(c);
+                    });
+                }
+            });
         }
-        types.forEach(item => {
-            const option = document.createElement('option');
-            option.value = item.villa_type;
-            option.text = item.villa_type;
-            option.dataset.iso = JSON.stringify(item.iso_urls);
-            option.dataset.drawings = JSON.stringify(item.drawing_urls);
-            select.appendChild(option);
-        });
-        select.disabled = false;
+    }
+
+    )
+    ;
+    uniqueMap.set(item.villa_type, {iso_urls: isoUrls, drawing_urls: drawings});
+    }
+    })
+    ;
+    types = Array.from(uniqueMap, ([villa_type, data]) => ({
+        villa_type,
+        iso_urls: data.iso_urls,
+        drawing_urls: data.drawing_urls
+    })).sort((a, b) => a.villa_type.localeCompare(b.villa_type));
+    }
+    types.forEach(item => {
+        const option = document.createElement('option');
+        option.value = item.villa_type;
+        option.text = item.villa_type;
+        option.dataset.iso = JSON.stringify(item.iso_urls);
+        option.dataset.drawings = JSON.stringify(item.drawing_urls);
+        select.appendChild(option);
+    });
+    select.disabled = false;
     }
 
     function onVillaTypeChange() {
