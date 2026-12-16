@@ -1820,13 +1820,16 @@
         document.getElementById('summary-modal').style.display = 'none';
     }
 
-    function downloadAdminExcel(type) {
+    async function downloadAdminExcel(type) {
         let url = "";
+        let filename = "report.xlsx";
 
         if (type === 'raw') {
-            url = "/api/download-excel"; // Updated endpoint
+            url = "/api/download-excel";
+            filename = "progress_report.xlsx";
         } else if (type === 'master') {
             url = "/api/export-master-excel";
+            filename = "Master_Project_Status.xlsx";
         } else if (type === 'villa') {
             const zone = document.getElementById('zone').value;
             const villa_type = document.getElementById('villa_type').value;
@@ -1837,11 +1840,34 @@
                 return;
             }
             url = `/api/export-villa-excel?zone=${zone}&villa_type=${villa_type}&villa_no=${villa_no}`;
+            filename = `Villa_${villa_no}_Status.xlsx`;
         }
 
-        // Trigger the download
-        window.location.href = url;
-        showToast("Downloading Excel...", true);
+        showToast("Connecting to server... please wait (waking up Render)");
+        try {
+            const res = await fetch(url);
+            if (!res.ok) throw new Error(`Server returned ${res.status}`);
+            const blob = await res.blob();
+
+            const blobUrl = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = blobUrl;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            setTimeout(() => URL.revokeObjectURL(blobUrl), 3000);
+
+            showToast("Excel downloaded!", true);
+        } catch (e) {
+            console.error("Excel download failed", e);
+            showToast("Download failed: " + e.message);
+        }
+    }
+
+    // Trigger the download
+    window.location.href = url;
+    showToast("Downloading Excel...", true);
     }
 </script>
 </body>

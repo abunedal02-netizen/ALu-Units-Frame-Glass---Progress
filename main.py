@@ -306,33 +306,42 @@ def export_master_excel():
     conn = get_db()
     cursor = conn.cursor()
 
-    # Get all openings and left join with aggregated progress
     cursor.execute("""
-           SELECT o.zone, o.villa_type, o.villa_no, o.level, o.cw_code, o.item_type, o.location, 
-                  o.alum_req, o.glass_fixed_req, o.glass_shutter_req,
-                  COALESCE(p.sum_alum, 0), COALESCE(p.sum_gfix, 0), COALESCE(p.sum_gshut, 0)
-           FROM openings o
-           LEFT JOIN (
-               SELECT zone, villa_type, villa_no, level, cw_code, 
-                      SUM(alum_inst) as sum_alum, 
-                      SUM(glass_fixed_inst) as sum_gfix, 
-                      SUM(glass_shutter_inst) as sum_gshut
-               FROM progress
-               GROUP BY zone, villa_type, villa_no, level, cw_code
-           ) p ON o.zone = p.zone AND o.villa_type = p.villa_type AND o.villa_no = p.villa_no 
-                  AND o.level = p.level AND o.cw_code = p.cw_code
-           ORDER BY o.zone, o.villa_type, o.villa_no, o.level, o.cw_code
-       """)
+        SELECT o.zone, o.villa_type, o.villa_no, o.level, o.cw_code, o.item_type, o.location, 
+               o.alum_req, o.glass_fixed_req, o.glass_shutter_req,
+               COALESCE(p.sum_alum, 0), COALESCE(p.sum_gfix, 0), COALESCE(p.sum_gshut, 0)
+        FROM openings o
+        LEFT JOIN (
+            SELECT zone, villa_type, villa_no, level, cw_code, 
+                   SUM(alum_inst) as sum_alum, 
+                   SUM(glass_fixed_inst) as sum_gfix, 
+                   SUM(glass_shutter_inst) as sum_gshut
+            FROM progress
+            GROUP BY zone, villa_type, villa_no, level, cw_code
+        ) p ON o.zone = p.zone AND o.villa_type = p.villa_type AND o.villa_no = p.villa_no 
+               AND o.level = p.level AND o.cw_code = p.cw_code
+        ORDER BY o.zone, o.villa_type, o.villa_no, o.level, o.cw_code
+    """)
     rows = cursor.fetchall()
     cursor.close()
     conn.close()
+
+    # Identify villas that have at least one installed quantity > 0
+    villas_with_progress = set()
+    for row in rows:
+        zone, vtype, vno, level, cw, itype, loc, req_alum, req_gfix, req_gshut, inst_alum, inst_gfix, inst_gshut = row
+        if (inst_alum or 0) > 0 or (inst_gfix or 0) > 0 or (inst_gshut or 0) > 0:
+            villas_with_progress.add((zone, vtype, vno))
 
     wb = Workbook()
     ws = wb.active
     ws.title = "Master Status"
 
-    headers = ["Zone", "Villa Type", "Villa No", "Level", "CW Code", "Item Type", "Location", "Alum (R/I)",
-               "Glass Fix (R/I)", "Glass Shut (R/I)", "Status"]
+    headers = [
+        "Zone", "Villa Type", "Villa No", "Level", "CW Code", "Item Type", "Location",
+        "Alum Req", "Alum Inst", "Glass Fix Req", "Glass Fix Inst", "Glass Shut Req", "Glass Shut Inst",
+        "Status"
+    ]
     ws.append(headers)
 
     for cell in ws[1]:
@@ -342,19 +351,26 @@ def export_master_excel():
     for row in rows:
         zone, vtype, vno, level, cw, itype, loc, req_alum, req_gfix, req_gshut, inst_alum, inst_gfix, inst_gshut = row
 
-        if inst_alum >= req_alum and inst_gfix >= req_gfix and inst_gshut >= req_gshut:
+        # Exclude villas that have NO progress at all
+        if (zone, vtype, vno) not in villas_with_progress:
+            continue
+
+        if (inst_alum or 0) >= (req_alum or 0) and (inst_gfix or 0) >= (req_gfix or 0) and (inst_gshut or 0) >= (
+                req_gshut or 0):
             status = "DONE"
             color = "C6EFCE"
-        elif inst_alum == 0 and inst_gfix == 0 and inst_gshut == 0:
-            status = "NOT STARTED"
-            color = "FFC7CE"
         else:
             status = "IN PROGRESS"
             color = "FFEB9C"
 
-        ws.append([zone, vtype, vno, level, cw, itype, loc, f"{req_alum} / {inst_alum}", f"{req_gfix} / {inst_gfix}",
-                   f"{req_gshut} / {inst_gshut}", status])
-        ws.cell(row=ws.max_row, column=11).fill = PatternFill(start_color=color, end_color=color, fill_type="solid")
+        ws.append([
+            zone, vtype, vno, level, cw, itype, loc,
+            req_alum, inst_alum,
+            req_gfix, inst_gfix,
+            req_gshut, inst_gshut,
+            status
+        ])
+        ws.cell(row=ws.max_row, column=14).fill = PatternFill(start_color=color, end_color=color, fill_type="solid")
 
     for col in ws.columns:
         max_length = 0
@@ -382,22 +398,22 @@ def export_villa_excel(zone: str, villa_type: str, villa_no: str):
     cursor = conn.cursor()
 
     cursor.execute("""
-           SELECT o.level, o.cw_code, o.item_type, o.location, 
-                  o.alum_req, o.glass_fixed_req, o.glass_shutter_req,
-                  COALESCE(p.sum_alum, 0), COALESCE(p.sum_gfix, 0), COALESCE(p.sum_gshut, 0)
-           FROM openings o
-           LEFT JOIN (
-               SELECT level, cw_code, 
-                      SUM(alum_inst) as sum_alum, 
-                      SUM(glass_fixed_inst) as sum_gfix, 
-                      SUM(glass_shutter_inst) as sum_gshut
-               FROM progress
-               WHERE zone = %s AND villa_type = %s AND villa_no = %s
-               GROUP BY level, cw_code
-           ) p ON o.level = p.level AND o.cw_code = p.cw_code
-           WHERE o.zone = %s AND o.villa_type = %s AND o.villa_no = %s
-           ORDER BY o.level, o.cw_code
-       """, (zone, villa_type, villa_no, zone, villa_type, villa_no))
+        SELECT o.level, o.cw_code, o.item_type, o.location, 
+               o.alum_req, o.glass_fixed_req, o.glass_shutter_req,
+               COALESCE(p.sum_alum, 0), COALESCE(p.sum_gfix, 0), COALESCE(p.sum_gshut, 0)
+        FROM openings o
+        LEFT JOIN (
+            SELECT level, cw_code, 
+                   SUM(alum_inst) as sum_alum, 
+                   SUM(glass_fixed_inst) as sum_gfix, 
+                   SUM(glass_shutter_inst) as sum_gshut
+            FROM progress
+            WHERE zone = %s AND villa_type = %s AND villa_no = %s
+            GROUP BY level, cw_code
+        ) p ON o.level = p.level AND o.cw_code = p.cw_code
+        WHERE o.zone = %s AND o.villa_type = %s AND o.villa_no = %s
+        ORDER BY o.level, o.cw_code
+    """, (zone, villa_type, villa_no, zone, villa_type, villa_no))
     rows = cursor.fetchall()
     cursor.close()
     conn.close()
@@ -406,8 +422,11 @@ def export_villa_excel(zone: str, villa_type: str, villa_no: str):
     ws = wb.active
     ws.title = f"Villa {villa_no} Status"
 
-    headers = ["Zone", "Villa Type", "Villa No", "Level", "CW Code", "Item Type", "Location", "Alum (R/I)",
-               "Glass Fix (R/I)", "Glass Shut (R/I)", "Status"]
+    headers = [
+        "Zone", "Villa Type", "Villa No", "Level", "CW Code", "Item Type", "Location",
+        "Alum Req", "Alum Inst", "Glass Fix Req", "Glass Fix Inst", "Glass Shut Req", "Glass Shut Inst",
+        "Status"
+    ]
     ws.append(headers)
 
     for cell in ws[1]:
@@ -417,19 +436,25 @@ def export_villa_excel(zone: str, villa_type: str, villa_no: str):
     for row in rows:
         level, cw, itype, loc, req_alum, req_gfix, req_gshut, inst_alum, inst_gfix, inst_gshut = row
 
-        if inst_alum >= req_alum and inst_gfix >= req_gfix and inst_gshut >= req_gshut:
+        if (inst_alum or 0) >= (req_alum or 0) and (inst_gfix or 0) >= (req_gfix or 0) and (inst_gshut or 0) >= (
+                req_gshut or 0):
             status = "DONE"
             color = "C6EFCE"
-        elif inst_alum == 0 and inst_gfix == 0 and inst_gshut == 0:
+        elif (inst_alum or 0) == 0 and (inst_gfix or 0) == 0 and (inst_gshut or 0) == 0:
             status = "NOT STARTED"
             color = "FFC7CE"
         else:
             status = "IN PROGRESS"
             color = "FFEB9C"
 
-        ws.append([zone, villa_type, villa_no, level, cw, itype, loc, f"{req_alum} / {inst_alum}",
-                   f"{req_gfix} / {inst_gfix}", f"{req_gshut} / {inst_gshut}", status])
-        ws.cell(row=ws.max_row, column=11).fill = PatternFill(start_color=color, end_color=color, fill_type="solid")
+        ws.append([
+            zone, villa_type, villa_no, level, cw, itype, loc,
+            req_alum, inst_alum,
+            req_gfix, inst_gfix,
+            req_gshut, inst_gshut,
+            status
+        ])
+        ws.cell(row=ws.max_row, column=14).fill = PatternFill(start_color=color, end_color=color, fill_type="solid")
 
     for col in ws.columns:
         max_length = 0
