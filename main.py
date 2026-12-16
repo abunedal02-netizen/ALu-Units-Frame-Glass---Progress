@@ -25,6 +25,28 @@ def init_db():
         cursor = conn.cursor()
         cursor.execute(
             "CREATE TABLE IF NOT EXISTS progress (id SERIAL PRIMARY KEY, team_leader TEXT, zone TEXT, villa_type TEXT, villa_no TEXT, level TEXT, cw_code TEXT, description TEXT, item_type TEXT, location TEXT, alum_req INTEGER, glass_fixed_req INTEGER, glass_shutter_req INTEGER, alum_inst INTEGER, glass_fixed_inst INTEGER, glass_shutter_inst INTEGER, notes TEXT, submitted_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP)")
+        # --- SMART DB: SCOPE & BAL COLUMNS ---
+        cursor.execute("ALTER TABLE openings ADD COLUMN IF NOT EXISTS scope TEXT DEFAULT 'ALU'")
+        cursor.execute("ALTER TABLE openings ADD COLUMN IF NOT EXISTS const_type TEXT")
+        cursor.execute("ALTER TABLE openings ADD COLUMN IF NOT EXISTS bal_bracket_req INTEGER DEFAULT 0")
+        cursor.execute("ALTER TABLE openings ADD COLUMN IF NOT EXISTS bal_typical_glass_req INTEGER DEFAULT 0")
+        cursor.execute("ALTER TABLE openings ADD COLUMN IF NOT EXISTS bal_hold_glass_req INTEGER DEFAULT 0")
+        cursor.execute("ALTER TABLE openings ADD COLUMN IF NOT EXISTS bal_lm NUMERIC(10, 3)")
+        cursor.execute("ALTER TABLE openings ADD COLUMN IF NOT EXISTS bal_toprail_req INTEGER DEFAULT 0")
+        cursor.execute("ALTER TABLE openings ADD COLUMN IF NOT EXISTS balcony_url TEXT")
+        cursor.execute("ALTER TABLE openings ADD COLUMN IF NOT EXISTS floor_bal_url TEXT")
+
+        cursor.execute("ALTER TABLE progress ADD COLUMN IF NOT EXISTS scope TEXT DEFAULT 'ALU'")
+        cursor.execute("ALTER TABLE progress ADD COLUMN IF NOT EXISTS const_type TEXT")
+        cursor.execute("ALTER TABLE progress ADD COLUMN IF NOT EXISTS bal_bracket_req INTEGER DEFAULT 0")
+        cursor.execute("ALTER TABLE progress ADD COLUMN IF NOT EXISTS bal_typical_glass_req INTEGER DEFAULT 0")
+        cursor.execute("ALTER TABLE progress ADD COLUMN IF NOT EXISTS bal_hold_glass_req INTEGER DEFAULT 0")
+        cursor.execute("ALTER TABLE progress ADD COLUMN IF NOT EXISTS bal_lm NUMERIC(10, 3)")
+        cursor.execute("ALTER TABLE progress ADD COLUMN IF NOT EXISTS bal_toprail_req INTEGER DEFAULT 0")
+        cursor.execute("ALTER TABLE progress ADD COLUMN IF NOT EXISTS bal_bracket_inst INTEGER DEFAULT 0")
+        cursor.execute("ALTER TABLE progress ADD COLUMN IF NOT EXISTS bal_typical_glass_inst INTEGER DEFAULT 0")
+        cursor.execute("ALTER TABLE progress ADD COLUMN IF NOT EXISTS bal_hold_glass_inst INTEGER DEFAULT 0")
+        cursor.execute("ALTER TABLE progress ADD COLUMN IF NOT EXISTS bal_toprail_inst INTEGER DEFAULT 0")
         conn.commit()
         cursor.close()
         conn.close()
@@ -60,7 +82,9 @@ def show_form(request: Request):
 def get_villa_types(zone: str):
     conn = get_db()
     cursor = conn.cursor()
-    cursor.execute("SELECT villa_type, isometric_url, drawing_url FROM openings WHERE zone = %s", (zone,))
+    cursor.execute(
+        "SELECT villa_type, isometric_url, drawing_url FROM openings WHERE zone = %s AND (scope = 'ALU' OR scope IS NULL)",
+        (zone,))
     rows = cursor.fetchall()
     cursor.close()
     conn.close()
@@ -89,8 +113,9 @@ def get_villa_types(zone: str):
 def get_villas(zone: str, villa_type: str):
     conn = get_db()
     cursor = conn.cursor()
-    cursor.execute("SELECT DISTINCT villa_no FROM openings WHERE zone = %s AND villa_type = %s ORDER BY villa_no",
-                   (zone, villa_type))
+    cursor.execute(
+        "SELECT DISTINCT villa_no FROM openings WHERE zone = %s AND villa_type = %s AND (scope = 'ALU' OR scope IS NULL) ORDER BY villa_no",
+        (zone, villa_type))
     villas = [row[0] for row in cursor.fetchall()]
     cursor.close()
     conn.close()
@@ -102,7 +127,7 @@ def get_levels(zone: str, villa_type: str, villa_no: str):
     conn = get_db()
     cursor = conn.cursor()
     cursor.execute(
-        "SELECT level, MAX(floor_plan_url) as plan_url FROM openings WHERE zone = %s AND villa_type = %s AND villa_no = %s GROUP BY level ORDER BY level",
+        "SELECT level, MAX(floor_plan_url) as plan_url FROM openings WHERE zone = %s AND villa_type = %s AND villa_no = %s AND (scope = 'ALU' OR scope IS NULL) GROUP BY level ORDER BY level",
         (zone, villa_type, villa_no))
     rows = cursor.fetchall()
     cursor.close()
@@ -115,7 +140,7 @@ def get_codes(zone: str, villa_type: str, villa_no: str, level: str):
     conn = get_db()
     cursor = conn.cursor()
     cursor.execute(
-        "SELECT cw_code, alum_req, glass_fixed_req, glass_shutter_req FROM openings WHERE zone = %s AND villa_type = %s AND villa_no = %s AND level = %s ORDER BY cw_code",
+        "SELECT cw_code, alum_req, glass_fixed_req, glass_shutter_req FROM openings WHERE zone = %s AND villa_type = %s AND villa_no = %s AND level = %s AND (scope = 'ALU' OR scope IS NULL) ORDER BY cw_code",
         (zone, villa_type, villa_no, level))
     rows = cursor.fetchall()
     cursor.close()
@@ -130,7 +155,7 @@ def get_code_details(zone: str, villa_type: str, villa_no: str, level: str, cw_c
     conn = get_db()
     cursor = conn.cursor()
     cursor.execute(
-        "SELECT description, item_type, location, alum_req, glass_fixed_req, glass_shutter_req, image_url, drawing_url FROM openings WHERE zone = %s AND villa_type = %s AND villa_no = %s AND level = %s AND cw_code = %s",
+        "SELECT description, item_type, location, alum_req, glass_fixed_req, glass_shutter_req, image_url, drawing_url FROM openings WHERE zone = %s AND villa_type = %s AND villa_no = %s AND level = %s AND cw_code = %s AND (scope = 'ALU' OR scope IS NULL)",
         (zone, villa_type, villa_no, level, cw_code))
     row = cursor.fetchone()
     cursor.close()
@@ -147,7 +172,7 @@ def get_progress_summary():
     conn = get_db()
     cursor = conn.cursor()
     cursor.execute(
-        "SELECT zone, villa_type, villa_no, level, cw_code, SUM(alum_inst), SUM(glass_fixed_inst), SUM(glass_shutter_inst) FROM progress GROUP BY zone, villa_type, villa_no, level, cw_code")
+        "SELECT zone, villa_type, villa_no, level, cw_code, SUM(alum_inst), SUM(glass_fixed_inst), SUM(glass_shutter_inst) FROM progress WHERE (scope = 'ALU' OR scope IS NULL) GROUP BY zone, villa_type, villa_no, level, cw_code")
     rows = cursor.fetchall()
     cursor.close()
     conn.close()
@@ -159,7 +184,7 @@ def get_progress_summary():
 def get_progress_count():
     conn = get_db()
     cursor = conn.cursor()
-    cursor.execute("SELECT COUNT(*) FROM progress")
+    cursor.execute("SELECT COUNT(*) FROM progress WHERE (scope = 'ALU' OR scope IS NULL)")
     total = cursor.fetchone()[0]
     cursor.close()
     conn.close()
@@ -174,7 +199,7 @@ def get_progress_all(limit: int = 500, offset: int = 0):
         "SELECT id, team_leader, zone, villa_type, villa_no, level, cw_code, "
         "description, item_type, location, alum_req, glass_fixed_req, glass_shutter_req, "
         "alum_inst, glass_fixed_inst, glass_shutter_inst, notes, submitted_at "
-        "FROM progress ORDER BY id ASC LIMIT %s OFFSET %s",
+        "FROM progress WHERE (scope = 'ALU' OR scope IS NULL) ORDER BY id ASC LIMIT %s OFFSET %s",
         (limit, offset)
     )
     rows = cursor.fetchall()
@@ -189,7 +214,7 @@ def download_all():
     conn = get_db()
     cursor = conn.cursor()
     cursor.execute(
-        "SELECT zone, villa_type, villa_no, level, cw_code, description, item_type, location, alum_req, glass_fixed_req, glass_shutter_req, image_url, drawing_url, floor_plan_url, isometric_url FROM openings ORDER BY zone, villa_type, villa_no, level")
+        "SELECT zone, villa_type, villa_no, level, cw_code, description, item_type, location, alum_req, glass_fixed_req, glass_shutter_req, image_url, drawing_url, floor_plan_url, isometric_url FROM openings WHERE (scope = 'ALU' OR scope IS NULL) ORDER BY zone, villa_type, villa_no, level")
     rows = cursor.fetchall()
     cursor.close()
     conn.close()
@@ -241,7 +266,7 @@ async def submit_form(request: Request):
                 final_notes = f"{general_notes} | {final_notes}"
 
             cursor.execute(
-                "INSERT INTO progress (team_leader, zone, villa_type, villa_no, level, cw_code, description, item_type, location, alum_req, glass_fixed_req, glass_shutter_req, alum_inst, glass_fixed_inst, glass_shutter_inst, notes) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)",
+                "INSERT INTO progress (scope, team_leader, zone, villa_type, villa_no, level, cw_code, description, item_type, location, alum_req, glass_fixed_req, glass_shutter_req, alum_inst, glass_fixed_inst, glass_shutter_inst, notes) VALUES ('ALU', %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)",
                 (
                     str(team_leader), str(zone), str(villa_type), str(villa_no), str(level),
                     str(item['cw_code']), str(item['description']), str(item['item_type']), str(item['location']),
@@ -269,7 +294,7 @@ def success_page(request: Request):
 def download_excel():
     conn = get_db()
     cursor = conn.cursor()
-    cursor.execute("SELECT * FROM progress ORDER BY id DESC")
+    cursor.execute("SELECT * FROM progress WHERE (scope = 'ALU' OR scope IS NULL) ORDER BY id DESC")
     rows = cursor.fetchall()
     col_names = [desc[0] for desc in cursor.description]
     cursor.close()
@@ -317,9 +342,11 @@ def export_master_excel():
                    SUM(glass_fixed_inst) as sum_gfix, 
                    SUM(glass_shutter_inst) as sum_gshut
             FROM progress
+            WHERE (scope = 'ALU' OR scope IS NULL)
             GROUP BY zone, villa_type, villa_no, level, cw_code
         ) p ON o.zone = p.zone AND o.villa_type = p.villa_type AND o.villa_no = p.villa_no 
                AND o.level = p.level AND o.cw_code = p.cw_code
+        WHERE (o.scope = 'ALU' OR o.scope IS NULL)
         ORDER BY o.zone, o.villa_type, o.villa_no, o.level, o.cw_code
     """)
     rows = cursor.fetchall()
@@ -409,9 +436,11 @@ def export_villa_excel(zone: str, villa_type: str, villa_no: str):
                    SUM(glass_shutter_inst) as sum_gshut
             FROM progress
             WHERE zone = %s AND villa_type = %s AND villa_no = %s
+              AND (scope = 'ALU' OR scope IS NULL)
             GROUP BY level, cw_code
         ) p ON o.level = p.level AND o.cw_code = p.cw_code
         WHERE o.zone = %s AND o.villa_type = %s AND o.villa_no = %s
+          AND (o.scope = 'ALU' OR o.scope IS NULL)
         ORDER BY o.level, o.cw_code
     """, (zone, villa_type, villa_no, zone, villa_type, villa_no))
     rows = cursor.fetchall()
@@ -481,6 +510,7 @@ def get_recent_progress(limit: int = 10):
         SELECT id, team_leader, zone, villa_type, villa_no, level, cw_code, 
                alum_inst, glass_fixed_inst, glass_shutter_inst, submitted_at
         FROM progress 
+        WHERE (scope = 'ALU' OR scope IS NULL)
         ORDER BY id DESC 
         LIMIT %s
     """, (limit,))
