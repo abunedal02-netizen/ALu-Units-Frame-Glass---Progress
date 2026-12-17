@@ -2,6 +2,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import HTMLResponse, StreamingResponse, JSONResponse, FileResponse
 from fastapi.templating import Jinja2Templates
 import os
+
 APP_SCOPE = os.environ.get("APP_SCOPE", "ALU").upper()
 import psycopg2
 from datetime import date
@@ -58,11 +59,13 @@ def init_db():
 
 init_db()
 
+
 @app.get("/manifest.json")
 def get_manifest():
     if APP_SCOPE == "BAL":
         return FileResponse("manifest_bal.json", media_type="application/manifest+json")
     return FileResponse("manifest.json", media_type="application/manifest+json")
+
 
 @app.get("/service-worker.js")
 def get_service_worker():
@@ -70,31 +73,40 @@ def get_service_worker():
         return FileResponse("service-worker-bal.js", media_type="application/javascript")
     return FileResponse("service-worker.js", media_type="application/javascript")
 
+
 @app.get("/al.png")
 def get_icon():
     return FileResponse("al.png", media_type="image/png")
 
+
 @app.get("/", response_class=HTMLResponse)
 def show_form(request: Request):
     if APP_SCOPE == "BAL":
-        return templates.TemplateResponse(request=request, name="form_bal.html", context={"today": date.today().isoformat()})
+        return templates.TemplateResponse(request=request, name="form_bal.html",
+                                          context={"today": date.today().isoformat()})
     return templates.TemplateResponse(request=request, name="form.html", context={"today": date.today().isoformat()})
+
 
 @app.get("/bal/manifest.json")
 def get_bal_manifest():
     return FileResponse("manifest_bal.json", media_type="application/manifest+json")
 
+
 @app.get("/bal/service-worker.js")
 def get_bal_service_worker():
     return FileResponse("service-worker-bal.js", media_type="application/javascript")
+
 
 @app.get("/bal.png")
 def get_bal_icon():
     return FileResponse("bal.png", media_type="image/png")
 
+
 @app.get("/bal")
 def show_bal_form(request: Request):
-    return templates.TemplateResponse(request=request, name="form_bal.html", context={"today": date.today().isoformat()})
+    return templates.TemplateResponse(request=request, name="form_bal.html",
+                                      context={"today": date.today().isoformat()})
+
 
 @app.get("/api/villa_types")
 def get_villa_types(zone: str):
@@ -768,3 +780,223 @@ async def submit_bal_form(request: Request):
     except Exception as e:
         traceback.print_exc()
         return JSONResponse(content={"status": "error", "message": str(e)}, status_code=500)
+
+
+# ==========================================
+# BAL ADMIN: NOTIFICATIONS & EXCEL EXPORTS
+# ==========================================
+
+@app.get("/api/bal/recent-progress")
+def get_bal_recent_progress(limit: int = 10):
+    conn = get_db()
+    cursor = conn.cursor()
+    cursor.execute("""
+        SELECT id, team_leader, zone, villa_type, villa_no, level, cw_code, 
+               bal_bracket_inst, bal_typical_glass_inst, bal_hold_glass_inst, bal_toprail_inst, submitted_at
+        FROM progress 
+        WHERE scope = 'BAL'
+        ORDER BY id DESC 
+        LIMIT %s
+    """, (limit,))
+    rows = cursor.fetchall()
+    col_names = [desc[0] for desc in cursor.description]
+    cursor.close()
+    conn.close()
+    return [dict(zip(col_names, row)) for row in rows]
+
+
+@app.get("/api/bal/download-excel")
+def download_bal_excel():
+    conn = get_db()
+    cursor = conn.cursor()
+    cursor.execute("SELECT * FROM progress WHERE scope = 'BAL' ORDER BY id DESC")
+    rows = cursor.fetchall()
+    col_names = [desc[0] for desc in cursor.description]
+    cursor.close()
+    conn.close()
+    if not rows:
+        return HTMLResponse("<h3>No BAL data yet!</h3>")
+    wb = Workbook()
+    ws = wb.active
+    ws.title = "BAL Progress"
+    ws.append(col_names)
+    for cell in ws[1]:
+        cell.font = Font(bold=True, color="FFFFFF")
+        cell.fill = PatternFill(start_color="0B6CF0", end_color="0B6CF0", fill_type="solid")
+    for row in rows:
+        ws.append(list(row))
+    output = io.BytesIO()
+    wb.save(output)
+    output.seek(0)
+    return StreamingResponse(output, media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                             headers={"Content-Disposition": "attachment; filename=bal_progress_report.xlsx"})
+
+
+@app.get("/api/bal/export-master-excel")
+def export_bal_master_excel():
+    conn = get_db()
+    cursor = conn.cursor()
+
+    cursor.execute("""
+        SELECT o.zone, o.villa_type, o.villa_no, o.level, o.cw_code, o.const_type,
+               o.bal_bracket_req, o.bal_typical_glass_req, o.bal_hold_glass_req, o.bal_lm, o.bal_toprail_req,
+               COALESCE(p.sum_br, 0), COALESCE(p.sum_tg, 0), COALESCE(p.sum_hg, 0), COALESCE(p.sum_tr, 0)
+        FROM openings o
+        LEFT JOIN (
+            SELECT zone, villa_type, villa_no, level, cw_code, 
+                   SUM(bal_bracket_inst) as sum_br, 
+                   SUM(bal_typical_glass_inst) as sum_tg, 
+                   SUM(bal_hold_glass_inst) as sum_hg, 
+                   SUM(bal_toprail_inst) as sum_tr
+            FROM progress
+            WHERE scope = 'BAL'
+            GROUP BY zone, villa_type, villa_no, level, cw_code
+        ) p ON o.zone = p.zone AND o.villa_type = p.villa_type AND o.villa_no = p.villa_no 
+               AND o.level = p.level AND o.cw_code = p.cw_code
+        WHERE o.scope = 'BAL'
+        ORDER BY o.zone, o.villa_type, o.villa_no, o.level, o.cw_code
+    """)
+    rows = cursor.fetchall()
+    cursor.close()
+    conn.close()
+
+    # Keep villas that have at least one installed > 0
+    villas_with_progress = set()
+    for row in rows:
+        zone, vtype, vno, level, cw, const_t, req_br, req_tg, req_hg, lm, req_tr, inst_br, inst_tg, inst_hg, inst_tr = row
+        if (inst_br or 0) > 0 or (inst_tg or 0) > 0 or (inst_hg or 0) > 0 or (inst_tr or 0) > 0:
+            villas_with_progress.add((zone, vtype, vno))
+
+    wb = Workbook()
+    ws = wb.active
+    ws.title = "BAL Master Status"
+
+    headers = [
+        "Zone", "Villa Type", "Villa No", "Level", "BAL Code", "Const.",
+        "Bracket Req", "Bracket Inst", "Typical Glass Req", "Typical Glass Inst",
+        "Hold Glass Req", "Hold Glass Inst", "LM (Display)", "Toprail Req", "Toprail Inst",
+        "Status"
+    ]
+    ws.append(headers)
+
+    for cell in ws[1]:
+        cell.font = Font(bold=True, color="FFFFFF")
+        cell.fill = PatternFill(start_color="3B536B", end_color="3B536B", fill_type="solid")
+
+    for row in rows:
+        zone, vtype, vno, level, cw, const_t, req_br, req_tg, req_hg, lm, req_tr, inst_br, inst_tg, inst_hg, inst_tr = row
+
+        if (zone, vtype, vno) not in villas_with_progress:
+            continue
+
+        if ((inst_br or 0) >= (req_br or 0) and (inst_tg or 0) >= (req_tg or 0) and
+                (inst_hg or 0) >= (req_hg or 0) and (inst_tr or 0) >= (req_tr or 0)):
+            status = "DONE"
+            color = "C6EFCE"
+        else:
+            status = "IN PROGRESS"
+            color = "FFEB9C"
+
+        ws.append([
+            zone, vtype, vno, level, cw, const_t or "",
+            req_br, inst_br, req_tg, inst_tg, req_hg, inst_hg, lm, req_tr, inst_tr,
+            status
+        ])
+        ws.cell(row=ws.max_row, column=16).fill = PatternFill(start_color=color, end_color=color, fill_type="solid")
+
+    for col in ws.columns:
+        max_length = 0
+        column = col[0].column_letter
+        for cell in col:
+            try:
+                if len(str(cell.value)) > max_length: max_length = len(str(cell.value))
+            except:
+                pass
+        ws.column_dimensions[column].width = max_length + 2
+
+    output = io.BytesIO()
+    wb.save(output)
+    output.seek(0)
+    return StreamingResponse(output, media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                             headers={"Content-Disposition": "attachment; filename=Master_BAL_Status.xlsx"})
+
+
+@app.get("/api/bal/export-villa-excel")
+def export_bal_villa_excel(zone: str, villa_type: str, villa_no: str):
+    conn = get_db()
+    cursor = conn.cursor()
+
+    cursor.execute("""
+        SELECT o.level, o.cw_code, o.const_type, 
+               o.bal_bracket_req, o.bal_typical_glass_req, o.bal_hold_glass_req, o.bal_lm, o.bal_toprail_req,
+               COALESCE(p.sum_br, 0), COALESCE(p.sum_tg, 0), COALESCE(p.sum_hg, 0), COALESCE(p.sum_tr, 0)
+        FROM openings o
+        LEFT JOIN (
+            SELECT level, cw_code, 
+                   SUM(bal_bracket_inst) as sum_br, 
+                   SUM(bal_typical_glass_inst) as sum_tg, 
+                   SUM(bal_hold_glass_inst) as sum_hg, 
+                   SUM(bal_toprail_inst) as sum_tr
+            FROM progress
+            WHERE zone = %s AND villa_type = %s AND villa_no = %s AND scope = 'BAL'
+            GROUP BY level, cw_code
+        ) p ON o.level = p.level AND o.cw_code = p.cw_code
+        WHERE o.zone = %s AND o.villa_type = %s AND o.villa_no = %s AND o.scope = 'BAL'
+        ORDER BY o.level, o.cw_code
+    """, (zone, villa_type, villa_no, zone, villa_type, villa_no))
+    rows = cursor.fetchall()
+    cursor.close()
+    conn.close()
+
+    wb = Workbook()
+    ws = wb.active
+    ws.title = f"Villa {villa_no} BAL"
+
+    headers = [
+        "Zone", "Villa Type", "Villa No", "Level", "BAL Code", "Const.",
+        "Bracket Req", "Bracket Inst", "Typical Glass Req", "Typical Glass Inst",
+        "Hold Glass Req", "Hold Glass Inst", "LM (Display)", "Toprail Req", "Toprail Inst",
+        "Status"
+    ]
+    ws.append(headers)
+
+    for cell in ws[1]:
+        cell.font = Font(bold=True, color="FFFFFF")
+        cell.fill = PatternFill(start_color="3B536B", end_color="3B536B", fill_type="solid")
+
+    for row in rows:
+        level, cw, const_t, req_br, req_tg, req_hg, lm, req_tr, inst_br, inst_tg, inst_hg, inst_tr = row
+
+        if ((inst_br or 0) >= (req_br or 0) and (inst_tg or 0) >= (req_tg or 0) and
+                (inst_hg or 0) >= (req_hg or 0) and (inst_tr or 0) >= (req_tr or 0)):
+            status = "DONE"
+            color = "C6EFCE"
+        elif (inst_br or 0) == 0 and (inst_tg or 0) == 0 and (inst_hg or 0) == 0 and (inst_tr or 0) == 0:
+            status = "NOT STARTED"
+            color = "FFC7CE"
+        else:
+            status = "IN PROGRESS"
+            color = "FFEB9C"
+
+        ws.append([
+            zone, villa_type, villa_no, level, cw, const_t or "",
+            req_br, inst_br, req_tg, inst_tg, req_hg, inst_hg, lm, req_tr, inst_tr,
+            status
+        ])
+        ws.cell(row=ws.max_row, column=16).fill = PatternFill(start_color=color, end_color=color, fill_type="solid")
+
+    for col in ws.columns:
+        max_length = 0
+        column = col[0].column_letter
+        for cell in col:
+            try:
+                if len(str(cell.value)) > max_length: max_length = len(str(cell.value))
+            except:
+                pass
+        ws.column_dimensions[column].width = max_length + 2
+
+    output = io.BytesIO()
+    wb.save(output)
+    output.seek(0)
+    return StreamingResponse(output, media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                             headers={"Content-Disposition": f"attachment; filename=Villa_{villa_no}_BAL_Status.xlsx"})

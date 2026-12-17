@@ -297,6 +297,30 @@
 <label>Team Leader Name</label>
 <input type="text" id="team_leader" required placeholder="Enter your name">
 
+<div id="adminPanel" class="hidden"
+     style="margin-top: 10px; padding: 10px; background-color: #eef1f4; border: 1px solid #b0c0d0; border-radius: 6px;">
+    <p style="margin-top: 0; font-weight: bold; color: #3b536b; text-align: center;">🔒 Admin Reports (BAL)</p>
+    <div id="adminNotificationArea"
+         style="background: #fff3cd; border: 1px solid #ffc107; border-radius: 4px; padding: 8px; margin-bottom: 10px; display: none;">
+        <div style="font-weight: bold; color: #856404; margin-bottom: 5px; display: flex; justify-content: space-between; align-items: center;">
+            <span id="newCountBadge">🔔 0 New Submissions</span>
+            <button type="button" onclick="clearAdminNotifications()"
+                    style="width: auto; margin: 0; padding: 2px 8px; font-size: 11px; background: #856404;">Clear
+            </button>
+        </div>
+        <div id="recentList" style="font-size: 12px; color: #333; max-height: 120px; overflow-y: auto;"></div>
+    </div>
+    <button type="button" onclick="downloadAdminExcel('raw')" style="background: #5cb85c; margin-top: 5px;">📥 Raw
+        Submissions (Original)
+    </button>
+    <button type="button" onclick="downloadAdminExcel('master')" style="background: #e09f3e; margin-top: 5px;">📥 Master
+        BAL Status
+    </button>
+    <button type="button" onclick="downloadAdminExcel('villa')" style="background: #3b536b; margin-top: 5px;">📥 Selected
+        Villa Status
+    </button>
+</div>
+
 <label>1. Zone</label>
 <select id="zone" required onchange="loadVillaTypes()">
     <option value="">Select Zone</option>
@@ -332,6 +356,12 @@
 <div id="const_type_box_container" class="hidden" style="margin-top: 10px;">
     <label>Const. Type</label>
     <div id="const_type_box" class="readonly-box"></div>
+</div>
+
+<div id="villa_summary_btn_container" class="hidden" style="margin-top: 10px;">
+    <button type="button" onclick="openSummaryModal()" class="view-btn btn-floor" style="margin-top: 0;">📊 Open Villa
+        Status
+    </button>
 </div>
 
 <div id="floor_plan_container" class="hidden" style="margin-top: 10px;">
@@ -417,6 +447,33 @@
     </div>
 </div>
 
+<!-- Summary Modal -->
+<div id="summary-modal"
+     style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); z-index: 10001; overflow-y: auto; padding: 20px;">
+    <div style="background: white; max-width: 650px; margin: 20px auto; padding: 20px; border-radius: 8px;">
+        <h3 style="margin-top: 0; color: #2b3a4a; border-bottom: 2px solid #eee; padding-bottom: 10px;">📊 BAL Villa
+            Status Overview</h3>
+        <div id="summary-title" style="font-weight: bold; color: #3b536b; margin-bottom: 15px; font-size: 15px;"></div>
+        <div style="overflow-x: auto;">
+            <table style="width: 100%; border-collapse: collapse; font-size: 13px; text-align: left;">
+                <thead>
+                <tr style="background-color: #3b536b; color: white;">
+                    <th style="padding: 8px; border: 1px solid #ddd;">BAL Code</th>
+                    <th style="padding: 8px; border: 1px solid #ddd;">Level</th>
+                    <th style="padding: 8px; border: 1px solid #ddd;">Bracket</th>
+                    <th style="padding: 8px; border: 1px solid #ddd;">Typ. Glass</th>
+                    <th style="padding: 8px; border: 1px solid #ddd;">Hold Glass</th>
+                    <th style="padding: 8px; border: 1px solid #ddd;">Toprail</th>
+                </tr>
+                </thead>
+                <tbody id="summary_table_body"></tbody>
+            </table>
+        </div>
+        <button type="button" onclick="closeSummaryModal(event)" style="background: #3b536b; margin-top: 20px;">Close
+        </button>
+    </div>
+</div>
+
 <script>
     // SPLASH
     window.addEventListener('load', () => {
@@ -468,6 +525,74 @@
     let cart = [];
     let db;
 
+    // --- BAL ADMIN SECRET TRIGGER & NOTIFICATIONS ---
+    const ADMIN_PASSWORD = "Obada@Bal";
+
+    document.addEventListener('DOMContentLoaded', () => {
+        const teamLeaderInput = document.getElementById('team_leader');
+        if (teamLeaderInput) {
+            teamLeaderInput.addEventListener('input', function () {
+                const adminPanel = document.getElementById('adminPanel');
+                if (this.value.trim() === ADMIN_PASSWORD) {
+                    adminPanel.classList.remove('hidden');
+                    checkAdminNotifications();
+                } else {
+                    adminPanel.classList.add('hidden');
+                }
+            });
+        }
+    });
+
+    async function checkAdminNotifications() {
+        const area = document.getElementById('adminNotificationArea');
+        const badge = document.getElementById('newCountBadge');
+        const list = document.getElementById('recentList');
+        try {
+            const res = await fetch('/api/bal/recent-progress?limit=10');
+            if (!res.ok) return;
+            const records = await res.json();
+            const lastSeenId = parseInt(localStorage.getItem('bal_admin_last_seen_id') || "0");
+            const newRecords = records.filter(r => r.id > lastSeenId);
+
+            if (newRecords.length > 0) {
+                area.style.display = 'block';
+                badge.innerText = `🔔 ${newRecords.length} New Submission${newRecords.length > 1 ? 's' : ''}`;
+                list.innerHTML = '';
+                newRecords.forEach(r => {
+                    const rawDate = r.submitted_at.endsWith('Z') ? r.submitted_at : r.submitted_at + 'Z';
+                    const dateObj = new Date(rawDate);
+                    const dateStr = dateObj.toLocaleDateString([], {day: '2-digit', month: 'short'});
+                    const timeStr = dateObj.toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'});
+                    const time = `${dateStr} ${timeStr}`;
+                    list.innerHTML += `
+                            <div style="border-bottom: 1px solid #ffeeba; padding: 4px 0;">
+                                <strong>${time}</strong> - ${r.team_leader} | Z${r.zone} ${r.villa_type} V${r.villa_no} (${r.level})
+                                <span style="color: #3b536b; font-weight: bold;">${r.cw_code}</span>
+                            </div>
+                        `;
+                });
+            } else {
+                area.style.display = 'none';
+            }
+        } catch (e) {
+            console.log("BAL Notification check failed", e);
+        }
+    }
+
+    function clearAdminNotifications() {
+        const area = document.getElementById('adminNotificationArea');
+        area.style.display = 'none';
+        fetch('/api/bal/recent-progress?limit=1')
+            .then(res => res.json())
+            .then(records => {
+                if (records.length > 0) {
+                    localStorage.setItem('bal_admin_last_seen_id', records[0].id);
+                }
+            })
+            .catch(e => console.log(e));
+        showToast("Notifications cleared.", true);
+    }
+
     function showToast(message, isSuccess = false) {
         const toast = document.getElementById("toast");
         toast.innerText = message;
@@ -496,6 +621,7 @@
         document.getElementById('floor_plan_container').classList.add('hidden');
         document.getElementById('details_section').classList.add('hidden');
         document.getElementById('cart_section').classList.add('hidden');
+        document.getElementById('villa_summary_btn_container').classList.add('hidden');
         document.getElementById('cart_list').innerHTML = '';
         cart = [];
     }
@@ -854,6 +980,7 @@
         document.getElementById('floor_plan_container').classList.add('hidden');
         document.getElementById('const_type_box_container').classList.add('hidden');
         document.getElementById('isometric_container').classList.add('hidden');
+        document.getElementById('villa_summary_btn_container').classList.add('hidden');
         if (!zone) return;
 
         const dataOff = await getOfflineData();
@@ -957,6 +1084,12 @@
         document.getElementById('details_section').classList.add('hidden');
         document.getElementById('floor_plan_container').classList.add('hidden');
         document.getElementById('const_type_box_container').classList.add('hidden');
+        if (villa_no) {
+            document.getElementById('villa_summary_btn_container').classList.remove('hidden');
+        } else {
+            document.getElementById('villa_summary_btn_container').classList.add('hidden');
+        }
+
         if (!villa_no) return;
 
         const select = document.getElementById('level');
@@ -1284,6 +1417,131 @@
         checkPendingData();
         showToast("Saved locally! Press Sync to submit to server.", true);
     }
+
+    async function downloadAdminExcel(type) {
+        let url = "";
+        let filename = "bal_report.xlsx";
+
+        if (type === 'raw') {
+            url = "/api/bal/download-excel";
+            filename = "bal_progress_report.xlsx";
+        } else if (type === 'master') {
+            url = "/api/bal/export-master-excel";
+            filename = "Master_BAL_Status.xlsx";
+        } else if (type === 'villa') {
+            const zone = document.getElementById('zone').value;
+            const villa_type = document.getElementById('villa_type').value;
+            const villa_no = document.getElementById('villa_no').value;
+
+            if (!villa_no) {
+                showToast("Please select a Zone, Villa Type, and Villa No first!");
+                return;
+            }
+            url = `/api/bal/export-villa-excel?zone=${zone}&villa_type=${villa_type}&villa_no=${villa_no}`;
+            filename = `Villa_${villa_no}_BAL_Status.xlsx`;
+        }
+
+        showToast("Connecting to server... please wait");
+        try {
+            const res = await fetch(url);
+            if (!res.ok) throw new Error(`Server returned ${res.status}`);
+            const blob = await res.blob();
+
+            const blobUrl = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = blobUrl;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            setTimeout(() => URL.revokeObjectURL(blobUrl), 3000);
+
+            showToast("Excel downloaded!", true);
+        } catch (e) {
+            console.error("BAL Excel download failed", e);
+            showToast("Download failed: " + e.message);
+        }
+    }
+
+    async function openSummaryModal() {
+        const zone = document.getElementById('zone').value;
+        const villa_type = document.getElementById('villa_type').value;
+        const villa_no = document.getElementById('villa_no').value;
+
+        if (!villa_no) return;
+
+        document.getElementById('summary-title').innerText = `Zone: ${zone} | Villa Type: ${villa_type} | Villa No: ${villa_no}`;
+
+        const dataOff = await getOfflineData();
+        if (!dataOff) return;
+
+        const villaData = dataOff.filter(item => String(item.zone) === String(zone) && item.villa_type === villa_type && String(item.villa_no) === String(villa_no));
+
+        const uniqueUnits = {};
+        villaData.forEach(item => {
+            const uniqueKey = `${item.cw_code}_${item.level}`;
+            if (!uniqueUnits[uniqueKey]) {
+                uniqueUnits[uniqueKey] = {
+                    cw_code: item.cw_code,
+                    level: item.level,
+                    req_br: Number(item.bal_bracket_req || 0),
+                    req_tg: Number(item.bal_typical_glass_req || 0),
+                    req_hg: Number(item.bal_hold_glass_req || 0),
+                    req_tr: Number(item.bal_toprail_req || 0)
+                };
+            }
+        });
+
+        const database = await dbPromise;
+        const allRecords = await new Promise((resolve, reject) => {
+            const tx = database.transaction("progress_records", "readonly");
+            const req = tx.objectStore("progress_records").get("all_bal_records");
+            req.onsuccess = (e) => resolve(e.target.result || []);
+            req.onerror = (e) => reject(e.target.error);
+        });
+
+        const tbody = document.getElementById('summary_table_body');
+        tbody.innerHTML = '';
+
+        Object.values(uniqueUnits).forEach(unit => {
+            let inst_br = 0, inst_tg = 0, inst_hg = 0, inst_tr = 0;
+
+            allRecords.forEach(prog => {
+                if (String(prog.zone) === String(zone) && prog.villa_type === villa_type && String(prog.villa_no) === String(villa_no) && prog.cw_code === unit.cw_code && prog.level === unit.level) {
+                    inst_br += Number(prog.bal_bracket_inst || 0);
+                    inst_tg += Number(prog.bal_typical_glass_inst || 0);
+                    inst_hg += Number(prog.bal_hold_glass_inst || 0);
+                    inst_tr += Number(prog.bal_toprail_inst || 0);
+                }
+            });
+
+            const getStatus = (req, inst) => {
+                if (req === 0) return '<span style="color: #888;">-</span>';
+                if (inst >= req) return '🟢 <span style="color: #155724; font-size: 11px;">Done</span>';
+                if (inst > 0) return `🟠 <span style="color: #856404; font-size: 11px;">Rem: ${req - inst}</span>`;
+                return `🔴 <span style="color: #721c24; font-size: 11px;">Rem: ${req}</span>`;
+            };
+
+            tbody.innerHTML += `
+                    <tr>
+                        <td style="padding: 8px; border: 1px solid #ddd; font-weight: bold;">${unit.cw_code}</td>
+                        <td style="padding: 8px; border: 1px solid #ddd;">${unit.level}</td>
+                        <td style="padding: 8px; border: 1px solid #ddd;">${getStatus(unit.req_br, inst_br)}</td>
+                        <td style="padding: 8px; border: 1px solid #ddd;">${getStatus(unit.req_tg, inst_tg)}</td>
+                        <td style="padding: 8px; border: 1px solid #ddd;">${getStatus(unit.req_hg, inst_hg)}</td>
+                        <td style="padding: 8px; border: 1px solid #ddd;">${getStatus(unit.req_tr, inst_tr)}</td>
+                    </tr>
+                `;
+        });
+
+        document.getElementById('summary-modal').style.display = 'block';
+    }
+
+    function closeSummaryModal(event) {
+        if (event) event.preventDefault();
+        document.getElementById('summary-modal').style.display = 'none';
+    }
+
 </script>
 </body>
 </html>
