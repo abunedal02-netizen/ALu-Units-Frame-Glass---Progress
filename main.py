@@ -72,6 +72,22 @@ def get_service_worker():
 def get_icon():
     return FileResponse("al.png", media_type="image/png")
 
+@app.get("/bal/manifest.json")
+def get_bal_manifest():
+    return FileResponse("manifest_bal.json", media_type="application/manifest+json")
+
+@app.get("/bal/service-worker.js")
+def get_bal_service_worker():
+    return FileResponse("service-worker-bal.js", media_type="application/javascript")
+
+@app.get("/bal.png")
+def get_bal_icon():
+    return FileResponse("bal.png", media_type="image/png")
+
+@app.get("/bal")
+def show_bal_form(request: Request):
+    return templates.TemplateResponse(request=request, name="form_bal.html", context={"today": date.today().isoformat()})
+
 
 @app.get("/", response_class=HTMLResponse)
 def show_form(request: Request):
@@ -519,3 +535,234 @@ def get_recent_progress(limit: int = 10):
     cursor.close()
     conn.close()
     return [dict(zip(col_names, row)) for row in rows]
+
+
+# ==========================================
+# BAL (BALUSTRADE) ENDPOINTS
+# ==========================================
+
+@app.get("/api/bal/villa_types")
+def get_bal_villa_types(zone: str):
+    conn = get_db()
+    cursor = conn.cursor()
+    cursor.execute("""
+        SELECT villa_type, isometric_url 
+        FROM openings 
+        WHERE zone = %s AND scope = 'BAL'
+    """, (zone,))
+    rows = cursor.fetchall()
+    cursor.close()
+    conn.close()
+
+    grouped = {}
+    for row in rows:
+        vtype = row[0]
+        iso = row[1]
+        if vtype not in grouped:
+            grouped[vtype] = {"isometric_urls": []}
+        if iso and iso.strip() != "":
+            for u in iso.replace(';', ',').split(','):
+                clean_u = u.strip()
+                if clean_u and clean_u not in grouped[vtype]["isometric_urls"]:
+                    grouped[vtype]["isometric_urls"].append(clean_u)
+
+    result = [{"villa_type": k, "isometric_urls": v["isometric_urls"]} for k, v in sorted(grouped.items())]
+    return JSONResponse(content=result)
+
+
+@app.get("/api/bal/villas")
+def get_bal_villas(zone: str, villa_type: str):
+    conn = get_db()
+    cursor = conn.cursor()
+    cursor.execute("""
+        SELECT DISTINCT villa_no FROM openings 
+        WHERE zone = %s AND villa_type = %s AND scope = 'BAL' 
+        ORDER BY villa_no
+    """, (zone, villa_type))
+    villas = [row[0] for row in cursor.fetchall()]
+    cursor.close()
+    conn.close()
+    return JSONResponse(content=villas)
+
+
+@app.get("/api/bal/levels")
+def get_bal_levels(zone: str, villa_type: str, villa_no: str):
+    conn = get_db()
+    cursor = conn.cursor()
+    cursor.execute("""
+        SELECT level, MAX(floor_bal_url) as floor_bal_url 
+        FROM openings 
+        WHERE zone = %s AND villa_type = %s AND villa_no = %s AND scope = 'BAL' 
+        GROUP BY level ORDER BY level
+    """, (zone, villa_type, villa_no))
+    rows = cursor.fetchall()
+    cursor.close()
+    conn.close()
+    return JSONResponse(content=[{"level": r[0], "floor_bal_url": r[1] if r[1] else ""} for r in rows])
+
+
+@app.get("/api/bal/codes")
+def get_bal_codes(zone: str, villa_type: str, villa_no: str, level: str):
+    conn = get_db()
+    cursor = conn.cursor()
+    cursor.execute("""
+        SELECT cw_code, const_type, bal_bracket_req, bal_typical_glass_req, 
+               bal_hold_glass_req, bal_lm, bal_toprail_req
+        FROM openings 
+        WHERE zone = %s AND villa_type = %s AND villa_no = %s AND level = %s AND scope = 'BAL' 
+        ORDER BY cw_code
+    """, (zone, villa_type, villa_no, level))
+    rows = cursor.fetchall()
+    cursor.close()
+    conn.close()
+    return JSONResponse(content=[{
+        "cw_code": r[0],
+        "const_type": r[1],
+        "bal_bracket_req": r[2],
+        "bal_typical_glass_req": r[3],
+        "bal_hold_glass_req": r[4],
+        "bal_lm": float(r[5]) if r[5] else 0,
+        "bal_toprail_req": r[6]
+    } for r in rows])
+
+
+@app.get("/api/bal/code_details")
+def get_bal_code_details(zone: str, villa_type: str, villa_no: str, level: str, cw_code: str):
+    conn = get_db()
+    cursor = conn.cursor()
+    cursor.execute("""
+        SELECT const_type, bal_bracket_req, bal_typical_glass_req, bal_hold_glass_req, 
+               bal_lm, bal_toprail_req, balcony_url, floor_bal_url
+        FROM openings 
+        WHERE zone = %s AND villa_type = %s AND villa_no = %s AND level = %s AND cw_code = %s AND scope = 'BAL'
+    """, (zone, villa_type, villa_no, level, cw_code))
+    row = cursor.fetchone()
+    cursor.close()
+    conn.close()
+    if row:
+        return JSONResponse(content={
+            "const_type": row[0],
+            "bal_bracket_req": row[1],
+            "bal_typical_glass_req": row[2],
+            "bal_hold_glass_req": row[3],
+            "bal_lm": float(row[4]) if row[4] else 0,
+            "bal_toprail_req": row[5],
+            "balcony_url": row[6] or "",
+            "floor_bal_url": row[7] or ""
+        })
+    return JSONResponse(content={})
+
+
+@app.get("/api/bal/download-all")
+def bal_download_all():
+    conn = get_db()
+    cursor = conn.cursor()
+    cursor.execute("""
+        SELECT zone, villa_type, villa_no, level, cw_code, const_type,
+               bal_bracket_req, bal_typical_glass_req, bal_hold_glass_req,
+               bal_lm, bal_toprail_req, balcony_url, floor_bal_url, isometric_url
+        FROM openings 
+        WHERE scope = 'BAL'
+        ORDER BY zone, villa_type, villa_no, level, cw_code
+    """)
+    rows = cursor.fetchall()
+    cursor.close()
+    conn.close()
+    return [{
+        "zone": r[0], "villa_type": r[1], "villa_no": r[2], "level": r[3],
+        "cw_code": r[4], "const_type": r[5],
+        "bal_bracket_req": r[6], "bal_typical_glass_req": r[7],
+        "bal_hold_glass_req": r[8], "bal_lm": float(r[9]) if r[9] else 0,
+        "bal_toprail_req": r[10], "balcony_url": r[11] or "",
+        "floor_bal_url": r[12] or "", "isometric_url": r[13] or ""
+    } for r in rows]
+
+
+@app.get("/api/bal/progress-count")
+def get_bal_progress_count():
+    conn = get_db()
+    cursor = conn.cursor()
+    cursor.execute("SELECT COUNT(*) FROM progress WHERE scope = 'BAL'")
+    total = cursor.fetchone()[0]
+    cursor.close()
+    conn.close()
+    return {"total": total}
+
+
+@app.get("/api/bal/progress-all")
+def get_bal_progress_all(limit: int = 500, offset: int = 0):
+    conn = get_db()
+    cursor = conn.cursor()
+    cursor.execute("""
+        SELECT id, team_leader, zone, villa_type, villa_no, level, cw_code,
+               const_type, bal_bracket_req, bal_typical_glass_req, bal_hold_glass_req,
+               bal_lm, bal_toprail_req, bal_bracket_inst, bal_typical_glass_inst,
+               bal_hold_glass_inst, bal_toprail_inst, notes, submitted_at
+        FROM progress
+        WHERE scope = 'BAL'
+        ORDER BY id ASC
+        LIMIT %s OFFSET %s
+    """, (limit, offset))
+    rows = cursor.fetchall()
+    col_names = [desc[0] for desc in cursor.description]
+    cursor.close()
+    conn.close()
+    return [dict(zip(col_names, row)) for row in rows]
+
+
+@app.post("/api/bal/submit")
+async def submit_bal_form(request: Request):
+    try:
+        data = await request.json()
+        team_leader = data.get('team_leader')
+        zone = data.get('zone')
+        villa_type = data.get('villa_type')
+        villa_no = data.get('villa_no')
+        level = data.get('level')
+        general_notes = data.get('general_notes', '')
+        items = data.get('items', [])
+
+        conn = get_db()
+        cursor = conn.cursor()
+
+        for item in items:
+            if (int(item.get('bal_bracket_inst', 0)) == 0 and
+                    int(item.get('bal_typical_glass_inst', 0)) == 0 and
+                    int(item.get('bal_hold_glass_inst', 0)) == 0 and
+                    int(item.get('bal_toprail_inst', 0)) == 0):
+                continue
+
+            final_notes = item.get('item_notes', '')
+            if general_notes:
+                final_notes = f"{general_notes} | {final_notes}"
+
+            cursor.execute("""
+                INSERT INTO progress (
+                    scope, team_leader, zone, villa_type, villa_no, level, cw_code,
+                    const_type, bal_bracket_req, bal_typical_glass_req, bal_hold_glass_req,
+                    bal_lm, bal_toprail_req, bal_bracket_inst, bal_typical_glass_inst,
+                    bal_hold_glass_inst, bal_toprail_inst, notes
+                ) VALUES (
+                    'BAL', %s, %s, %s, %s, %s, %s,
+                    %s, %s, %s, %s,
+                    %s, %s, %s, %s,
+                    %s, %s, %s
+                )
+            """, (
+                str(team_leader), str(zone), str(villa_type), str(villa_no), str(level),
+                str(item['cw_code']), str(item.get('const_type', '')),
+                int(item.get('bal_bracket_req', 0)), int(item.get('bal_typical_glass_req', 0)),
+                int(item.get('bal_hold_glass_req', 0)), float(item.get('bal_lm', 0) or 0),
+                int(item.get('bal_toprail_req', 0)),
+                int(item.get('bal_bracket_inst', 0)), int(item.get('bal_typical_glass_inst', 0)),
+                int(item.get('bal_hold_glass_inst', 0)), int(item.get('bal_toprail_inst', 0)),
+                str(final_notes)
+            ))
+
+        conn.commit()
+        cursor.close()
+        conn.close()
+        return JSONResponse(content={"status": "success"})
+    except Exception as e:
+        traceback.print_exc()
+        return JSONResponse(content={"status": "error", "message": str(e)}, status_code=500)

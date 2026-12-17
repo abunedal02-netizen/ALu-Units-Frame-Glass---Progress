@@ -1,0 +1,21 @@
+{
+    "name": "ALu-Balustrade Works Progress",
+    "short_name": "BAL Progress",
+    "start_url": "/bal",
+    "scope": "/bal",
+    "display": "standalone",
+    "background_color": "#3b536b",
+    "theme_color": "#3b536b",
+    "icons": [
+        {
+            "src": "/bal.png",
+            "sizes": "192x192",
+            "type": "image/png"
+        },
+        {
+            "src": "/bal.png",
+            "sizes": "512x512",
+            "type": "image/png"
+        }
+    ]
+}

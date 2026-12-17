@@ -1,0 +1,1289 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>ALu-Balustrade Works - Progress</title>
+    <link rel="manifest" href="/bal/manifest.json">
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            max-width: 600px;
+            margin: 20px auto;
+            padding: 0 12px;
+            background-color: #f4f6f8;
+            color: #333;
+        }
+
+        h2 {
+            color: #2b3a4a;
+            text-align: center;
+        }
+
+        label {
+            display: block;
+            margin-top: 12px;
+            font-weight: 600;
+            font-size: 14px;
+            color: #4a5a6a;
+        }
+
+        input, select, textarea {
+            width: 100%;
+            padding: 10px;
+            font-size: 14px;
+            margin-top: 4px;
+            box-sizing: border-box;
+            border: 1px solid #b0c0d0;
+            border-radius: 4px;
+            background-color: #ffffff;
+            color: #333;
+        }
+
+        select {
+            font-weight: 500;
+        }
+
+        select:disabled {
+            background-color: #e2e6ea;
+            color: #8a9ba8;
+            cursor: not-allowed;
+        }
+
+        .readonly-box {
+            background-color: #eef1f4;
+            border: 1px solid #d0d8e0;
+            padding: 10px;
+            border-radius: 4px;
+            margin-top: 4px;
+            font-size: 13px;
+            color: #5a6b7a;
+            word-wrap: break-word;
+        }
+
+        button {
+            margin-top: 15px;
+            width: 100%;
+            padding: 12px;
+            font-size: 16px;
+            background: #3b536b;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: background 0.3s;
+        }
+
+        button:hover {
+            background: #2b3a4a;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        hr {
+            margin: 20px 0;
+            border: 0;
+            border-top: 1px solid #d0d8e0;
+        }
+
+        .grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        .cart-box {
+            border: 2px solid #3b536b;
+            padding: 10px;
+            margin-top: 20px;
+            border-radius: 6px;
+            background-color: #eef1f4;
+        }
+
+        .cart-item {
+            border-bottom: 1px solid #d0d8e0;
+            padding: 8px 0;
+            font-size: 14px;
+            word-wrap: break-word;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .btn-remove {
+            background: #d9534f;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            padding: 5px 10px;
+            font-size: 14px;
+            cursor: pointer;
+            width: auto;
+            margin-top: 0;
+        }
+
+        .btn-add {
+            background: #5cb85c;
+        }
+
+        .btn-submit {
+            background: #2b3a4a;
+            margin-top: 20px;
+            font-size: 18px;
+        }
+
+        .view-btn {
+            display: block;
+            text-align: center;
+            padding: 12px;
+            color: white;
+            text-decoration: none;
+            border-radius: 6px;
+            font-weight: bold;
+            margin-top: 10px;
+        }
+
+        .btn-iso {
+            background: #5a7a9a;
+        }
+
+        .btn-floor {
+            background: #3b536b;
+        }
+
+        .btn-sync {
+            background: #3b536b;
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .btn-sync.has-data {
+            background: #d9534f;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% {
+                opacity: 1;
+            }
+            50% {
+                opacity: 0.7;
+            }
+            100% {
+                opacity: 1;
+            }
+        }
+
+        #toast {
+            visibility: hidden;
+            min-width: 250px;
+            margin-left: -125px;
+            background-color: #2b3a4a;
+            color: #fff;
+            text-align: center;
+            border-radius: 4px;
+            padding: 16px;
+            position: fixed;
+            z-index: 1;
+            left: 50%;
+            bottom: 30px;
+            font-size: 16px;
+            opacity: 0;
+            transition: opacity 0.5s, bottom 0.5s;
+        }
+
+        #toast.show {
+            visibility: visible;
+            opacity: 1;
+            bottom: 50px;
+        }
+
+        select.done-select {
+            background-color: #d4edda;
+            color: #155724;
+            font-weight: bold;
+            border-color: #c3e6cb;
+            opacity: 1;
+        }
+
+        #splash-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background-color: #3b536b;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 9999;
+            transition: opacity 0.5s ease-out;
+        }
+
+        .splash-content {
+            text-align: center;
+            color: white;
+        }
+
+        .splash-content h1 {
+            color: white;
+            font-size: 22px;
+            margin: 0;
+            font-weight: 600;
+        }
+
+        .splash-content h3 {
+            color: #a0b0c0;
+            font-size: 16px;
+            margin-top: 5px;
+            font-weight: 400;
+        }
+
+        #update-banner {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            background-color: #e09f3e;
+            color: white;
+            text-align: center;
+            padding: 12px;
+            z-index: 10000;
+            font-weight: bold;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+        }
+    </style>
+</head>
+<body>
+<div id="update-banner">
+    🚀 A required update is available!
+    <button onclick="updateApp()"
+            style="width: auto; margin-top: 0; margin-left: 10px; background: #2b3a4a; padding: 5px 15px; font-size: 14px;">
+        Update Now
+    </button>
+</div>
+
+<div id="splash-screen">
+    <div class="splash-content">
+        <img src="/bal.png" alt="App Icon"
+             style="width: 120px; height: 120px; border-radius: 20px; margin-bottom: 20px; object-fit: cover; box-shadow: 0 4px 10px rgba(0,0,0,0.3);">
+        <h1>ALu-Balustrade Works</h1>
+        <h3>Progress App</h3>
+    </div>
+</div>
+
+<div id="toast"></div>
+<h2>ALu-Balustrade Works - Progress</h2>
+
+<button id="downloadOfflineBtn" onclick="downloadOfflineData()">📥 Download Data for Offline Use</button>
+<p id="downloadStatus" style="color: #5cb85c; font-weight: bold; display: none; text-align: center; margin-top: 15px;">✅
+    Data is up to date!</p>
+<p id="loadingText" style="color: #e09f3e; font-weight: bold; display: none; text-align: center; margin-top: 15px;">
+    Downloading: 0%</p>
+
+<button id="syncBtn" class="btn-sync" onclick="syncPendingData()">🔄 Sync Pending Data <span id="syncCount"
+                                                                                            style="background: white; color: #d9534f; padding: 2px 8px; border-radius: 10px; font-size: 12px; display: none;">0</span>
+</button>
+<button id="viewPendingBtn" class="btn-sync hidden" onclick="openReviewModal()"
+        style="background: #5a7a9a; margin-top: -10px;">📋 Check Pending Submissions
+</button>
+
+<label>Team Leader Name</label>
+<input type="text" id="team_leader" required placeholder="Enter your name">
+
+<label>1. Zone</label>
+<select id="zone" required onchange="loadVillaTypes()">
+    <option value="">Select Zone</option>
+    <option value="1">Zone 1</option>
+    <option value="2">Zone 2</option>
+    <option value="3">Zone 3</option>
+    <option value="4">Zone 4</option>
+    <option value="5">Zone 5</option>
+</select>
+
+<label>2. Villa Type</label>
+<select id="villa_type" required onchange="onVillaTypeChange()" disabled>
+    <option value="">Select Type</option>
+</select>
+
+<div id="isometric_container" class="hidden"></div>
+
+<div class="grid-2" style="margin-top: 15px;">
+    <div>
+        <label>3. Villa No</label>
+        <select id="villa_no" required onchange="loadLevels()" disabled>
+            <option value="">Select Villa</option>
+        </select>
+    </div>
+    <div>
+        <label>4. Level</label>
+        <select id="level" required onchange="loadCodes()" disabled>
+            <option value="">Select Level</option>
+        </select>
+    </div>
+</div>
+
+<div id="const_type_box_container" class="hidden" style="margin-top: 10px;">
+    <label>Const. Type</label>
+    <div id="const_type_box" class="readonly-box"></div>
+</div>
+
+<div id="floor_plan_container" class="hidden" style="margin-top: 10px;">
+    <a id="floor_plan_link" href="#" class="view-btn btn-floor">📐 Open Floor Plan</a>
+</div>
+
+<label>5. BAL Code</label>
+<select id="cw_code" required onchange="loadDetails()" disabled>
+    <option value="">Select BAL Code</option>
+</select>
+
+<div id="details_section" class="hidden">
+    <hr>
+    <div class="grid-2">
+        <div><label>Const.</label>
+            <div id="detail_const_box" class="readonly-box"></div>
+        </div>
+        <div><label>Linear Meter (Display)</label>
+            <div id="detail_lm_box" class="readonly-box"></div>
+        </div>
+    </div>
+    <div id="image_container" class="hidden" style="text-align: center; margin-top: 10px;">
+        <a id="cw_image_link" href="#" onclick="openImageFromDB(event, 'unit_images', this.getAttribute('data-url'))">
+            <img id="cw_image" src="" alt="Tap to enlarge"
+                 style="max-width: 100%; max-height: 200px; border-radius: 6px; border: 1px solid #b0c0d0; cursor: pointer;">
+        </a>
+        <p style="font-size: 12px; color: #3b536b; margin-top: 5px;">👆 Tap image to zoom in</p>
+    </div>
+    <div class="grid-2" style="margin-top: 10px;">
+        <div><label>Bracket Req (Rem)</label>
+            <div id="bracket_req_box" class="readonly-box"></div>
+            <input type="hidden" id="bal_bracket_req"></div>
+        <div><label>Typical Glass Req (Rem)</label>
+            <div id="tglass_req_box" class="readonly-box"></div>
+            <input type="hidden" id="bal_typical_glass_req"></div>
+    </div>
+    <div class="grid-2" style="margin-top: 10px;">
+        <div><label>Hold Glass Req (Rem)</label>
+            <div id="hglass_req_box" class="readonly-box"></div>
+            <input type="hidden" id="bal_hold_glass_req"></div>
+        <div><label>Toprail Req (Rem)</label>
+            <div id="toprail_req_box" class="readonly-box"></div>
+            <input type="hidden" id="bal_toprail_req"></div>
+    </div>
+    <hr>
+    <div class="grid-2">
+        <div><label>Bracket Installed</label><select id="bal_bracket_inst">
+            <option value="0">0</option>
+        </select></div>
+        <div><label>Typical Glass Inst</label><select id="bal_typical_glass_inst">
+            <option value="0">0</option>
+        </select></div>
+    </div>
+    <div class="grid-2" style="margin-top: 10px;">
+        <div><label>Hold Glass Inst</label><select id="bal_hold_glass_inst">
+            <option value="0">0</option>
+        </select></div>
+        <div><label>Toprail Inst</label><select id="bal_toprail_inst">
+            <option value="0">0</option>
+        </select></div>
+    </div>
+    <div style="margin-top: 15px;"><label>Note / Status for this item</label><input type="text" id="item_notes"
+                                                                                    placeholder="e.g. Waiting for material">
+    </div>
+    <button type="button" class="btn-add" onclick="addToCart()">➕ Add to Submit List</button>
+</div>
+
+<div id="cart_section" class="cart-box hidden">
+    <h3>Items to Submit:</h3>
+    <div id="cart_list"></div>
+    <label>General Notes for this submission (Optional)</label>
+    <input type="text" id="general_notes" placeholder="e.g. General note for the whole batch">
+    <button type="button" class="btn-submit" onclick="submitAll()">SUBMIT ALL</button>
+</div>
+
+<div id="review-modal"
+     style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); z-index: 10001; overflow-y: auto; padding: 20px;">
+    <div style="background: white; max-width: 600px; margin: 20px auto; padding: 20px; border-radius: 8px;">
+        <h3 style="margin-top: 0; color: #2b3a4a; border-bottom: 2px solid #eee; padding-bottom: 10px;">Pending
+            Submissions</h3>
+        <div id="review-list" style="max-height: 60vh; overflow-y: auto; margin-bottom: 20px;"></div>
+        <button onclick="closeReview()" style="background: #888; margin-top: 0;">Close</button>
+    </div>
+</div>
+
+<script>
+    // SPLASH
+    window.addEventListener('load', () => {
+        setTimeout(() => {
+            const splash = document.getElementById('splash-screen');
+            if (splash) {
+                splash.style.opacity = '0';
+                setTimeout(() => {
+                    splash.style.display = 'none';
+                }, 500);
+            }
+        }, 2500);
+    });
+
+    // SERVICE WORKER
+    let newWorker;
+    if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+            navigator.serviceWorker.register('/bal/service-worker.js').then(reg => {
+                if (reg.waiting) {
+                    newWorker = reg.waiting;
+                    document.getElementById('update-banner').style.display = 'block';
+                }
+                reg.addEventListener('updatefound', () => {
+                    newWorker = reg.installing;
+                    newWorker.addEventListener('statechange', () => {
+                        if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
+                            document.getElementById('update-banner').style.display = 'block';
+                        }
+                    });
+                });
+                reg.update();
+            });
+        });
+    }
+
+    function updateApp() {
+        const banner = document.getElementById('update-banner');
+        if (newWorker) {
+            newWorker.postMessage({type: 'SKIP_WAITING'});
+        }
+        banner.style.backgroundColor = '#5cb85c';
+        banner.innerHTML = '✅ Restart the App';
+        setTimeout(() => {
+            banner.style.display = 'none';
+        }, 6000);
+    }
+
+    let cart = [];
+    let db;
+
+    function showToast(message, isSuccess = false) {
+        const toast = document.getElementById("toast");
+        toast.innerText = message;
+        toast.style.backgroundColor = isSuccess ? "#5cb85c" : "#2b3a4a";
+        toast.className = "show";
+        setTimeout(function () {
+            toast.className = toast.className.replace("show", "");
+        }, 3000);
+    }
+
+    function resetForm() {
+        document.getElementById('team_leader').value = '';
+        document.getElementById('general_notes').value = '';
+        document.getElementById('zone').value = '';
+        document.getElementById('villa_type').innerHTML = '<option value="">Select Type</option>';
+        document.getElementById('villa_no').innerHTML = '<option value="">Select Villa</option>';
+        document.getElementById('level').innerHTML = '<option value="">Select Level</option>';
+        document.getElementById('cw_code').innerHTML = '<option value="">Select BAL Code</option>';
+        document.getElementById('villa_type').disabled = true;
+        document.getElementById('villa_no').disabled = true;
+        document.getElementById('level').disabled = true;
+        document.getElementById('cw_code').disabled = true;
+        document.getElementById('isometric_container').innerHTML = '';
+        document.getElementById('isometric_container').classList.add('hidden');
+        document.getElementById('const_type_box_container').classList.add('hidden');
+        document.getElementById('floor_plan_container').classList.add('hidden');
+        document.getElementById('details_section').classList.add('hidden');
+        document.getElementById('cart_section').classList.add('hidden');
+        document.getElementById('cart_list').innerHTML = '';
+        cart = [];
+    }
+
+    const dbPromise = new Promise((resolve, reject) => {
+        const request = indexedDB.open("OfflineBalDB", 1);
+        request.onerror = (event) => reject(event.target.error);
+        request.onsuccess = (event) => {
+            db = event.target.result;
+            resolve(db);
+            const transaction = db.transaction("villa_views", "readonly");
+            const store = transaction.objectStore("villa_views");
+            const req = store.get("master_data_json");
+            req.onsuccess = async (e) => {
+                if (e.target.result) {
+                    document.getElementById('downloadOfflineBtn').style.display = 'none';
+                    const statusEl = document.getElementById('downloadStatus');
+                    statusEl.style.display = 'block';
+                    if (navigator.storage && navigator.storage.persisted) {
+                        const isPersisted = await navigator.storage.persisted();
+                        statusEl.innerText = isPersisted
+                            ? "✅ Data is up to date & protected on this device!"
+                            : "✅ Data is up to date (Open from Home Screen icon to protect storage)";
+                    }
+                }
+            };
+        };
+        request.onupgradeneeded = (event) => {
+            const db = event.target.result;
+            if (!db.objectStoreNames.contains("unit_images")) db.createObjectStore("unit_images");
+            if (!db.objectStoreNames.contains("floor_plans")) db.createObjectStore("floor_plans");
+            if (!db.objectStoreNames.contains("villa_views")) db.createObjectStore("villa_views");
+            if (!db.objectStoreNames.contains("progress_records")) db.createObjectStore("progress_records");
+        };
+    });
+
+    document.addEventListener('DOMContentLoaded', checkPendingData);
+
+    async function checkPendingData() {
+        const pending = JSON.parse(localStorage.getItem('pending_bal_submissions') || "[]");
+        const syncBtn = document.getElementById('syncBtn');
+        const viewPendingBtn = document.getElementById('viewPendingBtn');
+        const syncCount = document.getElementById('syncCount');
+
+        if (pending.length > 0) {
+            syncBtn.classList.add('has-data');
+            syncCount.innerText = pending.length;
+            syncCount.style.display = 'inline-block';
+            viewPendingBtn.classList.remove('hidden');
+        } else {
+            syncBtn.classList.remove('has-data');
+            syncCount.style.display = 'none';
+            viewPendingBtn.classList.add('hidden');
+        }
+    }
+
+    function openReviewModal() {
+        const pending = JSON.parse(localStorage.getItem('pending_bal_submissions') || "[]");
+        const list = document.getElementById('review-list');
+        list.innerHTML = '';
+        if (pending.length === 0) return;
+
+        pending.forEach(sub => {
+            let itemsHtml = '';
+            sub.items.forEach(item => {
+                itemsHtml += `
+                        <div style="font-size: 13px; margin-bottom: 5px; border-bottom: 1px dashed #eee; padding-bottom: 3px;">
+                            <strong>${item.cw_code}</strong>:
+                            Bracket: ${item.bal_bracket_inst}, Typ Glass: ${item.bal_typical_glass_inst}, Hold Glass: ${item.bal_hold_glass_inst}, Toprail: ${item.bal_toprail_inst}
+                        </div>
+                    `;
+            });
+            list.innerHTML += `
+                    <div style="border: 1px solid #b0c0d0; border-radius: 6px; padding: 10px; margin-bottom: 15px; background: #f9fbff;">
+                        <div style="font-weight: bold; color: #3b536b; margin-bottom: 8px;">
+                            ${sub.zone} | ${sub.villa_type} | Villa ${sub.villa_no} | ${sub.level}
+                        </div>
+                        <div style="font-size: 12px; color: #666; margin-bottom: 8px;">Team Leader: ${sub.team_leader}</div>
+                        ${itemsHtml}
+                    </div>
+                `;
+        });
+        document.getElementById('review-modal').style.display = 'block';
+    }
+
+    function closeReview() {
+        document.getElementById('review-modal').style.display = 'none';
+    }
+
+    async function syncPendingData() {
+        if (!navigator.onLine) {
+            showToast("You are offline. Cannot sync right now.");
+            return;
+        }
+        let pending = JSON.parse(localStorage.getItem('pending_bal_submissions') || "[]");
+        const syncBtn = document.getElementById('syncBtn');
+        syncBtn.disabled = true;
+        syncBtn.innerText = "Syncing...";
+        let successCount = 0;
+
+        if (pending.length > 0) {
+            for (let i = 0; i < pending.length; i++) {
+                try {
+                    const res = await fetch('/api/bal/submit', {
+                        method: 'POST',
+                        headers: {'Content-Type': 'application/json'},
+                        body: JSON.stringify(pending[i])
+                    });
+                    const jsonRes = await res.json();
+                    if (res.ok && jsonRes.status === 'success') {
+                        successCount++;
+                    }
+                } catch (e) {
+                    console.error("BAL sync failed", e);
+                }
+            }
+            if (successCount === pending.length) {
+                localStorage.setItem('pending_bal_submissions', "[]");
+            } else {
+                localStorage.setItem('pending_bal_submissions', JSON.stringify(pending.slice(successCount)));
+            }
+        }
+
+        const loadingText = document.getElementById('loadingText');
+        loadingText.style.display = 'block';
+        loadingText.innerText = "Connecting to server...";
+
+        try {
+            const countRes = await fetch('/api/bal/progress-count');
+            const countData = await countRes.json();
+            const totalRows = countData.total;
+            let allRecords = [];
+            const limit = 100;
+
+            for (let offset = 0; offset < totalRows; offset += limit) {
+                let percent = Math.round((offset / totalRows) * 100);
+                loadingText.innerText = `Downloading: ${offset} / ${totalRows} (${percent}%)`;
+                const pageRes = await fetch(`/api/bal/progress-all?limit=${limit}&offset=${offset}`);
+                const pageData = await pageRes.json();
+                if (pageData.length > 0) allRecords = allRecords.concat(pageData);
+                else break;
+            }
+            loadingText.innerText = `Downloading: ${totalRows} / ${totalRows} (100%)`;
+
+            const database = await dbPromise;
+            await new Promise((resolve, reject) => {
+                const tx = database.transaction("progress_records", "readwrite");
+                tx.objectStore("progress_records").put(allRecords, "all_bal_records");
+                tx.oncomplete = () => resolve();
+                tx.onerror = (e) => reject(e.target.error);
+            });
+        } catch (e) {
+            console.error("BAL progress pull error", e);
+            showToast("Failed to download progress.");
+            syncBtn.disabled = false;
+            syncBtn.innerText = "🔄 Sync Pending Data";
+            loadingText.style.display = 'none';
+            return;
+        }
+
+        loadingText.style.display = 'none';
+        syncBtn.disabled = false;
+        syncBtn.innerText = "🔄 Sync Pending Data";
+        showToast(`Sync complete! ${successCount} uploaded.`, true);
+        closeReview();
+        checkPendingData();
+        if (document.getElementById('zone').value) await loadVillaTypes();
+    }
+
+    async function saveImageToDB(storeName, key, blob) {
+        const database = await dbPromise;
+        return new Promise((resolve, reject) => {
+            const tx = database.transaction(storeName, "readwrite");
+            tx.objectStore(storeName).put(blob, key);
+            tx.oncomplete = () => resolve();
+            tx.onerror = (e) => reject(e.target.error);
+        });
+    }
+
+    async function getImageFromDB(storeName, key) {
+        const database = await dbPromise;
+        return new Promise((resolve, reject) => {
+            const tx = database.transaction(storeName, "readonly");
+            const req = tx.objectStore(storeName).get(key);
+            req.onsuccess = (e) => resolve(e.target.result);
+            req.onerror = (e) => reject(e.target.error);
+        });
+    }
+
+    async function saveOfflineDataToDB(data) {
+        const database = await dbPromise;
+        return new Promise((resolve, reject) => {
+            const tx = database.transaction("villa_views", "readwrite");
+            tx.objectStore("villa_views").put(data, "master_data_json");
+            tx.oncomplete = () => resolve();
+            tx.onerror = (e) => reject(e.target.error);
+        });
+    }
+
+    async function getOfflineData() {
+        const database = await dbPromise;
+        return new Promise((resolve, reject) => {
+            const tx = database.transaction("villa_views", "readonly");
+            const req = tx.objectStore("villa_views").get("master_data_json");
+            req.onsuccess = (e) => resolve(e.target.result);
+            req.onerror = (e) => reject(e.target.error);
+        });
+    }
+
+    async function openImageFromDB(event, storeName, imageKey) {
+        event.preventDefault();
+        if (!imageKey) return;
+        if (imageKey.startsWith('http')) {
+            window.open(imageKey, '_blank');
+            return;
+        }
+        const blob = await getImageFromDB(storeName, imageKey);
+        if (blob) {
+            const url = URL.createObjectURL(blob);
+            const w = window.open("");
+            w.document.write(`<img src="${url}" style="width:100%;">`);
+        } else {
+            showToast("Image missing offline.");
+        }
+    }
+
+    async function downloadWithRetry(url, retries = 5) {
+        for (let i = 0; i < retries; i++) {
+            try {
+                const res = await fetch(url);
+                if (res.ok) {
+                    const ct = res.headers.get("content-type");
+                    if (ct && ct.includes("text/html")) console.log("HTML retry...");
+                    else return await res.blob();
+                }
+            } catch (e) {
+                console.log(`Retry ${i + 1} failed`);
+            }
+            await new Promise(r => setTimeout(r, 2000));
+        }
+        return null;
+    }
+
+    async function downloadOfflineData() {
+        const btn = document.getElementById('downloadOfflineBtn');
+        const status = document.getElementById('downloadStatus');
+        btn.innerText = "Connecting to server...";
+        btn.disabled = true;
+        try {
+            const res = await fetch('/api/bal/download-all');
+            if (!res.ok) throw new Error(`Server returned ${res.status}`);
+            const data = await res.json();
+            await saveOfflineDataToDB(data);
+
+            let isometricUrls = [];
+            data.forEach(i => {
+                if (i.isometric_url) i.isometric_url.split(/[;,\r\n|]+/).forEach(u => {
+                    if (u.trim()) isometricUrls.push(u.trim());
+                });
+            });
+            isometricUrls = [...new Set(isometricUrls)];
+
+            let balconyUrls = [...new Set(data.map(i => i.balcony_url).filter(u => u && u.trim()))];
+            let floorUrls = [...new Set(data.map(i => i.floor_bal_url).filter(u => u && u.trim()))];
+
+            let total = isometricUrls.length + balconyUrls.length + floorUrls.length;
+            let done = 0;
+            const upd = () => {
+                if (total > 0) btn.innerText = `Downloading Images: ${Math.round((done / total) * 100)}%`;
+            };
+
+            let viewMap = JSON.parse(localStorage.getItem('bal_villa_views_map') || "{}");
+            for (let i = 0; i < isometricUrls.length; i++) {
+                const url = isometricUrls[i], dbKey = `view_iso_${i}`;
+                const ex = await getImageFromDB("villa_views", dbKey);
+                if (ex && viewMap[url] === dbKey) {
+                    done++;
+                    upd();
+                    continue;
+                }
+                const blob = await downloadWithRetry(url);
+                if (blob) {
+                    await saveImageToDB("villa_views", dbKey, blob);
+                    viewMap[url] = dbKey;
+                }
+                done++;
+                upd();
+                await new Promise(r => setTimeout(r, 10));
+            }
+            localStorage.setItem('bal_villa_views_map', JSON.stringify(viewMap));
+
+            let balMap = JSON.parse(localStorage.getItem('bal_unit_map') || "{}");
+            for (let i = 0; i < balconyUrls.length; i++) {
+                const url = balconyUrls[i], dbKey = `unit_${i}`;
+                const ex = await getImageFromDB("unit_images", dbKey);
+                if (ex && balMap[url] === dbKey) {
+                    done++;
+                    upd();
+                    continue;
+                }
+                const blob = await downloadWithRetry(url);
+                if (blob) {
+                    await saveImageToDB("unit_images", dbKey, blob);
+                    balMap[url] = dbKey;
+                }
+                done++;
+                upd();
+                await new Promise(r => setTimeout(r, 10));
+            }
+            localStorage.setItem('bal_unit_map', JSON.stringify(balMap));
+
+            let floorMap = JSON.parse(localStorage.getItem('bal_floor_map') || "{}");
+            for (let i = 0; i < floorUrls.length; i++) {
+                const url = floorUrls[i], dbKey = `floor_${i}`;
+                const ex = await getImageFromDB("floor_plans", dbKey);
+                if (ex && floorMap[url] === dbKey) {
+                    done++;
+                    upd();
+                    continue;
+                }
+                const blob = await downloadWithRetry(url);
+                if (blob) {
+                    await saveImageToDB("floor_plans", dbKey, blob);
+                    floorMap[url] = dbKey;
+                }
+                done++;
+                upd();
+                await new Promise(r => setTimeout(r, 10));
+            }
+            localStorage.setItem('bal_floor_map', JSON.stringify(floorMap));
+
+            btn.style.display = 'none';
+            status.style.display = 'block';
+            showToast("Success! BAL data and images saved.", true);
+        } catch (error) {
+            console.error("BAL download error:", error);
+            showToast("Error downloading BAL data: " + error.message);
+            btn.innerText = "📥 Download Data for Offline Use";
+            btn.disabled = false;
+        }
+    }
+
+    function resetDropdown(id, placeholder) {
+        const select = document.getElementById(id);
+        select.innerHTML = `<option value="">${placeholder}</option>`;
+        select.disabled = true;
+    }
+
+    async function loadVillaTypes() {
+        const zone = document.getElementById('zone').value;
+        resetDropdown('villa_type', 'Select Type');
+        resetDropdown('villa_no', 'Select Villa');
+        resetDropdown('level', 'Select Level');
+        resetDropdown('cw_code', 'Select BAL Code');
+        document.getElementById('details_section').classList.add('hidden');
+        document.getElementById('floor_plan_container').classList.add('hidden');
+        document.getElementById('const_type_box_container').classList.add('hidden');
+        document.getElementById('isometric_container').classList.add('hidden');
+        if (!zone) return;
+
+        const dataOff = await getOfflineData();
+        if (!dataOff || dataOff.length === 0) {
+            showToast("Offline data missing. Please download data while online.");
+            document.getElementById('downloadOfflineBtn').style.display = 'block';
+            document.getElementById('downloadStatus').style.display = 'none';
+            return;
+        }
+
+        const select = document.getElementById('villa_type');
+        let types = [];
+        const filtered = dataOff.filter(i => String(i.zone) === String(zone));
+        const uniqueMap = new Map();
+        filtered.forEach(item => {
+            if (!uniqueMap.has(item.villa_type)) {
+                let isoUrls = [];
+                filtered.forEach(f => {
+                    if (f.villa_type === item.villa_type && f.isometric_url) {
+                        f.isometric_url.split(/[;,\r\n|]+/).forEach(u => {
+                            const c = u.trim();
+                            if (c && !isoUrls.includes(c)) isoUrls.push(c);
+                        });
+                    }
+                });
+                uniqueMap.set(item.villa_type, {iso_urls: isoUrls});
+            }
+        });
+        types = Array.from(uniqueMap, ([villa_type, d]) => ({villa_type, iso_urls: d.iso_urls}))
+            .sort((a, b) => a.villa_type.localeCompare(b.villa_type));
+
+        types.forEach(item => {
+            const opt = document.createElement('option');
+            opt.value = item.villa_type;
+            opt.text = item.villa_type;
+            opt.dataset.iso = JSON.stringify(item.iso_urls);
+            select.appendChild(opt);
+        });
+        select.disabled = false;
+    }
+
+    function onVillaTypeChange() {
+        const sel = document.getElementById('villa_type');
+        const opt = sel.options[sel.selectedIndex];
+        let isoUrls = [];
+        try {
+            isoUrls = JSON.parse(opt.dataset.iso);
+        } catch (e) {
+        }
+        const isoContainer = document.getElementById('isometric_container');
+        isoContainer.innerHTML = '';
+        if (isoUrls && isoUrls.length > 0) {
+            isoUrls.forEach((url, index) => {
+                const btn = document.createElement('a');
+                btn.href = '#';
+                btn.className = 'view-btn btn-iso';
+                btn.innerText = isoUrls.length > 1 ? `🏠 View Isometric Image ${index + 1}` : `🏠 View Isometric Image`;
+                const viewMap = JSON.parse(localStorage.getItem('bal_villa_views_map') || "{}");
+                const dbKey = viewMap[url] || url;
+                btn.onclick = function (e) {
+                    openImageFromDB(e, 'villa_views', dbKey);
+                };
+                isoContainer.appendChild(btn);
+            });
+            isoContainer.classList.remove('hidden');
+        } else {
+            isoContainer.classList.add('hidden');
+        }
+        loadVillas();
+    }
+
+    async function loadVillas() {
+        const zone = document.getElementById('zone').value;
+        const villa_type = document.getElementById('villa_type').value;
+        resetDropdown('villa_no', 'Select Villa');
+        resetDropdown('level', 'Select Level');
+        resetDropdown('cw_code', 'Select BAL Code');
+        document.getElementById('details_section').classList.add('hidden');
+        document.getElementById('floor_plan_container').classList.add('hidden');
+        document.getElementById('const_type_box_container').classList.add('hidden');
+        if (!villa_type) return;
+
+        const select = document.getElementById('villa_no');
+        const dataOff = await getOfflineData();
+        if (dataOff) {
+            const villas = [...new Set(dataOff
+                .filter(i => String(i.zone) === String(zone) && i.villa_type === villa_type)
+                .map(i => i.villa_no))].sort();
+            villas.forEach(v => select.innerHTML += `<option value="${v}">${v}</option>`);
+        }
+        select.disabled = false;
+    }
+
+    async function loadLevels() {
+        const zone = document.getElementById('zone').value;
+        const villa_type = document.getElementById('villa_type').value;
+        const villa_no = document.getElementById('villa_no').value;
+
+        resetDropdown('level', 'Select Level');
+        resetDropdown('cw_code', 'Select BAL Code');
+        document.getElementById('details_section').classList.add('hidden');
+        document.getElementById('floor_plan_container').classList.add('hidden');
+        document.getElementById('const_type_box_container').classList.add('hidden');
+        if (!villa_no) return;
+
+        const select = document.getElementById('level');
+        const dataOff = await getOfflineData();
+        if (dataOff) {
+            const filtered = dataOff.filter(i => String(i.zone) === String(zone) && i.villa_type === villa_type && String(i.villa_no) === String(villa_no));
+            const levels = [...new Set(filtered.map(i => i.level))].sort();
+            levels.forEach(lvl => {
+                const item = filtered.find(i => i.level === lvl);
+                const opt = document.createElement('option');
+                opt.value = lvl;
+                opt.text = lvl;
+                opt.dataset.floor = item ? (item.floor_bal_url || "") : "";
+                select.appendChild(opt);
+            });
+            // Show const_type once villa is selected (display under Villa No)
+            if (filtered.length > 0) {
+                const constVal = filtered[0].const_type || "";
+                const box = document.getElementById('const_type_box');
+                box.innerText = constVal || "-";
+                document.getElementById('const_type_box_container').classList.remove('hidden');
+            }
+        }
+        select.disabled = false;
+    }
+
+    async function loadCodes() {
+        const zone = document.getElementById('zone').value;
+        const villa_type = document.getElementById('villa_type').value;
+        const villa_no = document.getElementById('villa_no').value;
+        const levelSelect = document.getElementById('level');
+        const level = levelSelect.value;
+        resetDropdown('cw_code', 'Select BAL Code');
+        document.getElementById('details_section').classList.add('hidden');
+        if (!level) return;
+
+        const planContainer = document.getElementById('floor_plan_container');
+        const planLink = document.getElementById('floor_plan_link');
+        const floorUrl = levelSelect.options[levelSelect.selectedIndex].dataset.floor;
+        planLink.onclick = null;
+        if (floorUrl) {
+            const floorMap = JSON.parse(localStorage.getItem('bal_floor_map') || "{}");
+            const dbKey = floorMap[floorUrl] || floorUrl;
+            planLink.onclick = function (e) {
+                openImageFromDB(e, 'floor_plans', dbKey);
+            };
+            planContainer.classList.remove('hidden');
+        } else {
+            planContainer.classList.add('hidden');
+        }
+
+        const select = document.getElementById('cw_code');
+        const dataOff = await getOfflineData();
+        const database = await dbPromise;
+        const allRecords = await new Promise((resolve, reject) => {
+            const tx = database.transaction("progress_records", "readonly");
+            const req = tx.objectStore("progress_records").get("all_bal_records");
+            req.onsuccess = (e) => resolve(e.target.result || []);
+            req.onerror = (e) => reject(e.target.error);
+        });
+
+        let codes = [];
+        if (dataOff) {
+            const filtered = dataOff.filter(i => String(i.zone) === String(zone) && i.villa_type === villa_type && String(i.villa_no) === String(villa_no) && i.level === level);
+            codes = filtered.map(item => {
+                let is_completed = false;
+                if (allRecords && allRecords.length > 0) {
+                    let s_br = 0, s_tg = 0, s_hg = 0, s_tr = 0;
+                    allRecords.forEach(p => {
+                        if (String(p.zone) === String(zone) && p.villa_type === villa_type && String(p.villa_no) === String(villa_no) && p.level === level && p.cw_code === item.cw_code) {
+                            s_br += (p.bal_bracket_inst || 0);
+                            s_tg += (p.bal_typical_glass_inst || 0);
+                            s_hg += (p.bal_hold_glass_inst || 0);
+                            s_tr += (p.bal_toprail_inst || 0);
+                        }
+                    });
+                    is_completed = (s_br >= (item.bal_bracket_req || 0)) &&
+                        (s_tg >= (item.bal_typical_glass_req || 0)) &&
+                        (s_hg >= (item.bal_hold_glass_req || 0)) &&
+                        (s_tr >= (item.bal_toprail_req || 0));
+                }
+                return {cw_code: item.cw_code, is_completed};
+            });
+        }
+
+        codes.forEach(item => {
+            const opt = document.createElement('option');
+            opt.value = item.cw_code;
+            opt.text = item.is_completed ? `${item.cw_code} (Completed)` : item.cw_code;
+            if (item.is_completed) {
+                opt.disabled = true;
+                opt.style.color = "#155724";
+                opt.style.fontWeight = "bold";
+            }
+            select.appendChild(opt);
+        });
+        select.disabled = false;
+    }
+
+    async function loadDetails() {
+        const zone = document.getElementById('zone').value;
+        const villa_type = document.getElementById('villa_type').value;
+        const villa_no = document.getElementById('villa_no').value;
+        const level = document.getElementById('level').value;
+        const cw_code = document.getElementById('cw_code').value;
+        if (!cw_code) {
+            document.getElementById('details_section').classList.add('hidden');
+            return;
+        }
+
+        let itemData = null;
+        const dataOff = await getOfflineData();
+        const database = await dbPromise;
+        const allRecords = await new Promise((resolve, reject) => {
+            const tx = database.transaction("progress_records", "readonly");
+            const req = tx.objectStore("progress_records").get("all_bal_records");
+            req.onsuccess = (e) => resolve(e.target.result || []);
+            req.onerror = (e) => reject(e.target.error);
+        });
+
+        if (dataOff) {
+            const filtered = dataOff.filter(i => String(i.zone) === String(zone) && i.villa_type === villa_type && String(i.villa_no) === String(villa_no) && i.level === level && i.cw_code === cw_code);
+            if (filtered.length > 0) {
+                const item = filtered[0];
+                let s_br = 0, s_tg = 0, s_hg = 0, s_tr = 0;
+                if (allRecords && allRecords.length > 0) {
+                    allRecords.forEach(p => {
+                        if (String(p.zone) === String(zone) && p.villa_type === villa_type && String(p.villa_no) === String(villa_no) && p.level === level && p.cw_code === item.cw_code) {
+                            s_br += (p.bal_bracket_inst || 0);
+                            s_tg += (p.bal_typical_glass_inst || 0);
+                            s_hg += (p.bal_hold_glass_inst || 0);
+                            s_tr += (p.bal_toprail_inst || 0);
+                        }
+                    });
+                }
+                const req_br = item.bal_bracket_req || 0;
+                const req_tg = item.bal_typical_glass_req || 0;
+                const req_hg = item.bal_hold_glass_req || 0;
+                const req_tr = item.bal_toprail_req || 0;
+
+                itemData = {
+                    rem_br: Math.max(0, req_br - s_br),
+                    rem_tg: Math.max(0, req_tg - s_tg),
+                    rem_hg: Math.max(0, req_hg - s_hg),
+                    rem_tr: Math.max(0, req_tr - s_tr),
+                    req_br, req_tg, req_hg, req_tr
+                };
+            }
+        }
+
+        if (itemData) {
+            const item = dataOff.find(i => String(i.zone) === String(zone) && i.villa_type === villa_type && String(i.villa_no) === String(villa_no) && i.level === level && i.cw_code === cw_code);
+            document.getElementById('detail_const_box').innerText = item.const_type || "";
+            document.getElementById('detail_lm_box').innerText = item.bal_lm ? String(item.bal_lm) : "";
+
+            const imgContainer = document.getElementById('image_container');
+            const imgElement = document.getElementById('cw_image');
+            const imgLink = document.getElementById('cw_image_link');
+            if (item.balcony_url) {
+                const unitMap = JSON.parse(localStorage.getItem('bal_unit_map') || "{}");
+                const dbKey = unitMap[item.balcony_url];
+                if (dbKey) {
+                    const blob = await getImageFromDB('unit_images', dbKey);
+                    if (blob) {
+                        imgElement.src = URL.createObjectURL(blob);
+                        imgLink.setAttribute('data-url', dbKey);
+                        imgLink.onclick = function (e) {
+                            openImageFromDB(e, 'unit_images', dbKey);
+                        };
+                    } else {
+                        imgElement.src = "";
+                        imgLink.setAttribute('data-url', "");
+                    }
+                } else {
+                    imgElement.src = "";
+                    imgLink.setAttribute('data-url', "");
+                }
+                imgContainer.classList.remove('hidden');
+            } else {
+                imgElement.src = "";
+                imgLink.setAttribute('data-url', "");
+                imgContainer.classList.add('hidden');
+            }
+
+            document.getElementById('bracket_req_box').innerText = itemData.rem_br;
+            document.getElementById('bal_bracket_req').value = itemData.rem_br;
+            document.getElementById('tglass_req_box').innerText = itemData.rem_tg;
+            document.getElementById('bal_typical_glass_req').value = itemData.rem_tg;
+            document.getElementById('hglass_req_box').innerText = itemData.rem_hg;
+            document.getElementById('bal_hold_glass_req').value = itemData.rem_hg;
+            document.getElementById('toprail_req_box').innerText = itemData.rem_tr;
+            document.getElementById('bal_toprail_req').value = itemData.rem_tr;
+
+            const setSelect = (id, req, rem) => {
+                const el = document.getElementById(id);
+                el.innerHTML = '';
+                el.classList.remove('done-select');
+                if (req > 0 && rem === 0) {
+                    el.innerHTML = '<option value="0">0 (Done)</option>';
+                    el.disabled = true;
+                    el.classList.add('done-select');
+                } else if (req === 0) {
+                    el.innerHTML = '<option value="0">0</option>';
+                    el.disabled = true;
+                } else {
+                    el.innerHTML = '<option value="0">0</option>';
+                    for (let i = 1; i <= rem; i++) el.innerHTML += `<option value="${i}">${i}</option>`;
+                    el.disabled = false;
+                }
+            };
+
+            setSelect('bal_bracket_inst', itemData.req_br, itemData.rem_br);
+            setSelect('bal_typical_glass_inst', itemData.req_tg, itemData.rem_tg);
+            setSelect('bal_hold_glass_inst', itemData.req_hg, itemData.rem_hg);
+            setSelect('bal_toprail_inst', itemData.req_tr, itemData.rem_tr);
+
+            document.getElementById('item_notes').value = "";
+            document.getElementById('details_section').classList.remove('hidden');
+        }
+    }
+
+    function addToCart() {
+        const cw_code = document.getElementById('cw_code').value;
+        const villa_type = document.getElementById('villa_type').value;
+        const villa_no = document.getElementById('villa_no').value;
+        const level = document.getElementById('level').value;
+        const zone = document.getElementById('zone').value;
+
+        const isDupCart = cart.some(i => i.cw_code === cw_code && i.villa_type === villa_type && i.villa_no === villa_no && i.level === level);
+        const pending = JSON.parse(localStorage.getItem('pending_bal_submissions') || "[]");
+        const isDupPending = pending.some(sub => String(sub.zone) === String(zone) && sub.villa_type === villa_type && String(sub.villa_no) === String(villa_no) && sub.level === level && sub.items.some(i => i.cw_code === cw_code));
+
+        if (isDupCart || isDupPending) {
+            showToast("This BAL Code is already in your list or pending!", true);
+            return;
+        }
+
+        const item = {
+            cw_code,
+            villa_type,
+            villa_no,
+            level,
+            const_type: document.getElementById('detail_const_box').innerText,
+            bal_bracket_req: parseInt(document.getElementById('bal_bracket_req').value) || 0,
+            bal_typical_glass_req: parseInt(document.getElementById('bal_typical_glass_req').value) || 0,
+            bal_hold_glass_req: parseInt(document.getElementById('bal_hold_glass_req').value) || 0,
+            bal_lm: document.getElementById('detail_lm_box').innerText || 0,
+            bal_toprail_req: parseInt(document.getElementById('bal_toprail_req').value) || 0,
+            bal_bracket_inst: parseInt(document.getElementById('bal_bracket_inst').value) || 0,
+            bal_typical_glass_inst: parseInt(document.getElementById('bal_typical_glass_inst').value) || 0,
+            bal_hold_glass_inst: parseInt(document.getElementById('bal_hold_glass_inst').value) || 0,
+            bal_toprail_inst: parseInt(document.getElementById('bal_toprail_inst').value) || 0,
+            item_notes: document.getElementById('item_notes').value
+        };
+
+        cart.push(item);
+        renderCart();
+        document.getElementById('cw_code').value = "";
+        document.getElementById('details_section').classList.add('hidden');
+    }
+
+    function removeFromCart(index) {
+        cart.splice(index, 1);
+        renderCart();
+    }
+
+    function renderCart() {
+        const cartSection = document.getElementById('cart_section');
+        const list = document.getElementById('cart_list');
+        if (cart.length === 0) {
+            cartSection.classList.add('hidden');
+            return;
+        }
+        cartSection.classList.remove('hidden');
+        list.innerHTML = "";
+        cart.forEach((item, index) => {
+            let noteHtml = item.item_notes ? `<br><span style="color: #dc3545; font-weight: bold;">Note: ${item.item_notes}</span>` : '';
+            list.innerHTML += `
+                    <div class="cart-item">
+                        <div>
+                            <strong>${item.villa_type} | Villa ${item.villa_no} | ${item.level}</strong><br>
+                            <span style="color: #3b536b; font-weight: bold;">${item.cw_code}</span><br>
+                            <small>Br: ${item.bal_bracket_inst}, TypG: ${item.bal_typical_glass_inst}, HoldG: ${item.bal_hold_glass_inst}, Toprail: ${item.bal_toprail_inst}</small>
+                            ${noteHtml}
+                        </div>
+                        <button type="button" class="btn-remove" onclick="removeFromCart(${index})">❌</button>
+                    </div>
+                `;
+        });
+    }
+
+    async function submitAll() {
+        const team_leader = document.getElementById('team_leader').value;
+        if (!team_leader) {
+            showToast("Please enter Team Leader Name first!");
+            return;
+        }
+        if (cart.length === 0) {
+            showToast("Please add at least one BAL Code!");
+            return;
+        }
+
+        const submitBtn = document.querySelector('.btn-submit');
+        submitBtn.disabled = true;
+        submitBtn.innerText = "SUBMITTING...";
+
+        const payload = {
+            team_leader,
+            zone: document.getElementById('zone').value,
+            villa_type: document.getElementById('villa_type').value,
+            villa_no: document.getElementById('villa_no').value,
+            level: document.getElementById('level').value,
+            general_notes: document.getElementById('general_notes').value,
+            items: cart
+        };
+
+        const pending = JSON.parse(localStorage.getItem('pending_bal_submissions') || "[]");
+        pending.push(payload);
+        localStorage.setItem('pending_bal_submissions', JSON.stringify(pending));
+
+        resetForm();
+        submitBtn.disabled = false;
+        submitBtn.innerText = "SUBMIT ALL";
+
+        checkPendingData();
+        showToast("Saved locally! Press Sync to submit to server.", true);
+    }
+</script>
+</body>
+</html>
