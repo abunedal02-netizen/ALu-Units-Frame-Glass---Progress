@@ -2,6 +2,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import HTMLResponse, StreamingResponse, JSONResponse, FileResponse
 from fastapi.templating import Jinja2Templates
 import os
+APP_SCOPE = os.environ.get("APP_SCOPE", "ALU").upper()
 import psycopg2
 from datetime import date
 import io
@@ -57,20 +58,27 @@ def init_db():
 
 init_db()
 
-
 @app.get("/manifest.json")
 def get_manifest():
+    if APP_SCOPE == "BAL":
+        return FileResponse("manifest_bal.json", media_type="application/manifest+json")
     return FileResponse("manifest.json", media_type="application/manifest+json")
-
 
 @app.get("/service-worker.js")
 def get_service_worker():
+    if APP_SCOPE == "BAL":
+        return FileResponse("service-worker-bal.js", media_type="application/javascript")
     return FileResponse("service-worker.js", media_type="application/javascript")
-
 
 @app.get("/al.png")
 def get_icon():
     return FileResponse("al.png", media_type="image/png")
+
+@app.get("/", response_class=HTMLResponse)
+def show_form(request: Request):
+    if APP_SCOPE == "BAL":
+        return templates.TemplateResponse(request=request, name="form_bal.html", context={"today": date.today().isoformat()})
+    return templates.TemplateResponse(request=request, name="form.html", context={"today": date.today().isoformat()})
 
 @app.get("/bal/manifest.json")
 def get_bal_manifest():
@@ -87,12 +95,6 @@ def get_bal_icon():
 @app.get("/bal")
 def show_bal_form(request: Request):
     return templates.TemplateResponse(request=request, name="form_bal.html", context={"today": date.today().isoformat()})
-
-
-@app.get("/", response_class=HTMLResponse)
-def show_form(request: Request):
-    return templates.TemplateResponse(request=request, name="form.html", context={"today": date.today().isoformat()})
-
 
 @app.get("/api/villa_types")
 def get_villa_types(zone: str):

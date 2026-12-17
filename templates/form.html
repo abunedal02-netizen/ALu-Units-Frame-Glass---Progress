@@ -1439,7 +1439,7 @@
                 if (allRecords && allRecords.length > 0) {
                     let sum_alum = 0, sum_gfix = 0, sum_gshut = 0;
                     allRecords.forEach(p => {
-                        if (p.zone === zone && p.villa_type === villa_type && p.villa_no === villa_no && p.level === level && p.cw_code === item.cw_code) {
+                        if (String(p.zone) === String(zone) && p.villa_type === villa_type && String(p.villa_no) === String(villa_no) && p.level === level && p.cw_code === item.cw_code) {
                             sum_alum += (p.alum_inst || 0);
                             sum_gfix += (p.glass_fixed_inst || 0);
                             sum_gshut += (p.glass_shutter_inst || 0);
@@ -1500,7 +1500,7 @@
                 if (allRecords && allRecords.length > 0) {
                     let sum_alum = 0, sum_gfix = 0, sum_gshut = 0;
                     allRecords.forEach(p => {
-                        if (p.zone === zone && p.villa_type === villa_type && p.villa_no === villa_no && p.level === level && p.cw_code === item.cw_code) {
+                        if (String(p.zone) === String(zone) && p.villa_type === villa_type && String(p.villa_no) === String(villa_no) && p.level === level && p.cw_code === item.cw_code) {
                             sum_alum += (p.alum_inst || 0);
                             sum_gfix += (p.glass_fixed_inst || 0);
                             sum_gshut += (p.glass_shutter_inst || 0);
@@ -1786,7 +1786,7 @@
             let inst_alum = 0, inst_gfix = 0, inst_gshut = 0;
 
             allRecords.forEach(prog => {
-                if (prog.zone === zone && prog.villa_type === villa_type && prog.villa_no === villa_no && prog.cw_code === unit.cw_code && prog.level === unit.level) {
+                if (String(prog.zone) === String(zone) && prog.villa_type === villa_type && String(prog.villa_no) === String(villa_no) && prog.cw_code === unit.cw_code && prog.level === unit.level) {
                     inst_alum += (prog.alum_inst || 0);
                     inst_gfix += (prog.glass_fixed_inst || 0);
                     inst_gshut += (prog.glass_shutter_inst || 0);
