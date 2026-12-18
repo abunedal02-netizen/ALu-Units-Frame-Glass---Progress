@@ -646,6 +646,9 @@
                             ? "✅ Data is up to date & protected on this device!"
                             : "✅ Data is up to date (Open from Home Screen icon to protect storage)";
                     }
+                    setTimeout(() => {
+                        statusEl.style.display = 'none';
+                    }, 5000);
                 }
             };
         };
@@ -773,6 +776,32 @@
                 tx.oncomplete = () => resolve();
                 tx.onerror = (e) => reject(e.target.error);
             });
+
+            // Check if master BAL openings data changed on server
+            try {
+                const openRes = await fetch('/api/bal/download-all');
+                if (openRes.ok) {
+                    const openData = await openRes.json();
+                    const newFingerprint = openData.length + "_" + (openData[0]?.cw_code || "") + "_" + (openData[openData.length - 1]?.cw_code || "");
+                    const oldFingerprint = localStorage.getItem('bal_openings_fingerprint') || "";
+
+                    if (!oldFingerprint) {
+                        localStorage.setItem('bal_openings_fingerprint', newFingerprint);
+                    } else if (newFingerprint !== oldFingerprint) {
+                        const dlBtn = document.getElementById('downloadOfflineBtn');
+                        const statusEl = document.getElementById('downloadStatus');
+                        dlBtn.style.display = 'block';
+                        dlBtn.innerText = "🔄 Update Database (New Data Available)";
+                        dlBtn.disabled = false;
+                        statusEl.innerText = "⚠️ New site data available. Tap Update Database.";
+                        statusEl.style.display = 'block';
+                        statusEl.style.color = "#e09f3e";
+                        showToast("New site data available! Tap Update Database.", true);
+                    }
+                }
+            } catch (e) {
+                console.log("Could not check BAL openings update", e);
+            }
         } catch (e) {
             console.error("BAL progress pull error", e);
             showToast("Failed to download progress.");
@@ -865,16 +894,41 @@
         return null;
     }
 
+    async function ensurePersistentStorage() {
+        if (!navigator.storage || !navigator.storage.persist) {
+            console.log("Persistent storage API not supported on this browser.");
+            return false;
+        }
+        try {
+            const isPersisted = await navigator.storage.persisted();
+            if (isPersisted) return true;
+            const granted = await navigator.storage.persist();
+            if (granted) {
+                console.log("Persistent storage granted!");
+            } else {
+                console.log("Persistent storage NOT granted by browser.");
+            }
+            return granted;
+        } catch (e) {
+            console.error("Storage persist error:", e);
+            return false;
+        }
+    }
+
     async function downloadOfflineData() {
         const btn = document.getElementById('downloadOfflineBtn');
         const status = document.getElementById('downloadStatus');
         btn.innerText = "Connecting to server...";
         btn.disabled = true;
+        await ensurePersistentStorage();
         try {
             const res = await fetch('/api/bal/download-all');
             if (!res.ok) throw new Error(`Server returned ${res.status}`);
             const data = await res.json();
             await saveOfflineDataToDB(data);
+
+            const newFingerprint = data.length + "_" + (data[0]?.cw_code || "") + "_" + (data[data.length - 1]?.cw_code || "");
+            localStorage.setItem('bal_openings_fingerprint', newFingerprint);
 
             let isometricUrls = [];
             data.forEach(i => {
@@ -954,8 +1008,16 @@
             localStorage.setItem('bal_floor_map', JSON.stringify(floorMap));
 
             btn.style.display = 'none';
+            btn.innerText = "📥 Download Data for Offline Use";
+            btn.disabled = false;
             status.style.display = 'block';
+            status.style.color = "#5cb85c";
+            status.innerText = "✅ Data is up to date!";
             showToast("Success! BAL data and images saved.", true);
+            setTimeout(() => {
+                status.style.display = 'none';
+            }, 5000);
+
         } catch (error) {
             console.error("BAL download error:", error);
             showToast("Error downloading BAL data: " + error.message);

@@ -678,6 +678,9 @@
                             statusEl.innerText = "✅ Data is up to date (Open from Home Screen icon to protect storage)";
                         }
                     }
+                    setTimeout(() => {
+                        statusEl.style.display = 'none';
+                    }, 5000);
                 }
             };
         };
@@ -1196,6 +1199,9 @@
             status.style.color = "#5cb85c";
             status.innerText = "✅ Data is up to date!";
             showToast("Success! Data and images saved.", true);
+            setTimeout(() => {
+                status.style.display = 'none';
+            }, 5000);
         } catch (error) {
             console.error("Download Error:", error);
             showToast("Error downloading data: " + error.message);
