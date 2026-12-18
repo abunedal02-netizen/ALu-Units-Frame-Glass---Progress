@@ -870,7 +870,7 @@
                             (item.bal_toprail_req || 0) +
                             Number(item.bal_lm || 0);
                     }, 0) + "_" + openData.length;
-                    const oldFingerprint = localStorage.getItem('openings_fingerprint') || "";
+                    localStorage.setItem('openings_fingerprint', newFingerprint);
 
                     if (!oldFingerprint) {
                         localStorage.setItem('openings_fingerprint', newFingerprint);
