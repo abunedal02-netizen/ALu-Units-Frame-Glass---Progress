@@ -782,7 +782,9 @@
                 const openRes = await fetch('/api/bal/download-all');
                 if (openRes.ok) {
                     const openData = await openRes.json();
-                    const newFingerprint = openData.length + "_" + (openData[0]?.cw_code || "") + "_" + (openData[openData.length - 1]?.cw_code || "");
+                    const newFingerprint = openData.length + "_" +
+                        (openData[0]?.balcony_url || "").slice(-30) + "_" +
+                        (openData[openData.length - 1]?.isometric_url || "").slice(-30);
                     const oldFingerprint = localStorage.getItem('bal_openings_fingerprint') || "";
 
                     if (!oldFingerprint) {
@@ -927,7 +929,9 @@
             const data = await res.json();
             await saveOfflineDataToDB(data);
 
-            const newFingerprint = data.length + "_" + (data[0]?.cw_code || "") + "_" + (data[data.length - 1]?.cw_code || "");
+            const newFingerprint = data.length + "_" +
+                (data[0]?.balcony_url || "").slice(-30) + "_" +
+                (data[data.length - 1]?.isometric_url || "").slice(-30);
             localStorage.setItem('bal_openings_fingerprint', newFingerprint);
 
             let isometricUrls = [];
