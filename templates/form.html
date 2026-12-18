@@ -853,9 +853,23 @@
                 const openRes = await fetch('/api/download-all');
                 if (openRes.ok) {
                     const openData = await openRes.json();
-                    const newFingerprint = openData.length + "_" +
-                        (openData[0]?.balcony_url || "").slice(-30) + "_" +
-                        (openData[openData.length - 1]?.isometric_url || "").slice(-30);
+                    const newFingerprint = openData.reduce((acc, item) => {
+                        return acc +
+                            String(item.zone || "").length +
+                            String(item.villa_type || "").length +
+                            String(item.villa_no || "").length +
+                            String(item.level || "").length +
+                            String(item.cw_code || "").length +
+                            String(item.const_type || "").length +
+                            String(item.balcony_url || "").length +
+                            String(item.floor_bal_url || "").length +
+                            String(item.isometric_url || "").length +
+                            (item.bal_bracket_req || 0) +
+                            (item.bal_typical_glass_req || 0) +
+                            (item.bal_hold_glass_req || 0) +
+                            (item.bal_toprail_req || 0) +
+                            Number(item.bal_lm || 0);
+                    }, 0) + "_" + openData.length;
                     const oldFingerprint = localStorage.getItem('openings_fingerprint') || "";
 
                     if (!oldFingerprint) {
@@ -1041,10 +1055,25 @@
             if (!res.ok) throw new Error(`Server returned ${res.status}`);
             const data = await res.json();
             await saveOfflineDataToDB(data);
-            const newFingerprint = data.length + "_" +
-                (data[0]?.balcony_url || "").slice(-30) + "_" +
-                (data[data.length - 1]?.isometric_url || "").slice(-30);
-            localStorage.setItem('bal_openings_fingerprint', newFingerprint);
+            const newFingerprint = data.reduce((acc, item) => {
+                return acc +
+                    String(item.zone || "").length +
+                    String(item.villa_type || "").length +
+                    String(item.villa_no || "").length +
+                    String(item.level || "").length +
+                    String(item.cw_code || "").length +
+                    String(item.description || "").length +
+                    String(item.item_type || "").length +
+                    String(item.location || "").length +
+                    String(item.image_url || "").length +
+                    String(item.drawing_url || "").length +
+                    String(item.floor_plan_url || "").length +
+                    String(item.isometric_url || "").length +
+                    (item.alum_req || 0) +
+                    (item.glass_fixed_req || 0) +
+                    (item.glass_shutter_req || 0);
+            }, 0) + "_" + data.length;
+            localStorage.setItem('openings_fingerprint', newFingerprint);
             await fetchAndSaveProgressSummary();
 
             // Also fetch the full progress history immediately
