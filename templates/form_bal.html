@@ -1452,34 +1452,6 @@
             } else {
                 imgContainer.classList.add('hidden');
             }
-            const imgElement = document.getElementById('cw_image');
-            const imgLink = document.getElementById('cw_image_link');
-            if (item.balcony_url) {
-                const unitMap = JSON.parse(localStorage.getItem('bal_unit_map') || "{}");
-                const dbKey = unitMap[item.balcony_url];
-                if (dbKey) {
-                    const blob = await getImageFromDB('unit_images', dbKey);
-                    if (blob) {
-                        imgElement.src = URL.createObjectURL(blob);
-                        imgLink.setAttribute('data-url', dbKey);
-                        imgLink.onclick = function (e) {
-                            openImageFromDB(e, 'unit_images', dbKey);
-                        };
-                    } else {
-                        imgElement.src = "";
-                        imgLink.setAttribute('data-url', "");
-                    }
-                } else {
-                    imgElement.src = "";
-                    imgLink.setAttribute('data-url', "");
-                }
-                imgContainer.classList.remove('hidden');
-            } else {
-                imgElement.src = "";
-                imgLink.setAttribute('data-url', "");
-                imgContainer.classList.add('hidden');
-            }
-
             document.getElementById('bracket_req_box').innerText = itemData.rem_br;
             document.getElementById('bal_bracket_req').value = itemData.rem_br;
             document.getElementById('tglass_req_box').innerText = itemData.rem_tg;
