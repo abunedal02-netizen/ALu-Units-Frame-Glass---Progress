@@ -347,6 +347,8 @@
 <h2>ALu-Units / Frame & Glass - Progress</h2>
 
 <div id="offlineActionRow" style="display: flex; gap: 8px; margin-top: 10px; align-items: stretch;">
+    <p id="restoreHint" style="display: none; font-size: 11px; color: #5a6b7a; text-align: center; margin-top: 4px;">If
+        the backup file came from WhatsApp, save it to Downloads first, then tap Restore.</p>
     <button id="restoreOfflineBtn" onclick="triggerRestoreOffline()"
             style="flex: 1; display: none; background: #5a7a9a; padding: 10px; font-size: 13px; margin-top: 0;">📤
         Restore
@@ -355,7 +357,7 @@
             style="flex: 1; display: none; padding: 10px; font-size: 13px; margin-top: 0;">📥 Download
     </button>
 </div>
-<input type="file" id="restoreFileInput" accept=".json" style="display: none;" onchange="handleRestoreFile(event)">
+<input type="file" id="restoreFileInput" style="display: none;" onchange="handleRestoreFile(event)">
 <p id="downloadStatus" style="color: #5cb85c; font-weight: bold; display: none; text-align: center; margin-top: 10px;">✅
     Data is up to date!</p>
 <p id="loadingText" style="color: #e09f3e; font-weight: bold; display: none; text-align: center; margin-top: 15px;">
@@ -415,8 +417,9 @@
     <option value="">Select Type</option>
 </select>
 
-<div id="isometric_container" class="hidden flex-img-row"></div>
-<div id="villa_type_tables_container" class="hidden flex-img-row"></div>
+<div id="isometric_container" class="hidden" style="display: none; gap: 8px; flex-wrap: wrap; margin-top: 8px;"></div>
+<div id="villa_type_tables_container" class="hidden"
+     style="display: none; gap: 8px; flex-wrap: wrap; margin-top: 8px;"></div>
 
 <div class="grid-2" style="margin-top: 15px;">
     <div>
@@ -721,6 +724,7 @@
                     // Data exists locally -> hide both buttons, show short status
                     restoreBtn.style.display = 'none';
                     downloadBtn.style.display = 'none';
+                    document.getElementById('restoreHint').style.display = 'none';
                     statusEl.style.display = 'block';
                     statusEl.style.color = "#5cb85c";
 
@@ -739,6 +743,7 @@
                     downloadBtn.style.display = 'block';
                     statusEl.style.display = 'none';
                     showToast("Local data cleared. Restore from backup or Download.", true);
+                    document.getElementById('restoreHint').style.display = 'block';
                 }
             };
         };
@@ -1296,6 +1301,7 @@
             btn.disabled = false;
             btn.style.display = 'none';
             document.getElementById('restoreOfflineBtn').style.display = 'none';
+            document.getElementById('restoreHint').style.display = 'none';
             status.style.display = 'block';
             status.style.color = "#5cb85c";
             status.innerText = "✅ Data is up to date!";
@@ -1420,8 +1426,10 @@
                 isoContainer.appendChild(btn);
             });
             isoContainer.classList.remove('hidden');
+            isoContainer.style.display = 'flex';
         } else {
             isoContainer.classList.add('hidden');
+            isoContainer.style.display = 'none';
         }
 
         const tableContainer = document.getElementById('villa_type_tables_container');
@@ -1440,10 +1448,11 @@
                 tableContainer.appendChild(btn);
             });
             tableContainer.classList.remove('hidden');
+            tableContainer.style.display = 'flex';
         } else {
             tableContainer.classList.add('hidden');
+            tableContainer.style.display = 'none';
         }
-        loadVillas();
     }
 
     async function loadVillas() {
@@ -2091,6 +2100,7 @@
             // User cancelled: keep both buttons visible
             document.getElementById('restoreOfflineBtn').style.display = 'block';
             document.getElementById('downloadOfflineBtn').style.display = 'block';
+            document.getElementById('restoreHint').style.display = 'none';
             return;
         }
         try {
