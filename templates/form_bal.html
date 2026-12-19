@@ -15,7 +15,7 @@
         }
 
         h2 {
-            color: #2b3a4a;
+            color: #9e4a4a;
             text-align: center;
         }
 
@@ -65,7 +65,7 @@
             width: 100%;
             padding: 12px;
             font-size: 16px;
-            background: #3b536b;
+            background: #b85c5c;
             color: white;
             border: none;
             border-radius: 6px;
@@ -75,7 +75,7 @@
         }
 
         button:hover {
-            background: #2b3a4a;
+            background: #9e4a4a;
         }
 
         .hidden {
@@ -95,7 +95,7 @@
         }
 
         .cart-box {
-            border: 2px solid #3b536b;
+            border: 2px solid #b85c5c;
             padding: 10px;
             margin-top: 20px;
             border-radius: 6px;
@@ -129,9 +129,51 @@
         }
 
         .btn-submit {
-            background: #2b3a4a;
+            background: #9e4a4a;
             margin-top: 20px;
             font-size: 18px;
+        }
+
+        #isometric_container,
+        #villa_type_tables_container {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-top: 8px;
+        }
+
+        #isometric_container.hidden,
+        #villa_type_tables_container.hidden {
+            display: none !important;
+        }
+
+        #isometric_container .view-btn,
+        #villa_type_tables_container .view-btn {
+            flex: 1 1 calc(50% - 8px) !important;
+            width: calc(50% - 8px) !important;
+            min-width: 120px;
+            margin-top: 0 !important;
+            padding: 10px;
+            font-size: 13px;
+            box-sizing: border-box;
+        }
+
+        .cw-img-row {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            justify-content: center;
+            margin-top: 8px;
+        }
+
+        .cw-img-thumb {
+            width: 95px;
+            height: 95px;
+            object-fit: cover;
+            border-radius: 6px;
+            border: 1px solid #b0c0d0;
+            cursor: pointer;
+            background: #fff;
         }
 
         .view-btn {
@@ -146,15 +188,15 @@
         }
 
         .btn-iso {
-            background: #5a7a9a;
+            background: #c97a7a;
         }
 
         .btn-floor {
-            background: #3b536b;
+            background: #b85c5c;
         }
 
         .btn-sync {
-            background: #3b536b;
+            background: #b85c5c;
             margin-bottom: 20px;
             display: flex;
             justify-content: center;
@@ -183,7 +225,7 @@
             visibility: hidden;
             min-width: 250px;
             margin-left: -125px;
-            background-color: #2b3a4a;
+            background-color: #9e4a4a;
             color: #fff;
             text-align: center;
             border-radius: 4px;
@@ -217,7 +259,7 @@
             left: 0;
             width: 100vw;
             height: 100vh;
-            background-color: #3b536b;
+            background-color: #b85c5c;
             display: flex;
             justify-content: center;
             align-items: center;
@@ -264,7 +306,7 @@
 <div id="update-banner">
     🚀 A required update is available!
     <button onclick="updateApp()"
-            style="width: auto; margin-top: 0; margin-left: 10px; background: #2b3a4a; padding: 5px 15px; font-size: 14px;">
+            style="width: auto; margin-top: 0; margin-left: 10px; background: #9e4a4a; padding: 5px 15px; font-size: 14px;">
         Update Now
     </button>
 </div>
@@ -281,8 +323,20 @@
 <div id="toast"></div>
 <h2>ALu-Balustrade Works - Progress</h2>
 
-<button id="downloadOfflineBtn" onclick="downloadOfflineData()">📥 Download Data for Offline Use</button>
-<p id="downloadStatus" style="color: #5cb85c; font-weight: bold; display: none; text-align: center; margin-top: 15px;">✅
+<div id="offlineActionRow" style="display: flex; gap: 8px; margin-top: 10px; align-items: stretch;">
+    <button id="restoreOfflineBtn" onclick="triggerRestoreOffline()"
+            style="flex: 1; display: none; background: #c97a7a; padding: 10px; font-size: 13px; margin-top: 0;">📤
+        Restore
+    </button>
+    <button id="downloadOfflineBtn" onclick="downloadOfflineData()"
+            style="flex: 1; display: none; padding: 10px; font-size: 13px; margin-top: 0;">📥 Download
+    </button>
+</div>
+<p id="restoreHint" style="display: none; font-size: 11px; color: #5a6b7a; text-align: center; margin-top: 4px;">
+    If the backup file came from WhatsApp, save it to Downloads first, then tap Restore.
+</p>
+<input type="file" id="restoreFileInput" style="display: none;" onchange="handleRestoreFile(event)">
+<p id="downloadStatus" style="color: #5cb85c; font-weight: bold; display: none; text-align: center; margin-top: 10px;">✅
     Data is up to date!</p>
 <p id="loadingText" style="color: #e09f3e; font-weight: bold; display: none; text-align: center; margin-top: 15px;">
     Downloading: 0%</p>
@@ -291,7 +345,7 @@
                                                                                             style="background: white; color: #d9534f; padding: 2px 8px; border-radius: 10px; font-size: 12px; display: none;">0</span>
 </button>
 <button id="viewPendingBtn" class="btn-sync hidden" onclick="openReviewModal()"
-        style="background: #5a7a9a; margin-top: -10px;">📋 Check Pending Submissions
+        style="background: #c97a7a; margin-top: -10px;">📋 Check Pending Submissions
 </button>
 
 <label>Team Leader Name</label>
@@ -299,7 +353,7 @@
 
 <div id="adminPanel" class="hidden"
      style="margin-top: 10px; padding: 10px; background-color: #eef1f4; border: 1px solid #b0c0d0; border-radius: 6px;">
-    <p style="margin-top: 0; font-weight: bold; color: #3b536b; text-align: center;">🔒 Admin Reports (BAL)</p>
+    <p style="margin-top: 0; font-weight: bold; color: #b85c5c; text-align: center;">🔒 Admin Reports (BAL)</p>
     <div id="adminNotificationArea"
          style="background: #fff3cd; border: 1px solid #ffc107; border-radius: 4px; padding: 8px; margin-bottom: 10px; display: none;">
         <div style="font-weight: bold; color: #856404; margin-bottom: 5px; display: flex; justify-content: space-between; align-items: center;">
@@ -310,15 +364,20 @@
         </div>
         <div id="recentList" style="font-size: 12px; color: #333; max-height: 120px; overflow-y: auto;"></div>
     </div>
-    <button type="button" onclick="downloadAdminExcel('raw')" style="background: #5cb85c; margin-top: 5px;">📥 Raw
-        Submissions (Original)
-    </button>
-    <button type="button" onclick="downloadAdminExcel('master')" style="background: #e09f3e; margin-top: 5px;">📥 Master
-        BAL Status
-    </button>
-    <button type="button" onclick="downloadAdminExcel('villa')" style="background: #3b536b; margin-top: 5px;">📥 Selected
-        Villa Status
-    </button>
+    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 5px;">
+        <button type="button" onclick="downloadAdminExcel('raw')"
+                style="background: #5cb85c; margin-top: 0; padding: 10px; font-size: 13px;">📥 Raw
+        </button>
+        <button type="button" onclick="downloadAdminExcel('master')"
+                style="background: #e09f3e; margin-top: 0; padding: 10px; font-size: 13px;">📥 Master
+        </button>
+        <button type="button" onclick="downloadAdminExcel('villa')"
+                style="background: #b85c5c; margin-top: 0; padding: 10px; font-size: 13px;">📥 Villa
+        </button>
+        <button type="button" onclick="backupOfflineData()"
+                style="background: #c97a7a; margin-top: 0; padding: 10px; font-size: 13px;">💾 Backup
+        </button>
+    </div>
 </div>
 
 <label>1. Zone</label>
@@ -358,14 +417,16 @@
     <div id="const_type_box" class="readonly-box"></div>
 </div>
 
-<div id="villa_summary_btn_container" class="hidden" style="margin-top: 10px;">
-    <button type="button" onclick="openSummaryModal()" class="view-btn btn-floor" style="margin-top: 0;">📊 Open Villa
-        Status
-    </button>
-</div>
-
-<div id="floor_plan_container" class="hidden" style="margin-top: 10px;">
-    <a id="floor_plan_link" href="#" class="view-btn btn-floor">📐 Open Floor Plan</a>
+<div style="display: flex; gap: 8px; margin-top: 10px;">
+    <div id="villa_summary_btn_container" class="hidden" style="flex: 1;">
+        <button type="button" onclick="openSummaryModal()" class="view-btn btn-floor"
+                style="margin-top: 0; padding: 10px; font-size: 13px;">📊 Villa Status
+        </button>
+    </div>
+    <div id="floor_plan_container" class="hidden" style="flex: 1;">
+        <a id="floor_plan_link" href="#" class="view-btn btn-floor"
+           style="margin-top: 0; padding: 10px; font-size: 13px;">📐 Floor Plan</a>
+    </div>
 </div>
 
 <label>5. BAL Code</label>
@@ -384,10 +445,7 @@
         </div>
     </div>
     <div id="image_container" class="hidden" style="text-align: center; margin-top: 10px;">
-        <a id="cw_image_link" href="#" onclick="openImageFromDB(event, 'unit_images', this.getAttribute('data-url'))">
-            <img id="cw_image" src="" alt="Tap to enlarge"
-                 style="max-width: 100%; max-height: 200px; border-radius: 6px; border: 1px solid #b0c0d0; cursor: pointer;">
-        </a>
+        <div id="cw_images_row" class="cw-img-row"></div>
         <p style="font-size: 12px; color: #3b536b; margin-top: 5px;">👆 Tap image to zoom in</p>
     </div>
     <div class="grid-2" style="margin-top: 10px;">
@@ -440,7 +498,7 @@
 <div id="review-modal"
      style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); z-index: 10001; overflow-y: auto; padding: 20px;">
     <div style="background: white; max-width: 600px; margin: 20px auto; padding: 20px; border-radius: 8px;">
-        <h3 style="margin-top: 0; color: #2b3a4a; border-bottom: 2px solid #eee; padding-bottom: 10px;">Pending
+        <h3 style="margin-top: 0; color: #9e4a4a; border-bottom: 2px solid #eee; padding-bottom: 10px;">Pending
             Submissions</h3>
         <div id="review-list" style="max-height: 60vh; overflow-y: auto; margin-bottom: 20px;"></div>
         <button onclick="closeReview()" style="background: #888; margin-top: 0;">Close</button>
@@ -451,13 +509,13 @@
 <div id="summary-modal"
      style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); z-index: 10001; overflow-y: auto; padding: 20px;">
     <div style="background: white; max-width: 650px; margin: 20px auto; padding: 20px; border-radius: 8px;">
-        <h3 style="margin-top: 0; color: #2b3a4a; border-bottom: 2px solid #eee; padding-bottom: 10px;">📊 BAL Villa
+        <h3 style="margin-top: 0; color: #9e4a4a; border-bottom: 2px solid #eee; padding-bottom: 10px;">📊 BAL Villa
             Status Overview</h3>
-        <div id="summary-title" style="font-weight: bold; color: #3b536b; margin-bottom: 15px; font-size: 15px;"></div>
+        <div id="summary-title" style="font-weight: bold; color: #b85c5c; margin-bottom: 15px; font-size: 15px;"></div>
         <div style="overflow-x: auto;">
             <table style="width: 100%; border-collapse: collapse; font-size: 13px; text-align: left;">
                 <thead>
-                <tr style="background-color: #3b536b; color: white;">
+                <tr style="background-color: #b85c5c; color: white;">
                     <th style="padding: 8px; border: 1px solid #ddd;">BAL Code</th>
                     <th style="padding: 8px; border: 1px solid #ddd;">Level</th>
                     <th style="padding: 8px; border: 1px solid #ddd;">Bracket</th>
@@ -469,7 +527,7 @@
                 <tbody id="summary_table_body"></tbody>
             </table>
         </div>
-        <button type="button" onclick="closeSummaryModal(event)" style="background: #3b536b; margin-top: 20px;">Close
+        <button type="button" onclick="closeSummaryModal(event)" style="background: #b85c5c; margin-top: 20px;">Close
         </button>
     </div>
 </div>
@@ -536,8 +594,10 @@
                 if (this.value.trim() === ADMIN_PASSWORD) {
                     adminPanel.classList.remove('hidden');
                     checkAdminNotifications();
+                    this.type = 'password';
                 } else {
                     adminPanel.classList.add('hidden');
+                    this.type = 'text';
                 }
             });
         }
@@ -567,7 +627,7 @@
                     list.innerHTML += `
                             <div style="border-bottom: 1px solid #ffeeba; padding: 4px 0;">
                                 <strong>${time}</strong> - ${r.team_leader} | Z${r.zone} ${r.villa_type} V${r.villa_no} (${r.level})
-                                <span style="color: #3b536b; font-weight: bold;">${r.cw_code}</span>
+                                <span style="color: #b85c5c; font-weight: bold;">${r.cw_code}</span>
                             </div>
                         `;
                 });
@@ -596,7 +656,7 @@
     function showToast(message, isSuccess = false) {
         const toast = document.getElementById("toast");
         toast.innerText = message;
-        toast.style.backgroundColor = isSuccess ? "#5cb85c" : "#2b3a4a";
+        toast.style.backgroundColor = isSuccess ? "#5cb85c" : "#9e4a4a";
         toast.className = "show";
         setTimeout(function () {
             toast.className = toast.className.replace("show", "");
@@ -636,10 +696,17 @@
             const store = transaction.objectStore("villa_views");
             const req = store.get("master_data_json");
             req.onsuccess = async (e) => {
+                const restoreBtn = document.getElementById('restoreOfflineBtn');
+                const downloadBtn = document.getElementById('downloadOfflineBtn');
+                const statusEl = document.getElementById('downloadStatus');
+
                 if (e.target.result) {
-                    document.getElementById('downloadOfflineBtn').style.display = 'none';
-                    const statusEl = document.getElementById('downloadStatus');
+                    restoreBtn.style.display = 'none';
+                    downloadBtn.style.display = 'none';
+                    document.getElementById('restoreHint').style.display = 'none';
                     statusEl.style.display = 'block';
+                    statusEl.style.color = "#5cb85c";
+
                     if (navigator.storage && navigator.storage.persisted) {
                         const isPersisted = await navigator.storage.persisted();
                         statusEl.innerText = isPersisted
@@ -649,6 +716,12 @@
                     setTimeout(() => {
                         statusEl.style.display = 'none';
                     }, 5000);
+                } else {
+                    restoreBtn.style.display = 'block';
+                    downloadBtn.style.display = 'block';
+                    statusEl.style.display = 'none';
+                    document.getElementById('restoreHint').style.display = 'block';
+                    showToast("Local data cleared. Restore from backup or Download.", true);
                 }
             };
         };
@@ -699,7 +772,7 @@
             });
             list.innerHTML += `
                     <div style="border: 1px solid #b0c0d0; border-radius: 6px; padding: 10px; margin-bottom: 15px; background: #f9fbff;">
-                        <div style="font-weight: bold; color: #3b536b; margin-bottom: 8px;">
+                        <div style="font-weight: bold; color: #b85c5c; margin-bottom: 8px;">
                             ${sub.zone} | ${sub.villa_type} | Villa ${sub.villa_no} | ${sub.level}
                         </div>
                         <div style="font-size: 12px; color: #666; margin-bottom: 8px;">Team Leader: ${sub.team_leader}</div>
@@ -969,7 +1042,16 @@
             });
             isometricUrls = [...new Set(isometricUrls)];
 
-            let balconyUrls = [...new Set(data.map(i => i.balcony_url).filter(u => u && u.trim()))];
+            let balconyUrls = [];
+            data.forEach(i => {
+                if (i.balcony_url) {
+                    i.balcony_url.split(/[;,\r\n|]+/).forEach(u => {
+                        const c = u.trim();
+                        if (c) balconyUrls.push(c);
+                    });
+                }
+            });
+            balconyUrls = [...new Set(balconyUrls)];
             let floorUrls = [...new Set(data.map(i => i.floor_bal_url).filter(u => u && u.trim()))];
 
             let total = isometricUrls.length + balconyUrls.length + floorUrls.length;
@@ -1072,14 +1154,19 @@
         document.getElementById('details_section').classList.add('hidden');
         document.getElementById('floor_plan_container').classList.add('hidden');
         document.getElementById('const_type_box_container').classList.add('hidden');
-        document.getElementById('isometric_container').classList.add('hidden');
+        const isoC = document.getElementById('isometric_container');
+        isoC.innerHTML = '';
+        isoC.classList.add('hidden');
+        isoC.style.display = 'none';
         document.getElementById('villa_summary_btn_container').classList.add('hidden');
         if (!zone) return;
 
         const dataOff = await getOfflineData();
         if (!dataOff || dataOff.length === 0) {
-            showToast("Offline data missing. Please download data while online.");
+            showToast("Offline data missing. Please restore or download while online.");
+            document.getElementById('restoreOfflineBtn').style.display = 'block';
             document.getElementById('downloadOfflineBtn').style.display = 'block';
+            document.getElementById('restoreHint').style.display = 'block';
             document.getElementById('downloadStatus').style.display = 'none';
             return;
         }
@@ -1130,7 +1217,7 @@
                 const btn = document.createElement('a');
                 btn.href = '#';
                 btn.className = 'view-btn btn-iso';
-                btn.innerText = isoUrls.length > 1 ? `🏠 View Isometric Image ${index + 1}` : `🏠 View Isometric Image`;
+                btn.innerText = isoUrls.length > 1 ? `🏠 Iso ${index + 1}` : `🏠 Isometric`;
                 const viewMap = JSON.parse(localStorage.getItem('bal_villa_views_map') || "{}");
                 const dbKey = viewMap[url] || url;
                 btn.onclick = function (e) {
@@ -1139,8 +1226,10 @@
                 isoContainer.appendChild(btn);
             });
             isoContainer.classList.remove('hidden');
+            isoContainer.style.display = 'flex';
         } else {
             isoContainer.classList.add('hidden');
+            isoContainer.style.display = 'none';
         }
         loadVillas();
     }
@@ -1339,6 +1428,30 @@
             document.getElementById('detail_lm_box').innerText = item.bal_lm ? String(item.bal_lm) : "";
 
             const imgContainer = document.getElementById('image_container');
+            const row = document.getElementById('cw_images_row');
+            row.innerHTML = '';
+            if (item.balcony_url) {
+                const unitMap = JSON.parse(localStorage.getItem('bal_unit_map') || "{}");
+                const urls = item.balcony_url.split(/[;,\r\n|]+/).map(u => u.trim()).filter(Boolean);
+                for (const url of urls) {
+                    const dbKey = unitMap[url];
+                    if (!dbKey) continue;
+                    const blob = await getImageFromDB('unit_images', dbKey);
+                    if (!blob) continue;
+                    const img = document.createElement('img');
+                    img.className = 'cw-img-thumb';
+                    img.src = URL.createObjectURL(blob);
+                    img.onclick = function (e) {
+                        e.preventDefault();
+                        openImageFromDB(e, 'unit_images', dbKey);
+                    };
+                    row.appendChild(img);
+                }
+                if (row.children.length > 0) imgContainer.classList.remove('hidden');
+                else imgContainer.classList.add('hidden');
+            } else {
+                imgContainer.classList.add('hidden');
+            }
             const imgElement = document.getElementById('cw_image');
             const imgLink = document.getElementById('cw_image_link');
             if (item.balcony_url) {
@@ -1464,7 +1577,7 @@
                     <div class="cart-item">
                         <div>
                             <strong>${item.villa_type} | Villa ${item.villa_no} | ${item.level}</strong><br>
-                            <span style="color: #3b536b; font-weight: bold;">${item.cw_code}</span><br>
+                            <span style="color: #b85c5c; font-weight: bold;">${item.cw_code}</span><br>
                             <small>Br: ${item.bal_bracket_inst}, TypG: ${item.bal_typical_glass_inst}, HoldG: ${item.bal_hold_glass_inst}, Toprail: ${item.bal_toprail_inst}</small>
                             ${noteHtml}
                         </div>
@@ -1633,6 +1746,187 @@
     function closeSummaryModal(event) {
         if (event) event.preventDefault();
         document.getElementById('summary-modal').style.display = 'none';
+    }
+
+    // --- BAL BACKUP / RESTORE OFFLINE DATA ---
+    function triggerRestoreOffline() {
+        document.getElementById('restoreFileInput').value = "";
+        document.getElementById('restoreFileInput').click();
+    }
+
+    function blobToBase64(blob) {
+        return new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onloadend = () => {
+                const base64 = reader.result.split(',')[1];
+                resolve(base64);
+            };
+            reader.onerror = reject;
+            reader.readAsDataURL(blob);
+        });
+    }
+
+    function base64ToBlob(base64, type = 'image/jpeg') {
+        const byteChars = atob(base64);
+        const byteNumbers = new Array(byteChars.length);
+        for (let i = 0; i < byteChars.length; i++) {
+            byteNumbers[i] = byteChars.charCodeAt(i);
+        }
+        const byteArray = new Uint8Array(byteNumbers);
+        return new Blob([byteArray], {type});
+    }
+
+    async function backupOfflineData() {
+        try {
+            showToast("Preparing BAL backup... please wait");
+            const database = await dbPromise;
+
+            const readAllStore = (storeName) => new Promise((resolve, reject) => {
+                const tx = database.transaction(storeName, "readonly");
+                const store = tx.objectStore(storeName);
+                const keysReq = store.getAllKeys();
+                const valsReq = store.getAll();
+                let keys = [], vals = [];
+                keysReq.onsuccess = () => {
+                    keys = keysReq.result;
+                };
+                valsReq.onsuccess = () => {
+                    vals = valsReq.result;
+                };
+                tx.oncomplete = () => resolve({keys, vals});
+                tx.onerror = (e) => reject(e.target.error);
+            });
+
+            const master = await new Promise((resolve, reject) => {
+                const tx = database.transaction("villa_views", "readonly");
+                const req = tx.objectStore("villa_views").get("master_data_json");
+                req.onsuccess = () => resolve(req.result || null);
+                req.onerror = (e) => reject(e.target.error);
+            });
+
+            const progress = await new Promise((resolve, reject) => {
+                const tx = database.transaction("progress_records", "readonly");
+                const req = tx.objectStore("progress_records").get("all_bal_records");
+                req.onsuccess = () => resolve(req.result || []);
+                req.onerror = (e) => reject(e.target.error);
+            });
+
+            const blobs = {};
+            for (const storeName of ["unit_images", "floor_plans", "villa_views"]) {
+                const {keys, vals} = await readAllStore(storeName);
+                blobs[storeName] = {};
+                for (let i = 0; i < keys.length; i++) {
+                    if (keys[i] === "master_data_json") continue;
+                    if (vals[i] instanceof Blob) {
+                        blobs[storeName][keys[i]] = await blobToBase64(vals[i]);
+                    }
+                }
+            }
+
+            const maps = {
+                bal_unit_map: localStorage.getItem('bal_unit_map') || "{}",
+                bal_floor_map: localStorage.getItem('bal_floor_map') || "{}",
+                bal_villa_views_map: localStorage.getItem('bal_villa_views_map') || "{}",
+                bal_openings_fingerprint: localStorage.getItem('bal_openings_fingerprint') || "",
+                pending_bal_submissions: localStorage.getItem('pending_bal_submissions') || "[]"
+            };
+
+            const backup = {
+                app: "BAL",
+                version: 1,
+                created: new Date().toISOString(),
+                master_data_json: master,
+                all_bal_records: progress,
+                maps,
+                blobs
+            };
+
+            const jsonStr = JSON.stringify(backup);
+            const blob = new Blob([jsonStr], {type: "application/json"});
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            const dateStr = new Date().toISOString().slice(0, 10);
+            a.href = url;
+            a.download = `bal_offline_backup_${dateStr}.json`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            setTimeout(() => URL.revokeObjectURL(url), 3000);
+            showToast("✅ BAL Backup downloaded!", true);
+        } catch (e) {
+            console.error("BAL Backup error", e);
+            showToast("BAL Backup failed: " + e.message);
+        }
+    }
+
+    async function handleRestoreFile(event) {
+        const file = event.target.files[0];
+        if (!file) {
+            document.getElementById('restoreOfflineBtn').style.display = 'block';
+            document.getElementById('downloadOfflineBtn').style.display = 'block';
+            document.getElementById('restoreHint').style.display = 'block';
+            return;
+        }
+        try {
+            showToast("Restoring BAL data... please wait");
+            const text = await file.text();
+            const backup = JSON.parse(text);
+
+            if (backup.app !== "BAL") {
+                showToast("This backup is not for BAL App!");
+                return;
+            }
+
+            const database = await dbPromise;
+
+            const putStore = (storeName, key, val) => new Promise((resolve, reject) => {
+                const tx = database.transaction(storeName, "readwrite");
+                tx.objectStore(storeName).put(val, key);
+                tx.oncomplete = () => resolve();
+                tx.onerror = (e) => reject(e.target.error);
+            });
+
+            if (backup.master_data_json) {
+                await putStore("villa_views", "master_data_json", backup.master_data_json);
+            }
+            if (backup.all_bal_records) {
+                await putStore("progress_records", "all_bal_records", backup.all_bal_records);
+            }
+
+            if (backup.blobs) {
+                for (const storeName of Object.keys(backup.blobs)) {
+                    for (const key of Object.keys(backup.blobs[storeName])) {
+                        const b64 = backup.blobs[storeName][key];
+                        const blob = base64ToBlob(b64);
+                        await putStore(storeName, key, blob);
+                    }
+                }
+            }
+
+            if (backup.maps) {
+                for (const k of Object.keys(backup.maps)) {
+                    localStorage.setItem(k, backup.maps[k]);
+                }
+            }
+
+            document.getElementById('restoreOfflineBtn').style.display = 'none';
+            document.getElementById('downloadOfflineBtn').style.display = 'none';
+            document.getElementById('restoreHint').style.display = 'none';
+            const statusEl = document.getElementById('downloadStatus');
+            statusEl.style.display = 'block';
+            statusEl.style.color = "#5cb85c";
+            statusEl.innerText = "✅ BAL data restored & offline ready!";
+            setTimeout(() => {
+                statusEl.style.display = 'none';
+            }, 5000);
+            showToast("✅ BAL Restore complete!", true);
+        } catch (e) {
+            console.error("BAL Restore error", e);
+            showToast("BAL Restore failed: " + e.message);
+            document.getElementById('restoreOfflineBtn').style.display = 'block';
+            document.getElementById('downloadOfflineBtn').style.display = 'block';
+            document.getElementById('restoreHint').style.display = 'block';
+        }
     }
 
 </script>
