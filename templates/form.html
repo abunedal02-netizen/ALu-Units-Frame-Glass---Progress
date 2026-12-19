@@ -164,6 +164,40 @@
             transition: opacity 0.3s;
         }
 
+        .flex-img-row {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-top: 8px;
+        }
+
+        .flex-img-btn {
+            flex: 1 1 calc(50% - 8px);
+            min-width: 120px;
+            margin-top: 0;
+            padding: 10px;
+            font-size: 13px;
+            text-align: center;
+        }
+
+        .cw-img-row {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            justify-content: center;
+            margin-top: 8px;
+        }
+
+        .cw-img-thumb {
+            width: 95px;
+            height: 95px;
+            object-fit: cover;
+            border-radius: 6px;
+            border: 1px solid #b0c0d0;
+            cursor: pointer;
+            background: #fff;
+        }
+
         .view-btn:hover {
             opacity: 0.9;
         }
@@ -312,8 +346,17 @@
 <div id="toast"></div>
 <h2>ALu-Units / Frame & Glass - Progress</h2>
 
-<button id="downloadOfflineBtn" onclick="downloadOfflineData()">📥 Download Data for Offline Use</button>
-<p id="downloadStatus" style="color: #5cb85c; font-weight: bold; display: none; text-align: center; margin-top: 15px;">✅
+<div id="offlineActionRow" style="display: flex; gap: 8px; margin-top: 10px; align-items: stretch;">
+    <button id="restoreOfflineBtn" onclick="triggerRestoreOffline()"
+            style="flex: 1; display: none; background: #5a7a9a; padding: 10px; font-size: 13px; margin-top: 0;">📤
+        Restore
+    </button>
+    <button id="downloadOfflineBtn" onclick="downloadOfflineData()"
+            style="flex: 1; display: none; padding: 10px; font-size: 13px; margin-top: 0;">📥 Download
+    </button>
+</div>
+<input type="file" id="restoreFileInput" accept=".json" style="display: none;" onchange="handleRestoreFile(event)">
+<p id="downloadStatus" style="color: #5cb85c; font-weight: bold; display: none; text-align: center; margin-top: 10px;">✅
     Data is up to date!</p>
 <p id="loadingText" style="color: #e09f3e; font-weight: bold; display: none; text-align: center; margin-top: 15px;">
     Downloading: 0%</p>
@@ -341,15 +384,20 @@
         </div>
         <div id="recentList" style="font-size: 12px; color: #333; max-height: 120px; overflow-y: auto;"></div>
     </div>
-    <button type="button" onclick="downloadAdminExcel('raw')" style="background: #5cb85c; margin-top: 5px;">📥 Raw
-        Submissions (Original)
-    </button>
-    <button type="button" onclick="downloadAdminExcel('master')" style="background: #e09f3e; margin-top: 5px;">📥 Master
-        Project Status
-    </button>
-    <button type="button" onclick="downloadAdminExcel('villa')" style="background: #3b536b; margin-top: 5px;">📥 Selected
-        Villa Status
-    </button>
+    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 5px;">
+        <button type="button" onclick="downloadAdminExcel('raw')"
+                style="background: #5cb85c; margin-top: 0; padding: 10px; font-size: 13px;">📥 Raw
+        </button>
+        <button type="button" onclick="downloadAdminExcel('master')"
+                style="background: #e09f3e; margin-top: 0; padding: 10px; font-size: 13px;">📥 Master
+        </button>
+        <button type="button" onclick="downloadAdminExcel('villa')"
+                style="background: #3b536b; margin-top: 0; padding: 10px; font-size: 13px;">📥 Villa
+        </button>
+        <button type="button" onclick="backupOfflineData()"
+                style="background: #5a7a9a; margin-top: 0; padding: 10px; font-size: 13px;">💾 Backup
+        </button>
+    </div>
 </div>
 
 <label>1. Zone</label>
@@ -367,8 +415,8 @@
     <option value="">Select Type</option>
 </select>
 
-<div id="isometric_container" class="hidden"></div>
-<div id="villa_type_tables_container" class="hidden"></div>
+<div id="isometric_container" class="hidden flex-img-row"></div>
+<div id="villa_type_tables_container" class="hidden flex-img-row"></div>
 
 <div class="grid-2" style="margin-top: 15px;">
     <div>
@@ -386,14 +434,16 @@
 </div>
 
 <!-- Villa Summary Button -->
-<div id="villa_summary_btn_container" class="hidden" style="margin-top: 10px;">
-    <button type="button" onclick="openSummaryModal()" class="view-btn btn-floor" style="margin-top: 0;">📊 Open Villa
-        Status
-    </button>
-</div>
-
-<div id="floor_plan_container" class="hidden" style="margin-top: 15px;">
-    <a id="floor_plan_link" href="#" class="view-btn btn-floor">📐 Open Floor Plan</a>
+<div style="display: flex; gap: 8px; margin-top: 10px;">
+    <div id="villa_summary_btn_container" class="hidden" style="flex: 1;">
+        <button type="button" onclick="openSummaryModal()" class="view-btn btn-floor"
+                style="margin-top: 0; padding: 10px; font-size: 13px;">📊 Villa Status
+        </button>
+    </div>
+    <div id="floor_plan_container" class="hidden" style="flex: 1;">
+        <a id="floor_plan_link" href="#" class="view-btn btn-floor"
+           style="margin-top: 0; padding: 10px; font-size: 13px;">📐 Floor Plan</a>
+    </div>
 </div>
 
 <label>5. CW Code</label>
@@ -407,9 +457,7 @@
     <div id="desc_box" class="readonly-box"></div>
     <input type="hidden" id="description">
     <div id="image_container" class="hidden" style="text-align: center; margin-top: 10px;">
-        <a id="cw_image_link" href="#" onclick="openImageFromDB(event, this.getAttribute('data-url'))"><img
-                id="cw_image" src="" alt="Tap to enlarge"
-                style="max-width: 100%; max-height: 200px; border-radius: 6px; border: 1px solid #b0c0d0; cursor: pointer;"></a>
+        <div id="cw_images_row" class="cw-img-row"></div>
         <p style="font-size: 12px; color: #3b536b; margin-top: 5px;">👆 Tap image to zoom in</p>
     </div>
     <div class="grid-2" style="margin-top: 10px;">
@@ -665,22 +713,32 @@
             const store = transaction.objectStore("villa_views");
             const req = store.get("master_data_json");
             req.onsuccess = async (e) => {
+                const restoreBtn = document.getElementById('restoreOfflineBtn');
+                const downloadBtn = document.getElementById('downloadOfflineBtn');
+                const statusEl = document.getElementById('downloadStatus');
+
                 if (e.target.result) {
-                    document.getElementById('downloadOfflineBtn').style.display = 'none';
-                    const statusEl = document.getElementById('downloadStatus');
+                    // Data exists locally -> hide both buttons, show short status
+                    restoreBtn.style.display = 'none';
+                    downloadBtn.style.display = 'none';
                     statusEl.style.display = 'block';
+                    statusEl.style.color = "#5cb85c";
 
                     if (navigator.storage && navigator.storage.persisted) {
                         const isPersisted = await navigator.storage.persisted();
-                        if (isPersisted) {
-                            statusEl.innerText = "✅ Data is up to date & protected on this device!";
-                        } else {
-                            statusEl.innerText = "✅ Data is up to date (Open from Home Screen icon to protect storage)";
-                        }
+                        statusEl.innerText = isPersisted
+                            ? "✅ Data is up to date & protected on this device!"
+                            : "✅ Data is up to date (Open from Home Screen icon to protect storage)";
                     }
                     setTimeout(() => {
                         statusEl.style.display = 'none';
                     }, 5000);
+                } else {
+                    // Data missing (wiped) -> show both Restore and Download side-by-side
+                    restoreBtn.style.display = 'block';
+                    downloadBtn.style.display = 'block';
+                    statusEl.style.display = 'none';
+                    showToast("Local data cleared. Restore from backup or Download.", true);
                 }
             };
         };
@@ -1125,7 +1183,16 @@
 
             let viewMap = JSON.parse(localStorage.getItem('offline_villa_views_map') || "{}");
 
-            const unitImageUrls = [...new Set(data.map(item => item.image_url).filter(url => url && url.trim() !== ""))];
+            let unitImageUrls = [];
+            data.forEach(item => {
+                if (item.image_url) {
+                    item.image_url.split(/[;,\r\n|]+/).forEach(u => {
+                        const c = u.trim();
+                        if (c) unitImageUrls.push(c);
+                    });
+                }
+            });
+            unitImageUrls = [...new Set(unitImageUrls)];
             let unitMap = JSON.parse(localStorage.getItem('offline_unit_map') || "{}");
 
             // 1. Calculate total images to download
@@ -1228,6 +1295,7 @@
             btn.innerText = "📥 Download Data for Offline Use";
             btn.disabled = false;
             btn.style.display = 'none';
+            document.getElementById('restoreOfflineBtn').style.display = 'none';
             status.style.display = 'block';
             status.style.color = "#5cb85c";
             status.innerText = "✅ Data is up to date!";
@@ -1240,6 +1308,8 @@
             showToast("Error downloading data: " + error.message);
             btn.innerText = "📥 Download Data for Offline Use";
             btn.disabled = false;
+            btn.style.display = 'block';
+            document.getElementById('restoreOfflineBtn').style.display = 'block';
         }
     }
 
@@ -1340,8 +1410,8 @@
             isoUrls.forEach((url, index) => {
                 const btn = document.createElement('a');
                 btn.href = '#';
-                btn.className = 'view-btn btn-iso';
-                btn.innerText = isoUrls.length > 1 ? `🏠 View Isometric Image ${index + 1}` : `🏠 View Isometric Image`;
+                btn.className = 'view-btn btn-iso flex-img-btn';
+                btn.innerText = isoUrls.length > 1 ? `🏠 Iso ${index + 1}` : `🏠 Isometric`;
                 const viewMap = JSON.parse(localStorage.getItem('offline_villa_views_map') || "{}");
                 const dbKey = viewMap[url] || url;
                 btn.onclick = function (e) {
@@ -1360,8 +1430,8 @@
             drawings.forEach((url, index) => {
                 const btn = document.createElement('a');
                 btn.href = '#';
-                btn.className = 'view-btn btn-table';
-                btn.innerText = drawings.length > 1 ? `📋 Open Villa Table ${index + 1}` : `📋 Open Villa Table`;
+                btn.className = 'view-btn btn-table flex-img-btn';
+                btn.innerText = drawings.length > 1 ? `📋 Table ${index + 1}` : `📋 Table`;
                 const viewMap = JSON.parse(localStorage.getItem('offline_villa_views_map') || "{}");
                 const dbKey = viewMap[url] || url;
                 btn.onclick = function (e) {
@@ -1565,31 +1635,31 @@
             document.getElementById('desc_box').innerText = details.description || "";
             document.getElementById('description').value = details.description || "";
             const imgContainer = document.getElementById('image_container');
-            const imgElement = document.getElementById('cw_image');
-            const imgLink = document.getElementById('cw_image_link');
+            const row = document.getElementById('cw_images_row');
+            row.innerHTML = '';
             if (details.image_url) {
                 const unitMap = JSON.parse(localStorage.getItem('offline_unit_map') || "{}");
-                const dbKey = unitMap[details.image_url];
-                if (dbKey) {
+                const urls = details.image_url.split(/[;,\r\n|]+/).map(u => u.trim()).filter(Boolean);
+                for (const url of urls) {
+                    const dbKey = unitMap[url];
+                    if (!dbKey) continue;
                     const blob = await getImageFromDB('unit_images', dbKey);
-                    if (blob) {
-                        imgElement.src = URL.createObjectURL(blob);
-                        imgLink.setAttribute('data-url', dbKey);
-                        imgLink.onclick = function (e) {
-                            openImageFromDB(e, 'unit_images', dbKey);
-                        };
-                    } else {
-                        imgElement.src = "";
-                        imgLink.setAttribute('data-url', "");
-                    }
-                } else {
-                    imgElement.src = "";
-                    imgLink.setAttribute('data-url', "");
+                    if (!blob) continue;
+                    const img = document.createElement('img');
+                    img.className = 'cw-img-thumb';
+                    img.src = URL.createObjectURL(blob);
+                    img.onclick = function (e) {
+                        e.preventDefault();
+                        openImageFromDB(e, 'unit_images', dbKey);
+                    };
+                    row.appendChild(img);
                 }
-                imgContainer.classList.remove('hidden');
+                if (row.children.length > 0) {
+                    imgContainer.classList.remove('hidden');
+                } else {
+                    imgContainer.classList.add('hidden');
+                }
             } else {
-                imgElement.src = "";
-                imgLink.setAttribute('data-url', "");
                 imgContainer.classList.add('hidden');
             }
             document.getElementById('item_box').innerText = details.item_type || "";
@@ -1901,6 +1971,187 @@
         } catch (e) {
             console.error("Excel download failed", e);
             showToast("Download failed: " + e.message);
+        }
+    }
+
+    // --- BACKUP / RESTORE OFFLINE DATA ---
+    function triggerRestoreOffline() {
+        document.getElementById('restoreFileInput').value = "";
+        document.getElementById('restoreFileInput').click();
+    }
+
+    function blobToBase64(blob) {
+        return new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onloadend = () => {
+                const base64 = reader.result.split(',')[1];
+                resolve(base64);
+            };
+            reader.onerror = reject;
+            reader.readAsDataURL(blob);
+        });
+    }
+
+    function base64ToBlob(base64, type = 'image/jpeg') {
+        const byteChars = atob(base64);
+        const byteNumbers = new Array(byteChars.length);
+        for (let i = 0; i < byteChars.length; i++) {
+            byteNumbers[i] = byteChars.charCodeAt(i);
+        }
+        const byteArray = new Uint8Array(byteNumbers);
+        return new Blob([byteArray], {type});
+    }
+
+    async function backupOfflineData() {
+        try {
+            showToast("Preparing backup... please wait");
+            const database = await dbPromise;
+
+            const readAllStore = (storeName) => new Promise((resolve, reject) => {
+                const tx = database.transaction(storeName, "readonly");
+                const store = tx.objectStore(storeName);
+                const keysReq = store.getAllKeys();
+                const valsReq = store.getAll();
+                let keys = [], vals = [];
+                keysReq.onsuccess = () => {
+                    keys = keysReq.result;
+                };
+                valsReq.onsuccess = () => {
+                    vals = valsReq.result;
+                };
+                tx.oncomplete = () => resolve({keys, vals});
+                tx.onerror = (e) => reject(e.target.error);
+            });
+
+            const master = await new Promise((resolve, reject) => {
+                const tx = database.transaction("villa_views", "readonly");
+                const req = tx.objectStore("villa_views").get("master_data_json");
+                req.onsuccess = () => resolve(req.result || null);
+                req.onerror = (e) => reject(e.target.error);
+            });
+
+            const progress = await new Promise((resolve, reject) => {
+                const tx = database.transaction("progress_summary", "readonly");
+                const req = tx.objectStore("progress_summary").get("all_progress_records");
+                req.onsuccess = () => resolve(req.result || []);
+                req.onerror = (e) => reject(e.target.error);
+            });
+
+            const blobs = {};
+            for (const storeName of ["unit_images", "floor_plans", "villa_views"]) {
+                const {keys, vals} = await readAllStore(storeName);
+                blobs[storeName] = {};
+                for (let i = 0; i < keys.length; i++) {
+                    if (keys[i] === "master_data_json") continue;
+                    if (vals[i] instanceof Blob) {
+                        blobs[storeName][keys[i]] = await blobToBase64(vals[i]);
+                    }
+                }
+            }
+
+            const maps = {
+                offline_unit_map: localStorage.getItem('offline_unit_map') || "{}",
+                offline_floor_map: localStorage.getItem('offline_floor_map') || "{}",
+                offline_villa_views_map: localStorage.getItem('offline_villa_views_map') || "{}",
+                openings_fingerprint: localStorage.getItem('openings_fingerprint') || "",
+                pending_submissions: localStorage.getItem('pending_submissions') || "[]"
+            };
+
+            const backup = {
+                app: "ALU",
+                version: 1,
+                created: new Date().toISOString(),
+                master_data_json: master,
+                all_progress_records: progress,
+                maps,
+                blobs
+            };
+
+            const jsonStr = JSON.stringify(backup);
+            const blob = new Blob([jsonStr], {type: "application/json"});
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            const dateStr = new Date().toISOString().slice(0, 10);
+            a.href = url;
+            a.download = `alu_offline_backup_${dateStr}.json`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            setTimeout(() => URL.revokeObjectURL(url), 3000);
+            showToast("✅ Backup downloaded!", true);
+        } catch (e) {
+            console.error("Backup error", e);
+            showToast("Backup failed: " + e.message);
+        }
+    }
+
+    async function handleRestoreFile(event) {
+        const file = event.target.files[0];
+        if (!file) {
+            // User cancelled: keep both buttons visible
+            document.getElementById('restoreOfflineBtn').style.display = 'block';
+            document.getElementById('downloadOfflineBtn').style.display = 'block';
+            return;
+        }
+        try {
+            showToast("Restoring... please wait");
+            const text = await file.text();
+            const backup = JSON.parse(text);
+
+            if (backup.app !== "ALU") {
+                showToast("This backup is not for ALU App!");
+                return;
+            }
+
+            const database = await dbPromise;
+
+            const putStore = (storeName, key, val) => new Promise((resolve, reject) => {
+                const tx = database.transaction(storeName, "readwrite");
+                tx.objectStore(storeName).put(val, key);
+                tx.oncomplete = () => resolve();
+                tx.onerror = (e) => reject(e.target.error);
+            });
+
+            if (backup.master_data_json) {
+                await putStore("villa_views", "master_data_json", backup.master_data_json);
+            }
+            if (backup.all_progress_records) {
+                await putStore("progress_summary", "all_progress_records", backup.all_progress_records);
+            }
+
+            // Restore blobs
+            if (backup.blobs) {
+                for (const storeName of Object.keys(backup.blobs)) {
+                    for (const key of Object.keys(backup.blobs[storeName])) {
+                        const b64 = backup.blobs[storeName][key];
+                        const blob = base64ToBlob(b64);
+                        await putStore(storeName, key, blob);
+                    }
+                }
+            }
+
+            // Restore localStorage maps
+            if (backup.maps) {
+                for (const k of Object.keys(backup.maps)) {
+                    localStorage.setItem(k, backup.maps[k]);
+                }
+            }
+
+            document.getElementById('restoreOfflineBtn').style.display = 'none';
+            document.getElementById('downloadOfflineBtn').style.display = 'none';
+            const statusEl = document.getElementById('downloadStatus');
+            statusEl.style.display = 'block';
+            statusEl.style.color = "#5cb85c";
+            statusEl.innerText = "✅ Data restored & offline ready!";
+            setTimeout(() => {
+                statusEl.style.display = 'none';
+            }, 5000);
+            showToast("✅ Restore complete!", true);
+        } catch (e) {
+            console.error("Restore error", e);
+            showToast("Restore failed: " + e.message);
+            document.getElementById('restoreOfflineBtn').style.display = 'block';
+            document.getElementById('downloadOfflineBtn').style.display = 'block';
         }
     }
 
