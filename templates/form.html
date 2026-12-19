@@ -1360,8 +1360,15 @@
         document.getElementById('details_section').classList.add('hidden');
         document.getElementById('floor_plan_container').classList.add('hidden');
         document.getElementById('villa_summary_btn_container').classList.add('hidden');
-        document.getElementById('isometric_container').classList.add('hidden');
-        document.getElementById('villa_type_tables_container').classList.add('hidden');
+        const isoC = document.getElementById('isometric_container');
+        isoC.innerHTML = '';
+        isoC.classList.add('hidden');
+        isoC.style.display = 'none';
+
+        const tabC = document.getElementById('villa_type_tables_container');
+        tabC.innerHTML = '';
+        tabC.classList.add('hidden');
+        tabC.style.display = 'none';
 
         if (!zone) return;
 
