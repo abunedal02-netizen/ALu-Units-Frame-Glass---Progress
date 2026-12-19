@@ -369,8 +369,6 @@
 <h2>ALu-Units / Frame & Glass - Progress</h2>
 
 <div id="offlineActionRow" style="display: flex; gap: 8px; margin-top: 10px; align-items: stretch;">
-    <p id="restoreHint" style="display: none; font-size: 11px; color: #5a6b7a; text-align: center; margin-top: 4px;">If
-        the backup file came from WhatsApp, save it to Downloads first, then tap Restore.</p>
     <button id="restoreOfflineBtn" onclick="triggerRestoreOffline()"
             style="flex: 1; display: none; background: #5a7a9a; padding: 10px; font-size: 13px; margin-top: 0;">📤
         Restore
@@ -379,6 +377,10 @@
             style="flex: 1; display: none; padding: 10px; font-size: 13px; margin-top: 0;">📥 Download
     </button>
 </div>
+<p id="restoreHint" style="display: none; font-size: 11px; color: #5a6b7a; text-align: center; margin-top: 4px;">
+    If the backup file came from WhatsApp, save it to Downloads first, then tap Restore.
+</p>
+
 <input type="file" id="restoreFileInput" style="display: none;" onchange="handleRestoreFile(event)">
 <p id="downloadStatus" style="color: #5cb85c; font-weight: bold; display: none; text-align: center; margin-top: 10px;">✅
     Data is up to date!</p>
@@ -945,17 +947,19 @@
                             String(item.villa_no || "").length +
                             String(item.level || "").length +
                             String(item.cw_code || "").length +
-                            String(item.const_type || "").length +
-                            String(item.balcony_url || "").length +
-                            String(item.floor_bal_url || "").length +
+                            String(item.description || "").length +
+                            String(item.item_type || "").length +
+                            String(item.location || "").length +
+                            String(item.image_url || "").length +
+                            String(item.drawing_url || "").length +
+                            String(item.floor_plan_url || "").length +
                             String(item.isometric_url || "").length +
-                            (item.bal_bracket_req || 0) +
-                            (item.bal_typical_glass_req || 0) +
-                            (item.bal_hold_glass_req || 0) +
-                            (item.bal_toprail_req || 0) +
-                            Number(item.bal_lm || 0);
+                            (item.alum_req || 0) +
+                            (item.glass_fixed_req || 0) +
+                            (item.glass_shutter_req || 0);
                     }, 0) + "_" + openData.length;
-                    localStorage.setItem('openings_fingerprint', newFingerprint);
+
+                    const oldFingerprint = localStorage.getItem('openings_fingerprint') || "";
 
                     if (!oldFingerprint) {
                         localStorage.setItem('openings_fingerprint', newFingerprint);
@@ -966,6 +970,7 @@
                         dlBtn.innerText = "🔄 Update Database (New Data Available)";
                         dlBtn.disabled = false;
                         statusEl.innerText = "⚠️ New site data available. Tap Update Database.";
+                        statusEl.style.display = 'block';
                         statusEl.style.color = "#e09f3e";
                         showToast("New site data available! Tap Update Database.", true);
                     }
@@ -1365,8 +1370,10 @@
 
         const dataOff = await getOfflineData();
         if (!dataOff || dataOff.length === 0) {
-            showToast("Offline data missing. Please download data again while online.");
+            showToast("Offline data missing. Please restore or download while online.");
+            document.getElementById('restoreOfflineBtn').style.display = 'block';
             document.getElementById('downloadOfflineBtn').style.display = 'block';
+            document.getElementById('restoreHint').style.display = 'block';
             document.getElementById('downloadStatus').style.display = 'none';
             return;
         }
@@ -1440,6 +1447,11 @@
                 const btn = document.createElement('a');
                 btn.href = '#';
                 btn.className = 'view-btn btn-iso';
+                btn.style.flex = '1 1 calc(50% - 8px)';
+                btn.style.minWidth = '120px';
+                btn.style.marginTop = '0';
+                btn.style.padding = '10px';
+                btn.style.fontSize = '13px';
                 btn.innerText = isoUrls.length > 1 ? `🏠 Iso ${index + 1}` : `🏠 Isometric`;
                 const viewMap = JSON.parse(localStorage.getItem('offline_villa_views_map') || "{}");
                 const dbKey = viewMap[url] || url;
@@ -1450,6 +1462,7 @@
             });
             isoContainer.classList.remove('hidden');
             isoContainer.style.display = 'flex';
+            isoContainer.style.flexDirection = 'row';
             isoContainer.style.gap = '8px';
             isoContainer.style.flexWrap = 'wrap';
             isoContainer.style.marginTop = '8px';
@@ -1466,6 +1479,11 @@
                 const btn = document.createElement('a');
                 btn.href = '#';
                 btn.className = 'view-btn btn-table';
+                btn.style.flex = '1 1 calc(50% - 8px)';
+                btn.style.minWidth = '120px';
+                btn.style.marginTop = '0';
+                btn.style.padding = '10px';
+                btn.style.fontSize = '13px';
                 btn.innerText = drawings.length > 1 ? `📋 Table ${index + 1}` : `📋 Table`;
                 const viewMap = JSON.parse(localStorage.getItem('offline_villa_views_map') || "{}");
                 const dbKey = viewMap[url] || url;
@@ -1476,6 +1494,7 @@
             });
             tableContainer.classList.remove('hidden');
             tableContainer.style.display = 'flex';
+            tableContainer.style.flexDirection = 'row';
             tableContainer.style.gap = '8px';
             tableContainer.style.flexWrap = 'wrap';
             tableContainer.style.marginTop = '8px';
@@ -2130,10 +2149,10 @@
     async function handleRestoreFile(event) {
         const file = event.target.files[0];
         if (!file) {
-            // User cancelled: keep both buttons visible
+            // User cancelled: keep both buttons and hint visible
             document.getElementById('restoreOfflineBtn').style.display = 'block';
             document.getElementById('downloadOfflineBtn').style.display = 'block';
-            document.getElementById('restoreHint').style.display = 'none';
+            document.getElementById('restoreHint').style.display = 'block';
             return;
         }
         try {
