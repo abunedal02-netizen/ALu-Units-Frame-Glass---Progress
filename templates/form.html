@@ -171,6 +171,28 @@
             margin-top: 8px;
         }
 
+        #isometric_container {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        #villa_type_tables_container {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        #isometric_container .view-btn,
+        #villa_type_tables_container .view-btn {
+            flex: 1 1 calc(50% - 8px);
+            min-width: 120px;
+            margin-top: 0;
+            padding: 10px;
+            font-size: 13px;
+            width: auto;
+        }
+
         .flex-img-btn {
             flex: 1 1 calc(50% - 8px);
             min-width: 120px;
@@ -1401,22 +1423,23 @@
         const selectedOption = villaTypeSelect.options[villaTypeSelect.selectedIndex];
         let isoUrls = [];
         try {
-            isoUrls = JSON.parse(selectedOption.dataset.iso);
+            isoUrls = JSON.parse(selectedOption.dataset.iso || "[]");
         } catch (e) {
         }
         let drawings = [];
         try {
-            drawings = JSON.parse(selectedOption.dataset.drawings);
+            drawings = JSON.parse(selectedOption.dataset.drawings || "[]");
         } catch (e) {
         }
 
+        // --- ISOMETRIC BUTTONS ---
         const isoContainer = document.getElementById('isometric_container');
         isoContainer.innerHTML = '';
         if (isoUrls && isoUrls.length > 0) {
             isoUrls.forEach((url, index) => {
                 const btn = document.createElement('a');
                 btn.href = '#';
-                btn.className = 'view-btn btn-iso flex-img-btn';
+                btn.className = 'view-btn btn-iso';
                 btn.innerText = isoUrls.length > 1 ? `🏠 Iso ${index + 1}` : `🏠 Isometric`;
                 const viewMap = JSON.parse(localStorage.getItem('offline_villa_views_map') || "{}");
                 const dbKey = viewMap[url] || url;
@@ -1427,18 +1450,22 @@
             });
             isoContainer.classList.remove('hidden');
             isoContainer.style.display = 'flex';
+            isoContainer.style.gap = '8px';
+            isoContainer.style.flexWrap = 'wrap';
+            isoContainer.style.marginTop = '8px';
         } else {
             isoContainer.classList.add('hidden');
             isoContainer.style.display = 'none';
         }
 
+        // --- VILLA TABLE BUTTONS ---
         const tableContainer = document.getElementById('villa_type_tables_container');
         tableContainer.innerHTML = '';
         if (drawings && drawings.length > 0) {
             drawings.forEach((url, index) => {
                 const btn = document.createElement('a');
                 btn.href = '#';
-                btn.className = 'view-btn btn-table flex-img-btn';
+                btn.className = 'view-btn btn-table';
                 btn.innerText = drawings.length > 1 ? `📋 Table ${index + 1}` : `📋 Table`;
                 const viewMap = JSON.parse(localStorage.getItem('offline_villa_views_map') || "{}");
                 const dbKey = viewMap[url] || url;
@@ -1449,10 +1476,16 @@
             });
             tableContainer.classList.remove('hidden');
             tableContainer.style.display = 'flex';
+            tableContainer.style.gap = '8px';
+            tableContainer.style.flexWrap = 'wrap';
+            tableContainer.style.marginTop = '8px';
         } else {
             tableContainer.classList.add('hidden');
             tableContainer.style.display = 'none';
         }
+
+        // Load villas for selected type
+        loadVillas();
     }
 
     async function loadVillas() {
