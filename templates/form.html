@@ -171,26 +171,23 @@
             margin-top: 8px;
         }
 
-        #isometric_container {
-            display: flex;
-            gap: 8px;
-            flex-wrap: wrap;
-        }
-
+        #isometric_container,
         #villa_type_tables_container {
             display: flex;
             gap: 8px;
             flex-wrap: wrap;
+            margin-top: 8px;
         }
 
         #isometric_container .view-btn,
         #villa_type_tables_container .view-btn {
-            flex: 1 1 calc(50% - 8px);
+            flex: 1 1 calc(50% - 8px) !important;
+            width: calc(50% - 8px) !important;
             min-width: 120px;
-            margin-top: 0;
+            margin-top: 0 !important;
             padding: 10px;
             font-size: 13px;
-            width: auto;
+            box-sizing: border-box;
         }
 
         .flex-img-btn {
@@ -441,9 +438,9 @@
     <option value="">Select Type</option>
 </select>
 
-<div id="isometric_container" class="hidden" style="display: none; gap: 8px; flex-wrap: wrap; margin-top: 8px;"></div>
-<div id="villa_type_tables_container" class="hidden"
-     style="display: none; gap: 8px; flex-wrap: wrap; margin-top: 8px;"></div>
+<div id="isometric_container" class="hidden"></div>
+<div id="villa_type_tables_container" class="hidden"></div>
+
 
 <div class="grid-2" style="margin-top: 15px;">
     <div>
@@ -1462,10 +1459,6 @@
             });
             isoContainer.classList.remove('hidden');
             isoContainer.style.display = 'flex';
-            isoContainer.style.flexDirection = 'row';
-            isoContainer.style.gap = '8px';
-            isoContainer.style.flexWrap = 'wrap';
-            isoContainer.style.marginTop = '8px';
         } else {
             isoContainer.classList.add('hidden');
             isoContainer.style.display = 'none';
@@ -1494,10 +1487,6 @@
             });
             tableContainer.classList.remove('hidden');
             tableContainer.style.display = 'flex';
-            tableContainer.style.flexDirection = 'row';
-            tableContainer.style.gap = '8px';
-            tableContainer.style.flexWrap = 'wrap';
-            tableContainer.style.marginTop = '8px';
         } else {
             tableContainer.classList.add('hidden');
             tableContainer.style.display = 'none';
