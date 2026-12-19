@@ -629,8 +629,10 @@
                 if (this.value.trim() === ADMIN_PASSWORD) {
                     adminPanel.classList.remove('hidden');
                     checkAdminNotifications();
+                    this.type = 'password'; // mask to dots after matching
                 } else {
                     adminPanel.classList.add('hidden');
+                    this.type = 'text'; // back to normal text when not matching
                 }
             });
         }
