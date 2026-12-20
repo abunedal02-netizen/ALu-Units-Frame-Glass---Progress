@@ -2107,14 +2107,16 @@
 
         if (!villa_no) return;
 
-        // 1. Set the dynamic title
         document.getElementById('summary-title').innerText = `Zone: ${zone} | Villa Type: ${villa_type} | Villa No: ${villa_no}`;
 
         const dataOff = await getOfflineData();
         if (!dataOff) return;
 
-        // 2. Get the unique list of CW codes AND Levels for this Villa
-        const villaData = dataOff.filter(item => item.zone === zone && item.villa_type === villa_type && item.villa_no === villa_no);
+        const villaData = dataOff.filter(item =>
+            String(item.zone) === String(zone) &&
+            item.villa_type === villa_type &&
+            String(item.villa_no) === String(villa_no)
+        );
 
         const uniqueUnits = {};
         villaData.forEach(item => {
@@ -2123,14 +2125,13 @@
                 uniqueUnits[uniqueKey] = {
                     cw_code: item.cw_code,
                     level: item.level,
-                    req_alum: item.alum_req,
-                    req_gfix: item.glass_fixed_req,
-                    req_gshut: item.glass_shutter_req
+                    req_alum: Number(item.alum_req || 0),
+                    req_gfix: Number(item.glass_fixed_req || 0),
+                    req_gshut: Number(item.glass_shutter_req || 0)
                 };
             }
         });
 
-        // 3. Get the full progress records for this Villa
         const database = await dbPromise;
         const allRecords = await new Promise((resolve, reject) => {
             const transaction = database.transaction("progress_summary", "readonly");
@@ -2143,20 +2144,41 @@
         const tbody = document.getElementById('summary_table_body');
         tbody.innerHTML = '';
 
-        // 4. Generate the table rows
+        // Declare counters OUTSIDE the loop
+        let doneCount = 0, inProgressCount = 0, notStartedCount = 0;
+        let totReqAlum = 0, totInstAlum = 0;
+        let totReqGfix = 0, totInstGfix = 0;
+        let totReqGshut = 0, totInstGshut = 0;
+
         Object.values(uniqueUnits).forEach(unit => {
-            // Calculate total installed for this specific CW code AND Level
             let inst_alum = 0, inst_gfix = 0, inst_gshut = 0;
 
             allRecords.forEach(prog => {
-                if (String(prog.zone) === String(zone) && prog.villa_type === villa_type && String(prog.villa_no) === String(villa_no) && prog.cw_code === unit.cw_code && prog.level === unit.level) {
-                    inst_alum += (prog.alum_inst || 0);
-                    inst_gfix += (prog.glass_fixed_inst || 0);
-                    inst_gshut += (prog.glass_shutter_inst || 0);
+                if (String(prog.zone) === String(zone) &&
+                    prog.villa_type === villa_type &&
+                    String(prog.villa_no) === String(villa_no) &&
+                    prog.cw_code === unit.cw_code &&
+                    prog.level === unit.level) {
+                    inst_alum += Number(prog.alum_inst || 0);
+                    inst_gfix += Number(prog.glass_fixed_inst || 0);
+                    inst_gshut += Number(prog.glass_shutter_inst || 0);
                 }
             });
 
-            // Helper function to get status color and text
+            // Totals per unit (once per unit, after summing records)
+            totReqAlum += unit.req_alum;
+            totInstAlum += inst_alum;
+            totReqGfix += unit.req_gfix;
+            totInstGfix += inst_gfix;
+            totReqGshut += unit.req_gshut;
+            totInstGshut += inst_gshut;
+
+            const allDone = (inst_alum >= unit.req_alum) && (inst_gfix >= unit.req_gfix) && (inst_gshut >= unit.req_gshut);
+            const noneDone = inst_alum === 0 && inst_gfix === 0 && inst_gshut === 0;
+            if (allDone) doneCount++;
+            else if (noneDone) notStartedCount++;
+            else inProgressCount++;
+
             const getStatus = (req, inst) => {
                 if (req === 0) return '<span style="color: #888;">-</span>';
                 if (inst >= req) return '🟢 <span style="color: #155724; font-size: 11px;">Done</span>';
@@ -2165,15 +2187,36 @@
             };
 
             tbody.innerHTML += `
-                    <tr>
-                        <td style="padding: 8px; border: 1px solid #ddd; font-weight: bold;">${unit.cw_code}</td>
-                        <td style="padding: 8px; border: 1px solid #ddd;">${unit.level}</td>
-                        <td style="padding: 8px; border: 1px solid #ddd;">${getStatus(unit.req_alum, inst_alum)}</td>
-                        <td style="padding: 8px; border: 1px solid #ddd;">${getStatus(unit.req_gfix, inst_gfix)}</td>
-                        <td style="padding: 8px; border: 1px solid #ddd;">${getStatus(unit.req_gshut, inst_gshut)}</td>
-                    </tr>
-                `;
+                <tr>
+                    <td style="padding: 8px; border: 1px solid #ddd; font-weight: bold;">${unit.cw_code}</td>
+                    <td style="padding: 8px; border: 1px solid #ddd;">${unit.level}</td>
+                    <td style="padding: 8px; border: 1px solid #ddd;">${getStatus(unit.req_alum, inst_alum)}</td>
+                    <td style="padding: 8px; border: 1px solid #ddd;">${getStatus(unit.req_gfix, inst_gfix)}</td>
+                    <td style="padding: 8px; border: 1px solid #ddd;">${getStatus(unit.req_gshut, inst_gshut)}</td>
+                </tr>
+            `;
         });
+
+        // Totals rows after the loop
+        tbody.innerHTML += `
+            <tr style="background:#eef1f4; font-weight:bold;">
+                <td colspan="2" style="padding:8px; border:1px solid #ddd; text-align:center;">Totals</td>
+                <td style="padding:8px; border:1px solid #ddd; font-size:12px;">
+                    Req: ${totReqAlum}<br>Inst: ${totInstAlum}
+                </td>
+                <td style="padding:8px; border:1px solid #ddd; font-size:12px;">
+                    Req: ${totReqGfix}<br>Inst: ${totInstGfix}
+                </td>
+                <td style="padding:8px; border:1px solid #ddd; font-size:12px;">
+                    Req: ${totReqGshut}<br>Inst: ${totInstGshut}
+                </td>
+            </tr>
+            <tr style="background:#eef1f4; font-weight:bold;">
+                <td colspan="5" style="padding:8px; border:1px solid #ddd; text-align:center; font-size:12px;">
+                    🟢 Done: ${doneCount} | 🟠 In Progress: ${inProgressCount} | 🔴 Not Started: ${notStartedCount} | Total: ${doneCount + inProgressCount + notStartedCount}
+                </td>
+            </tr>
+        `;
 
         document.getElementById('summary-modal').style.display = 'block';
     }
