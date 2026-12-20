@@ -37,6 +37,8 @@ def init_db():
         cursor.execute("ALTER TABLE openings ADD COLUMN IF NOT EXISTS bal_toprail_req INTEGER DEFAULT 0")
         cursor.execute("ALTER TABLE openings ADD COLUMN IF NOT EXISTS balcony_url TEXT")
         cursor.execute("ALTER TABLE openings ADD COLUMN IF NOT EXISTS floor_bal_url TEXT")
+        cursor.execute("ALTER TABLE openings ADD COLUMN IF NOT EXISTS site_layout_url TEXT")
+        cursor.execute("ALTER TABLE openings ADD COLUMN IF NOT EXISTS elevation_url TEXT")
 
         cursor.execute("ALTER TABLE progress ADD COLUMN IF NOT EXISTS scope TEXT DEFAULT 'ALU'")
         cursor.execute("ALTER TABLE progress ADD COLUMN IF NOT EXISTS const_type TEXT")
@@ -112,9 +114,11 @@ def show_bal_form(request: Request):
 def get_villa_types(zone: str):
     conn = get_db()
     cursor = conn.cursor()
-    cursor.execute(
-        "SELECT villa_type, isometric_url, drawing_url FROM openings WHERE zone = %s AND (scope = 'ALU' OR scope IS NULL)",
-        (zone,))
+    cursor.execute("""
+        SELECT villa_type, isometric_url, drawing_url, elevation_url
+        FROM openings
+        WHERE zone = %s AND (scope = 'ALU' OR scope IS NULL)
+    """, (zone,))
     rows = cursor.fetchall()
     cursor.close()
     conn.close()
@@ -123,8 +127,9 @@ def get_villa_types(zone: str):
         v_type = row[0]
         iso = row[1]
         drawing = row[2]
+        elevation = row[3]
         if v_type not in grouped_data:
-            grouped_data[v_type] = {"isometric_url": "", "drawing_urls": []}
+            grouped_data[v_type] = {"isometric_url": "", "drawing_urls": [], "elevation_urls": []}
         if iso and iso.strip() != "" and grouped_data[v_type]["isometric_url"] == "":
             grouped_data[v_type]["isometric_url"] = iso.strip()
         if drawing and drawing.strip() != "":
@@ -132,10 +137,19 @@ def get_villa_types(zone: str):
                 clean_d = d.strip()
                 if clean_d and clean_d not in grouped_data[v_type]["drawing_urls"]:
                     grouped_data[v_type]["drawing_urls"].append(clean_d)
+        if elevation and elevation.strip() != "":
+            for e in elevation.split(','):
+                clean_e = e.strip()
+                if clean_e and clean_e not in grouped_data[v_type]["elevation_urls"]:
+                    grouped_data[v_type]["elevation_urls"].append(clean_e)
     types_list = []
     for v_type in sorted(grouped_data.keys()):
-        types_list.append({"villa_type": v_type, "isometric_url": grouped_data[v_type]["isometric_url"],
-                           "drawing_urls": grouped_data[v_type]["drawing_urls"]})
+        types_list.append({
+            "villa_type": v_type,
+            "isometric_url": grouped_data[v_type]["isometric_url"],
+            "drawing_urls": grouped_data[v_type]["drawing_urls"],
+            "elevation_urls": grouped_data[v_type]["elevation_urls"]
+        })
     return JSONResponse(content=types_list)
 
 
@@ -243,15 +257,28 @@ def get_progress_all(limit: int = 500, offset: int = 0):
 def download_all():
     conn = get_db()
     cursor = conn.cursor()
-    cursor.execute(
-        "SELECT zone, villa_type, villa_no, level, cw_code, description, item_type, location, alum_req, glass_fixed_req, glass_shutter_req, image_url, drawing_url, floor_plan_url, isometric_url FROM openings WHERE (scope = 'ALU' OR scope IS NULL) ORDER BY zone, villa_type, villa_no, level")
+    cursor.execute("""
+        SELECT zone, villa_type, villa_no, level, cw_code, description, item_type, location,
+               alum_req, glass_fixed_req, glass_shutter_req,
+               image_url, drawing_url, floor_plan_url, isometric_url,
+               const_type, site_layout_url, elevation_url
+        FROM openings
+        WHERE (scope = 'ALU' OR scope IS NULL)
+        ORDER BY zone, villa_type, villa_no, level
+    """)
     rows = cursor.fetchall()
     cursor.close()
     conn.close()
-    return [{"zone": row[0], "villa_type": row[1], "villa_no": row[2], "level": row[3], "cw_code": row[4],
-             "description": row[5], "item_type": row[6], "location": row[7], "alum_req": row[8],
-             "glass_fixed_req": row[9], "glass_shutter_req": row[10], "image_url": row[11], "drawing_url": row[12],
-             "floor_plan_url": row[13], "isometric_url": row[14]} for row in rows]
+    return [{
+        "zone": r[0], "villa_type": r[1], "villa_no": r[2], "level": r[3],
+        "cw_code": r[4], "description": r[5], "item_type": r[6], "location": r[7],
+        "alum_req": r[8], "glass_fixed_req": r[9], "glass_shutter_req": r[10],
+        "image_url": r[11], "drawing_url": r[12], "floor_plan_url": r[13],
+        "isometric_url": r[14],
+        "const_type": r[15] or "",
+        "site_layout_url": r[16] or "",
+        "elevation_url": r[17] or ""
+    } for r in rows]
 
 
 @app.post("/submit")

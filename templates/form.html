@@ -247,6 +247,39 @@
             animation: pulse 2s infinite;
         }
 
+        #site_layout_container {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-top: 8px;
+        }
+
+        #site_layout_container.hidden {
+            display: none !important;
+        }
+
+        #site_layout_container .view-btn,
+        #elevation_container .view-btn {
+            flex: 1 1 calc(50% - 8px) !important;
+            width: calc(50% - 8px) !important;
+            min-width: 120px;
+            margin-top: 0 !important;
+            padding: 10px;
+            font-size: 13px;
+            box-sizing: border-box;
+        }
+
+        #elevation_container {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            flex: 1;
+        }
+
+        #elevation_container.hidden {
+            display: none !important;
+        }
+
         @keyframes pulse {
             0% {
                 opacity: 1;
@@ -391,6 +424,8 @@
         style="background: #5a7a9a; margin-top: -10px;">📋 Check Pending Submissions
 </button>
 
+<div id="site_layout_container" class="hidden" style="display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px;"></div>
+
 <label>Team Leader Name</label>
 <input type="text" id="team_leader" required placeholder="Enter your name">
 
@@ -455,6 +490,15 @@
             <option value="">Select Level</option>
         </select>
     </div>
+</div>
+
+<div id="const_elevation_row" class="hidden"
+     style="display: flex; gap: 8px; margin-top: 10px; align-items: flex-start;">
+    <div id="const_type_box_container" style="flex: 1;">
+        <label>Const. Type</label>
+        <div id="const_type_box" class="readonly-box"></div>
+    </div>
+    <div id="elevation_container" class="hidden" style="flex: 1;"></div>
 </div>
 
 <!-- Villa Summary Button -->
@@ -742,6 +786,7 @@
                 const restoreBtn = document.getElementById('restoreOfflineBtn');
                 const downloadBtn = document.getElementById('downloadOfflineBtn');
                 const statusEl = document.getElementById('downloadStatus');
+                loadSiteLayouts();
 
                 if (e.target.result) {
                     // Data exists locally -> hide both buttons, show short status
@@ -781,6 +826,7 @@
 
     document.addEventListener('DOMContentLoaded', async () => {
         await checkPendingData();
+        await loadSiteLayouts();
 
         // Check if running as installed Home-Screen App
         const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
@@ -1202,6 +1248,28 @@
             });
             isometricUrls = [...new Set(isometricUrls)];
 
+            let elevationUrls = [];
+            data.forEach(item => {
+                if (item.elevation_url) {
+                    item.elevation_url.split(/[;,\r\n|]+/).forEach(url => {
+                        const c = url.trim();
+                        if (c !== "") elevationUrls.push(c);
+                    });
+                }
+            });
+            elevationUrls = [...new Set(elevationUrls)];
+
+            let siteLayoutUrls = [];
+            data.forEach(item => {
+                if (item.site_layout_url) {
+                    item.site_layout_url.split(/[;,\r\n|]+/).forEach(url => {
+                        const c = url.trim();
+                        if (c !== "") siteLayoutUrls.push(c);
+                    });
+                }
+            });
+            siteLayoutUrls = [...new Set(siteLayoutUrls)];
+
             let tableUrls = [];
             data.forEach(item => {
                 if (item.drawing_url) {
@@ -1227,7 +1295,7 @@
             let unitMap = JSON.parse(localStorage.getItem('offline_unit_map') || "{}");
 
             // 1. Calculate total images to download
-            let totalImages = floorPlanUrls.length + isometricUrls.length + tableUrls.length + unitImageUrls.length;
+            let totalImages = floorPlanUrls.length + isometricUrls.length + tableUrls.length + unitImageUrls.length + elevationUrls.length + siteLayoutUrls.length;
             let imagesDone = 0;
 
             const updateImageProgress = () => {
@@ -1262,6 +1330,47 @@
             for (let i = 0; i < isometricUrls.length; i++) {
                 const url = isometricUrls[i];
                 const dbKey = `view_iso_${i}`;
+                const existingBlob = await getImageFromDB("villa_views", dbKey);
+                if (existingBlob && viewMap[url] === dbKey) {
+                    imagesDone++;
+                    updateImageProgress();
+                    continue;
+                }
+                updateImageProgress();
+                const blob = await downloadWithRetry(url);
+                if (blob) {
+                    await saveImageToDB("villa_views", dbKey, blob);
+                    viewMap[url] = dbKey;
+                }
+                imagesDone++;
+                updateImageProgress();
+                await new Promise(r => setTimeout(r, 10));
+            }
+            // 3b. Download Elevations
+            for (let i = 0; i < elevationUrls.length; i++) {
+                const url = elevationUrls[i];
+                const dbKey = `view_elev_${i}`;
+                const existingBlob = await getImageFromDB("villa_views", dbKey);
+                if (existingBlob && viewMap[url] === dbKey) {
+                    imagesDone++;
+                    updateImageProgress();
+                    continue;
+                }
+                updateImageProgress();
+                const blob = await downloadWithRetry(url);
+                if (blob) {
+                    await saveImageToDB("villa_views", dbKey, blob);
+                    viewMap[url] = dbKey;
+                }
+                imagesDone++;
+                updateImageProgress();
+                await new Promise(r => setTimeout(r, 10));
+            }
+
+            // 3c. Download Site Layouts
+            for (let i = 0; i < siteLayoutUrls.length; i++) {
+                const url = siteLayoutUrls[i];
+                const dbKey = `view_site_${i}`;
                 const existingBlob = await getImageFromDB("villa_views", dbKey);
                 if (existingBlob && viewMap[url] === dbKey) {
                     imagesDone++;
@@ -1331,6 +1440,7 @@
             status.style.display = 'block';
             status.style.color = "#5cb85c";
             status.innerText = "✅ Data is up to date!";
+            await loadSiteLayouts();
             showToast("Success! Data and images saved.", true);
             setTimeout(() => {
                 status.style.display = 'none';
@@ -1409,14 +1519,24 @@
                         });
                     }
                 });
-                uniqueMap.set(item.villa_type, {iso_urls: isoUrls, drawing_urls: drawings});
+                let elevations = [];
+                filtered.forEach(f => {
+                    if (f.villa_type === item.villa_type && f.elevation_url) {
+                        f.elevation_url.split(/[;,\r\n|]+/).forEach(u => {
+                            let c = u.trim();
+                            if (c !== "" && !elevations.includes(c)) elevations.push(c);
+                        });
+                    }
+                });
+                uniqueMap.set(item.villa_type, {iso_urls: isoUrls, drawing_urls: drawings, elevation_urls: elevations});
             }
         });
 
         types = Array.from(uniqueMap, ([villa_type, data]) => ({
             villa_type,
             iso_urls: data.iso_urls,
-            drawing_urls: data.drawing_urls
+            drawing_urls: data.drawing_urls,
+            elevation_urls: data.elevation_urls
         }))
             .sort((a, b) => a.villa_type.localeCompare(b.villa_type));
 
@@ -1426,6 +1546,7 @@
             option.text = item.villa_type;
             option.dataset.iso = JSON.stringify(item.iso_urls);
             option.dataset.drawings = JSON.stringify(item.drawing_urls);
+            option.dataset.elevations = JSON.stringify(item.elevation_urls);
             select.appendChild(option);
         });
         select.disabled = false;
@@ -1534,6 +1655,49 @@
             document.getElementById('villa_summary_btn_container').classList.remove('hidden');
         } else {
             document.getElementById('villa_summary_btn_container').classList.add('hidden');
+        }
+
+        const constElevRow = document.getElementById('const_elevation_row');
+        const constBox = document.getElementById('const_type_box');
+        const elevContainer = document.getElementById('elevation_container');
+
+        if (villa_no) {
+            const dataOff = await getOfflineData();
+            const filteredVilla = dataOff ? dataOff.filter(i => String(i.zone) === String(zone) && i.villa_type === villa_type && String(i.villa_no) === String(villa_no)) : [];
+            const constVal = filteredVilla.length > 0 ? (filteredVilla[0].const_type || "") : "";
+            constBox.innerText = constVal || "-";
+
+            // Elevation URLs are per villa_type (from dataset or dataOff)
+            const typeSelect = document.getElementById('villa_type');
+            const selOpt = typeSelect.options[typeSelect.selectedIndex];
+            let elevUrls = [];
+            try {
+                elevUrls = JSON.parse(selOpt.dataset.elevations || "[]");
+            } catch (e) {
+            }
+
+            elevContainer.innerHTML = '';
+            if (elevUrls && elevUrls.length > 0) {
+                elevUrls.forEach((url, index) => {
+                    const btn = document.createElement('a');
+                    btn.href = '#';
+                    btn.className = 'view-btn btn-iso';
+                    btn.innerText = elevUrls.length > 1 ? `🏢 Elev ${index + 1}` : `🏢 Elevation`;
+                    const viewMap = JSON.parse(localStorage.getItem('offline_villa_views_map') || "{}");
+                    const dbKey = viewMap[url] || url;
+                    btn.onclick = function (e) {
+                        openImageFromDB(e, 'villa_views', dbKey);
+                    };
+                    elevContainer.appendChild(btn);
+                });
+                elevContainer.classList.remove('hidden');
+            } else {
+                elevContainer.classList.add('hidden');
+            }
+
+            constElevRow.classList.remove('hidden');
+        } else {
+            constElevRow.classList.add('hidden');
         }
 
         resetDropdown('level', 'Select Level');
@@ -2212,6 +2376,46 @@
             showToast("Restore failed: " + e.message);
             document.getElementById('restoreOfflineBtn').style.display = 'block';
             document.getElementById('downloadOfflineBtn').style.display = 'block';
+        }
+    }
+
+    async function loadSiteLayouts() {
+        const dataOff = await getOfflineData();
+        const container = document.getElementById('site_layout_container');
+        if (!container) return;
+        container.innerHTML = '';
+
+        if (!dataOff || dataOff.length === 0) {
+            container.classList.add('hidden');
+            return;
+        }
+
+        let urls = [];
+        dataOff.forEach(item => {
+            if (item.site_layout_url) {
+                item.site_layout_url.split(/[;,\r\n|]+/).forEach(u => {
+                    const c = u.trim();
+                    if (c && !urls.includes(c)) urls.push(c);
+                });
+            }
+        });
+
+        if (urls.length > 0) {
+            const viewMap = JSON.parse(localStorage.getItem('offline_villa_views_map') || "{}");
+            urls.forEach((url, index) => {
+                const btn = document.createElement('a');
+                btn.href = '#';
+                btn.className = 'view-btn btn-iso';
+                btn.innerText = urls.length > 1 ? `🗺️ Site Layout ${index + 1}` : `🗺️ Site Layout`;
+                const dbKey = viewMap[url] || url;
+                btn.onclick = function (e) {
+                    openImageFromDB(e, 'villa_views', dbKey);
+                };
+                container.appendChild(btn);
+            });
+            container.classList.remove('hidden');
+        } else {
+            container.classList.add('hidden');
         }
     }
 
