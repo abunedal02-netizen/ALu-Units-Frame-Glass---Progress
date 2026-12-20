@@ -280,6 +280,17 @@
             display: none !important;
         }
 
+        #const_elevation_row {
+            display: flex;
+            gap: 8px;
+            margin-top: 10px;
+            align-items: flex-start;
+        }
+
+        #const_elevation_row.hidden {
+            display: none !important;
+        }
+
         @keyframes pulse {
             0% {
                 opacity: 1;
@@ -492,8 +503,7 @@
     </div>
 </div>
 
-<div id="const_elevation_row" class="hidden"
-     style="display: flex; gap: 8px; margin-top: 10px; align-items: flex-start;">
+<div id="const_elevation_row" class="hidden">
     <div id="const_type_box_container" style="flex: 1;">
         <label>Const. Type</label>
         <div id="const_type_box" class="readonly-box"></div>
