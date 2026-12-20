@@ -1672,30 +1672,39 @@
         const constElevRow = document.getElementById('const_elevation_row');
         const constBox = document.getElementById('const_type_box');
         const elevContainer = document.getElementById('elevation_container');
+        elevContainer.innerHTML = '';
 
         if (villa_no) {
             const dataOff = await getOfflineData();
-            const filteredVilla = dataOff ? dataOff.filter(i => String(i.zone) === String(zone) && i.villa_type === villa_type && String(i.villa_no) === String(villa_no)) : [];
-            const constVal = filteredVilla.length > 0 ? (filteredVilla[0].const_type || "") : "";
-            constBox.innerText = constVal || "-";
+            const filteredVilla = dataOff
+                ? dataOff.filter(i =>
+                    String(i.zone) === String(zone) &&
+                    i.villa_type === villa_type &&
+                    String(i.villa_no) === String(villa_no))
+                : [];
 
-            // Elevation URLs are per villa_type (from dataset or dataOff)
-            const typeSelect = document.getElementById('villa_type');
-            const selOpt = typeSelect.options[typeSelect.selectedIndex];
+            // Get unique const_type (usually one per villa_no)
+            const constVals = [...new Set(filteredVilla.map(i => (i.const_type || "").trim()).filter(Boolean))];
+            constBox.innerText = constVals.length > 0 ? constVals.join(", ") : "-";
+
+            // Collect unique elevation URLs for this specific villa_no
             let elevUrls = [];
-            try {
-                elevUrls = JSON.parse(selOpt.dataset.elevations || "[]");
-            } catch (e) {
-            }
+            filteredVilla.forEach(i => {
+                if (i.elevation_url) {
+                    i.elevation_url.split(/[;,\r\n|]+/).forEach(u => {
+                        const c = u.trim();
+                        if (c && !elevUrls.includes(c)) elevUrls.push(c);
+                    });
+                }
+            });
 
-            elevContainer.innerHTML = '';
-            if (elevUrls && elevUrls.length > 0) {
+            if (elevUrls.length > 0) {
+                const viewMap = JSON.parse(localStorage.getItem('offline_villa_views_map') || "{}");
                 elevUrls.forEach((url, index) => {
                     const btn = document.createElement('a');
                     btn.href = '#';
                     btn.className = 'view-btn btn-iso';
                     btn.innerText = elevUrls.length > 1 ? `🏢 Elev ${index + 1}` : `🏢 Elevation`;
-                    const viewMap = JSON.parse(localStorage.getItem('offline_villa_views_map') || "{}");
                     const dbKey = viewMap[url] || url;
                     btn.onclick = function (e) {
                         openImageFromDB(e, 'villa_views', dbKey);
