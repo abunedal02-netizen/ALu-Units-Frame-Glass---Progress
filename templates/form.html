@@ -768,6 +768,8 @@
         document.getElementById('details_section').classList.add('hidden');
         document.getElementById('cart_section').classList.add('hidden');
         document.getElementById('cart_list').innerHTML = '';
+        document.getElementById('const_elevation_row').classList.add('hidden');
+        document.getElementById('elevation_container').innerHTML = '';
         cart = [];
     }
 
@@ -1478,6 +1480,8 @@
         document.getElementById('details_section').classList.add('hidden');
         document.getElementById('floor_plan_container').classList.add('hidden');
         document.getElementById('villa_summary_btn_container').classList.add('hidden');
+        document.getElementById('const_elevation_row').classList.add('hidden');
+        document.getElementById('elevation_container').innerHTML = '';
         const isoC = document.getElementById('isometric_container');
         isoC.innerHTML = '';
         isoC.classList.add('hidden');
@@ -1641,6 +1645,8 @@
         document.getElementById('details_section').classList.add('hidden');
         document.getElementById('floor_plan_container').classList.add('hidden');
         document.getElementById('villa_summary_btn_container').classList.add('hidden');
+        document.getElementById('const_elevation_row').classList.add('hidden');
+        document.getElementById('elevation_container').innerHTML = '';
         if (!villa_type) return;
         const select = document.getElementById('villa_no');
         let villas = [];
