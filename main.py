@@ -1034,11 +1034,9 @@ async def export_compact_status_excel(request: Request):
     try:
         data = await request.json()
         title = data.get("title", "Status")
-        headers = data.get("headers", [])
         rows = data.get("rows", [])
         totals = data.get("totals", {})
 
-        # Detect if this is the "Zone by Villa" table (has villa_type)
         has_villa_type = any("villa_type" in r for r in rows)
 
         if has_villa_type:
@@ -1062,21 +1060,20 @@ async def export_compact_status_excel(request: Request):
         ws = wb.active
         ws.title = "Status"
 
-        # Title row
-        ws.append([title])
+        # Row 1: Title (single append)
         ws.append([title] + [""] * (len(headers) - 1))
         ws.merge_cells(start_row=1, start_column=1, end_row=1, end_column=len(headers))
         ws.cell(row=1, column=1).font = Font(bold=True, size=14)
         ws.cell(row=1, column=1).alignment = Alignment(horizontal="center")
 
-        # Header row
+        # Row 2: Header
         ws.append(headers)
         for cell in ws[2]:
             cell.font = Font(bold=True, color="FFFFFF")
             cell.fill = PatternFill(start_color="3B536B", end_color="3B536B", fill_type="solid")
             cell.alignment = Alignment(horizontal="center", vertical="center")
 
-        # Data rows
+        # Data rows (ONE loop)
         for r in rows:
             if has_villa_type:
                 row_vals = [
@@ -1100,38 +1097,36 @@ async def export_compact_status_excel(request: Request):
                     f"{r.get('percent', 0)}%",
                     r.get("status", "")
                 ]
+
             ws.append(row_vals)
-            for r in rows:
-                ...
-                ws.append(row_vals)
+            row_index = ws.max_row
 
-                status = str(r.get("status", ""))
-                row_index = ws.max_row
-                if "Done" in status:
-                    fill = PatternFill(start_color="D4EDDA", end_color="D4EDDA", fill_type="solid")
-                    font = Font(bold=True, color="155724")
-                    for c in (1, 2):
-                        ws.cell(row=row_index, column=c).fill = fill
-                        ws.cell(row=row_index, column=c).font = font
-                elif "In Progress" in status:
-                    fill = PatternFill(start_color="FFE8B3", end_color="FFE8B3", fill_type="solid")
-                    font = Font(bold=True, color="856404")
-                    for c in (1, 2):
-                        ws.cell(row=row_index, column=c).fill = fill
-                        ws.cell(row=row_index, column=c).font = font
+            status = str(r.get("status", ""))
+            if "Done" in status:
+                fill = PatternFill(start_color="D4EDDA", end_color="D4EDDA", fill_type="solid")
+                font = Font(bold=True, color="155724")
+                for c in (1, 2):
+                    ws.cell(row=row_index, column=c).fill = fill
+                    ws.cell(row=row_index, column=c).font = font
+            elif "In Progress" in status:
+                fill = PatternFill(start_color="FFE8B3", end_color="FFE8B3", fill_type="solid")
+                font = Font(bold=True, color="856404")
+                for c in (1, 2):
+                    ws.cell(row=row_index, column=c).fill = fill
+                    ws.cell(row=row_index, column=c).font = font
 
-                # Totals row
-            if has_villa_type:
-                totals_vals = [
-                    "Totals",
-                    f"{totals.get('villas', 0)} villas",
-                    totals.get("units", 0),
-                    totals.get("req_alum", 0), totals.get("inst_alum", 0),
-                    totals.get("req_gfix", 0), totals.get("inst_gfix", 0),
-                    totals.get("req_gshut", 0), totals.get("inst_gshut", 0),
-                    f"{totals.get('percent', 0)}%",
-                    totals.get("status", "")
-                ]
+        # Totals row
+        if has_villa_type:
+            totals_vals = [
+                "Totals",
+                f"{totals.get('villas', 0)} villas",
+                totals.get("units", 0),
+                totals.get("req_alum", 0), totals.get("inst_alum", 0),
+                totals.get("req_gfix", 0), totals.get("inst_gfix", 0),
+                totals.get("req_gshut", 0), totals.get("inst_gshut", 0),
+                f"{totals.get('percent', 0)}%",
+                totals.get("status", "")
+            ]
         else:
             totals_vals = [
                 "Totals",
@@ -1143,12 +1138,13 @@ async def export_compact_status_excel(request: Request):
                 f"{totals.get('percent', 0)}%",
                 totals.get("status", "")
             ]
+
         ws.append(totals_vals)
         for cell in ws[ws.max_row]:
             cell.font = Font(bold=True)
             cell.fill = PatternFill(start_color="EEF1F4", end_color="EEF1F4", fill_type="solid")
 
-        # Column widths (safe for merged cells)
+        # Column widths (safe with merged cells)
         from openpyxl.utils import get_column_letter
         for col_idx in range(1, len(headers) + 1):
             col_letter = get_column_letter(col_idx)
