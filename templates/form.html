@@ -679,8 +679,14 @@
                 <tbody id="summary_table_body"></tbody>
             </table>
         </div>
-        <button type="button" onclick="closeSummaryModal(event)" style="background: #3b536b; margin-top: 20px;">Close
-        </button>
+        <div style="display: flex; gap: 8px; margin-top: 20px;">
+            <button type="button" onclick="downloadVillaStatusAsImage()"
+                    style="flex:1; margin-top:0; padding:10px; font-size:13px; background:#5a7a9a;">⬇️ Save as Image
+            </button>
+            <button type="button" onclick="closeSummaryModal(event)"
+                    style="flex:1; margin-top:0; padding:10px; font-size:13px; background:#3b536b;">Close
+            </button>
+        </div>
     </div>
 </div>
 
@@ -2293,15 +2299,22 @@
                 return `🔴 <span style="color: #721c24; font-size: 11px;">Rem: ${req}</span>`;
             };
 
+            const isDone = (inst_alum >= unit.req_alum) && (inst_gfix >= unit.req_gfix) && (inst_gshut >= unit.req_gshut);
+            const isInProgress = (inst_alum > 0 || inst_gfix > 0 || inst_gshut > 0) && !isDone;
+
+            let rowStyle = "";
+            if (isDone) rowStyle = "background:#d4edda; color:#155724; font-weight:bold;";
+            else if (isInProgress) rowStyle = "background:#ffe8b3; color:#856404; font-weight:bold;";
+
             tbody.innerHTML += `
-                <tr>
-                    <td style="padding: 8px; border: 1px solid #ddd; font-weight: bold;">${unit.cw_code}</td>
-                    <td style="padding: 8px; border: 1px solid #ddd;">${unit.level}</td>
-                    <td style="padding: 8px; border: 1px solid #ddd;">${getStatus(unit.req_alum, inst_alum)}</td>
-                    <td style="padding: 8px; border: 1px solid #ddd;">${getStatus(unit.req_gfix, inst_gfix)}</td>
-                    <td style="padding: 8px; border: 1px solid #ddd;">${getStatus(unit.req_gshut, inst_gshut)}</td>
-                </tr>
-            `;
+                    <tr style="${rowStyle}">
+                        <td style="padding: 8px; border: 1px solid #ddd; font-weight: bold;">${unit.cw_code}</td>
+                        <td style="padding: 8px; border: 1px solid #ddd;">${unit.level}</td>
+                        <td style="padding: 8px; border: 1px solid #ddd;">${getStatus(unit.req_alum, inst_alum)}</td>
+                        <td style="padding: 8px; border: 1px solid #ddd;">${getStatus(unit.req_gfix, inst_gfix)}</td>
+                        <td style="padding: 8px; border: 1px solid #ddd;">${getStatus(unit.req_gshut, inst_gshut)}</td>
+                    </tr>
+                `;
         });
 
         // Totals rows after the loop
@@ -2326,6 +2339,49 @@
     function closeSummaryModal(event) {
         if (event) event.preventDefault();
         document.getElementById('summary-modal').style.display = 'none';
+    }
+
+    async function downloadVillaStatusAsImage() {
+        if (typeof html2canvas === "undefined") {
+            await new Promise((resolve, reject) => {
+                const s = document.createElement("script");
+                s.src = "https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js";
+                s.onload = resolve;
+                s.onerror = reject;
+                document.head.appendChild(s);
+            });
+        }
+        try {
+            showToast("Generating image... please wait");
+            const modalContent = document.querySelector('#summary-modal > div');
+            const temp = modalContent.cloneNode(true);
+
+            // remove buttons row from clone so image is clean
+            const btns = temp.querySelectorAll('button');
+            btns.forEach(b => b.parentElement.style.display = 'none');
+
+            temp.style.position = 'fixed';
+            temp.style.left = '-9999px';
+            temp.style.top = '0';
+            temp.style.maxWidth = '750px';
+            temp.style.background = '#ffffff';
+            document.body.appendChild(temp);
+
+            const canvas = await html2canvas(temp, {scale: 2, backgroundColor: "#ffffff"});
+            document.body.removeChild(temp);
+
+            const dataUrl = canvas.toDataURL("image/png");
+            const a = document.createElement("a");
+            a.href = dataUrl;
+            a.download = `villa_status_${Date.now()}.png`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            showToast("✅ Image saved!", true);
+        } catch (e) {
+            console.error("Villa status image error", e);
+            showToast("Failed to save image: " + e.message);
+        }
     }
 
     async function downloadAdminExcel(type) {
