@@ -2671,6 +2671,7 @@
             if (!groups[gKey]) {
                 groups[gKey] = {
                     label: gKey,
+                    villa_type: u.villa_type,
                     villasSet: new Set(),
                     units: 0,
                     req_alum: 0, req_gfix: 0, req_gshut: 0,
@@ -2697,6 +2698,7 @@
             const percent = reqTotal > 0 ? Math.round((instTotal / reqTotal) * 100) : 0;
             return {
                 label: g.label,
+                villa_type: g.villa_type || "",
                 villas: g.villasSet.size,
                 units: g.units,
                 req_alum: g.req_alum, inst_alum: g.inst_alum,
@@ -2731,14 +2733,18 @@
         return {rows, totals};
     }
 
-    function renderCompactTable(title, firstColHeader, rows, totals) {
-        const headers = [
-            firstColHeader, "Villas", "Units",
-            "Alum Req", "Alum Inst",
-            "Glass Fix Req", "Glass Fix Inst",
-            "Glass Shut Req", "Glass Shut Inst",
-            "%", "Status"
-        ];
+    function renderCompactTable(title, firstColHeader, rows, totals, showVillaType) {
+        const headers = showVillaType
+            ? [firstColHeader, "Villa Type", "Units",
+                "Alum Req", "Alum Inst",
+                "Glass Fix Req", "Glass Fix Inst",
+                "Glass Shut Req", "Glass Shut Inst",
+                "%", "Status"]
+            : [firstColHeader, "Villas", "Units",
+                "Alum Req", "Alum Inst",
+                "Glass Fix Req", "Glass Fix Inst",
+                "Glass Shut Req", "Glass Shut Inst",
+                "%", "Status"];
 
         let html = `<table class="compact-status-table"><thead><tr>`;
         headers.forEach(h => html += `<th>${h}</th>`);
@@ -2747,7 +2753,7 @@
         rows.forEach(r => {
             html += `<tr>
                     <td><strong>${r.label}</strong></td>
-                    <td>${r.villas}</td>
+                    <td>${showVillaType ? (r.villa_type || "") : r.villas}</td>
                     <td>${r.units}</td>
                     <td>${r.req_alum}</td>
                     <td>${r.inst_alum}</td>
@@ -2762,7 +2768,7 @@
 
         html += `<tr class="totals-row">
                 <td>Totals</td>
-                <td>${totals.villas}</td>
+                <td>${showVillaType ? "" : totals.villas}</td>
                 <td>${totals.units}</td>
                 <td>${totals.req_alum}</td>
                 <td>${totals.inst_alum}</td>
@@ -2800,7 +2806,7 @@
         const aggMode = mode === "villa" ? "villa" : (mode === "type" ? "type" : "const");
 
         const {rows, totals} = aggregateStatus(master, progress, aggMode, zone, null);
-        renderCompactTable(titles[mode], firstCols[mode], rows, totals);
+        renderCompactTable(titles[mode], firstCols[mode], rows, totals, mode === "villa");
     }
 
     async function openProjectStatus(mode) {

@@ -1039,6 +1039,26 @@ async def export_compact_status_excel(request: Request):
         rows = data.get("rows", [])
         totals = data.get("totals", {})
 
+        # Detect if this is the "Zone by Villa" table (has villa_type)
+        has_villa_type = any("villa_type" in r for r in rows)
+
+        if has_villa_type:
+            headers = [
+                "Villa No", "Villa Type", "Units",
+                "Alum Req", "Alum Inst",
+                "Glass Fix Req", "Glass Fix Inst",
+                "Glass Shut Req", "Glass Shut Inst",
+                "%", "Status"
+            ]
+        else:
+            headers = [
+                "Group", "Villas", "Units",
+                "Alum Req", "Alum Inst",
+                "Glass Fix Req", "Glass Fix Inst",
+                "Glass Shut Req", "Glass Shut Inst",
+                "%", "Status"
+            ]
+
         wb = Workbook()
         ws = wb.active
         ws.title = "Status"
@@ -1058,35 +1078,52 @@ async def export_compact_status_excel(request: Request):
 
         # Data rows
         for r in rows:
-            row_vals = [
-                r.get("label", ""),
-                r.get("villas", 0),
-                r.get("units", 0),
-                r.get("req_alum", 0),
-                r.get("inst_alum", 0),
-                r.get("req_gfix", 0),
-                r.get("inst_gfix", 0),
-                r.get("req_gshut", 0),
-                r.get("inst_gshut", 0),
-                f"{r.get('percent', 0)}%",
-                r.get("status", "")
-            ]
+            if has_villa_type:
+                row_vals = [
+                    r.get("label", ""),
+                    r.get("villa_type", ""),
+                    r.get("units", 0),
+                    r.get("req_alum", 0), r.get("inst_alum", 0),
+                    r.get("req_gfix", 0), r.get("inst_gfix", 0),
+                    r.get("req_gshut", 0), r.get("inst_gshut", 0),
+                    f"{r.get('percent', 0)}%",
+                    r.get("status", "")
+                ]
+            else:
+                row_vals = [
+                    r.get("label", ""),
+                    r.get("villas", 0),
+                    r.get("units", 0),
+                    r.get("req_alum", 0), r.get("inst_alum", 0),
+                    r.get("req_gfix", 0), r.get("inst_gfix", 0),
+                    r.get("req_gshut", 0), r.get("inst_gshut", 0),
+                    f"{r.get('percent', 0)}%",
+                    r.get("status", "")
+                ]
             ws.append(row_vals)
 
         # Totals row
-        totals_vals = [
-            "Totals",
-            totals.get("villas", 0),
-            totals.get("units", 0),
-            totals.get("req_alum", 0),
-            totals.get("inst_alum", 0),
-            totals.get("req_gfix", 0),
-            totals.get("inst_gfix", 0),
-            totals.get("req_gshut", 0),
-            totals.get("inst_gshut", 0),
-            f"{totals.get('percent', 0)}%",
-            totals.get("status", "")
-        ]
+        if has_villa_type:
+            totals_vals = [
+                "Totals", "",
+                totals.get("units", 0),
+                totals.get("req_alum", 0), totals.get("inst_alum", 0),
+                totals.get("req_gfix", 0), totals.get("inst_gfix", 0),
+                totals.get("req_gshut", 0), totals.get("inst_gshut", 0),
+                f"{totals.get('percent', 0)}%",
+                totals.get("status", "")
+            ]
+        else:
+            totals_vals = [
+                "Totals",
+                totals.get("villas", 0),
+                totals.get("units", 0),
+                totals.get("req_alum", 0), totals.get("inst_alum", 0),
+                totals.get("req_gfix", 0), totals.get("inst_gfix", 0),
+                totals.get("req_gshut", 0), totals.get("inst_gshut", 0),
+                f"{totals.get('percent', 0)}%",
+                totals.get("status", "")
+            ]
         ws.append(totals_vals)
         for cell in ws[ws.max_row]:
             cell.font = Font(bold=True)
@@ -1110,7 +1147,7 @@ async def export_compact_status_excel(request: Request):
         return StreamingResponse(
             output,
             media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-            headers={"Content-Disposition": f"attachment; filename=status_export.xlsx"}
+            headers={"Content-Disposition": "attachment; filename=status_export.xlsx"}
         )
     except Exception as e:
         traceback.print_exc()
