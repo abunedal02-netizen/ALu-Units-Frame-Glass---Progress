@@ -8,9 +8,8 @@ import psycopg2
 from datetime import date
 import io
 from openpyxl import Workbook
-from openpyxl.styles import Font, PatternFill
+from openpyxl.styles import Font, PatternFill , Alignment
 import traceback
-from openpyxl.styles import Font, PatternFill, Alignment
 
 app = FastAPI()
 templates = Jinja2Templates(directory="templates")
@@ -1065,6 +1064,7 @@ async def export_compact_status_excel(request: Request):
 
         # Title row
         ws.append([title])
+        ws.append([title] + [""] * (len(headers) - 1))
         ws.merge_cells(start_row=1, start_column=1, end_row=1, end_column=len(headers))
         ws.cell(row=1, column=1).font = Font(bold=True, size=14)
         ws.cell(row=1, column=1).alignment = Alignment(horizontal="center")

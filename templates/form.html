@@ -2768,7 +2768,7 @@
 
         html += `<tr class="totals-row">
                 <td>Totals</td>
-                <td>${showVillaType ? "" : totals.villas}</td>
+                <td>${showVillaType ? (totals.villas + " villas") : totals.villas}</td>
                 <td>${totals.units}</td>
                 <td>${totals.req_alum}</td>
                 <td>${totals.inst_alum}</td>
@@ -2833,8 +2833,6 @@
             showToast("No table to save.");
             return;
         }
-
-        // Load html2canvas once if not already loaded
         if (typeof html2canvas === "undefined") {
             await new Promise((resolve, reject) => {
                 const s = document.createElement("script");
@@ -2844,13 +2842,26 @@
                 document.head.appendChild(s);
             });
         }
-
         try {
             showToast("Generating image... please wait");
             const wrapper = document.getElementById('compact-status-table-wrapper');
-            const canvas = await html2canvas(wrapper, {scale: 2, backgroundColor: "#ffffff"});
-            const dataUrl = canvas.toDataURL("image/png");
 
+            // Build temporary container with title + table
+            const temp = document.createElement('div');
+            temp.style.background = '#ffffff';
+            temp.style.padding = '14px';
+            temp.style.fontFamily = 'Segoe UI, Tahoma, sans-serif';
+            temp.innerHTML = `<h3 style="margin:0 0 12px 0; color:#2b3a4a; font-size:16px;">${lastCompactStatus.title}</h3>`;
+            temp.appendChild(wrapper.cloneNode(true));
+            temp.style.position = 'fixed';
+            temp.style.left = '-9999px';
+            temp.style.top = '0';
+            document.body.appendChild(temp);
+
+            const canvas = await html2canvas(temp, {scale: 2, backgroundColor: "#ffffff"});
+            document.body.removeChild(temp);
+
+            const dataUrl = canvas.toDataURL("image/png");
             const a = document.createElement("a");
             a.href = dataUrl;
             a.download = `status_${Date.now()}.png`;
