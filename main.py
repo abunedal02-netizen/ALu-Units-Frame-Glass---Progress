@@ -8,7 +8,7 @@ import psycopg2
 from datetime import date
 import io
 from openpyxl import Workbook
-from openpyxl.styles import Font, PatternFill , Alignment
+from openpyxl.styles import Font, PatternFill, Alignment
 import traceback
 
 app = FastAPI()
@@ -1129,16 +1129,17 @@ async def export_compact_status_excel(request: Request):
             cell.font = Font(bold=True)
             cell.fill = PatternFill(start_color="EEF1F4", end_color="EEF1F4", fill_type="solid")
 
-        # Column widths
-        for col in ws.columns:
+        # Column widths (safe for merged cells)
+        from openpyxl.utils import get_column_letter
+        for col_idx in range(1, len(headers) + 1):
+            col_letter = get_column_letter(col_idx)
             max_len = 0
-            col_letter = col[0].column_letter
-            for cell in col:
-                try:
-                    if len(str(cell.value)) > max_len:
-                        max_len = len(str(cell.value))
-                except:
-                    pass
+            for row_idx in range(2, ws.max_row + 1):
+                cell = ws.cell(row=row_idx, column=col_idx)
+                if cell.value is not None:
+                    val_len = len(str(cell.value))
+                    if val_len > max_len:
+                        max_len = val_len
             ws.column_dimensions[col_letter].width = max_len + 3
 
         output = io.BytesIO()
