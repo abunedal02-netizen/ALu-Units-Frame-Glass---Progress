@@ -418,6 +418,12 @@
         #compact-status-modal > div {
             background: #fff;
         }
+
+        #project_status_row.hidden,
+        #zone_status_row.hidden {
+            display: none !important;
+        }
+
     </style>
 </head>
 <body>
@@ -759,8 +765,8 @@
         if (teamLeaderInput) {
             teamLeaderInput.addEventListener('input', function () {
                 const adminPanel = document.getElementById('adminPanel');
-                const projectStatusRow = document.getElementById('project_status_row');
-                const zoneStatusRow = document.getElementById('zone_status_row');
+                document.getElementById('project_status_row').classList.add('hidden');
+                document.getElementById('zone_status_row').classList.add('hidden');
                 const zoneVal = document.getElementById('zone').value;
 
                 if (this.value.trim() === ADMIN_PASSWORD) {
