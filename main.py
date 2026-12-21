@@ -1101,18 +1101,37 @@ async def export_compact_status_excel(request: Request):
                     r.get("status", "")
                 ]
             ws.append(row_vals)
+            for r in rows:
+                ...
+                ws.append(row_vals)
 
-        # Totals row
-        if has_villa_type:
-            totals_vals = [
-                "Totals", "",
-                totals.get("units", 0),
-                totals.get("req_alum", 0), totals.get("inst_alum", 0),
-                totals.get("req_gfix", 0), totals.get("inst_gfix", 0),
-                totals.get("req_gshut", 0), totals.get("inst_gshut", 0),
-                f"{totals.get('percent', 0)}%",
-                totals.get("status", "")
-            ]
+                status = str(r.get("status", ""))
+                row_index = ws.max_row
+                if "Done" in status:
+                    fill = PatternFill(start_color="D4EDDA", end_color="D4EDDA", fill_type="solid")
+                    font = Font(bold=True, color="155724")
+                    for c in (1, 2):
+                        ws.cell(row=row_index, column=c).fill = fill
+                        ws.cell(row=row_index, column=c).font = font
+                elif "In Progress" in status:
+                    fill = PatternFill(start_color="FFE8B3", end_color="FFE8B3", fill_type="solid")
+                    font = Font(bold=True, color="856404")
+                    for c in (1, 2):
+                        ws.cell(row=row_index, column=c).fill = fill
+                        ws.cell(row=row_index, column=c).font = font
+
+                # Totals row
+            if has_villa_type:
+                totals_vals = [
+                    "Totals",
+                    f"{totals.get('villas', 0)} villas",
+                    totals.get("units", 0),
+                    totals.get("req_alum", 0), totals.get("inst_alum", 0),
+                    totals.get("req_gfix", 0), totals.get("inst_gfix", 0),
+                    totals.get("req_gshut", 0), totals.get("inst_gshut", 0),
+                    f"{totals.get('percent', 0)}%",
+                    totals.get("status", "")
+                ]
         else:
             totals_vals = [
                 "Totals",

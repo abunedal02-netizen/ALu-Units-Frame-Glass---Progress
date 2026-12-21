@@ -2751,9 +2751,18 @@
         html += `</tr></thead><tbody>`;
 
         rows.forEach(r => {
+            let firstCellsStyle = "";
+            if (r.status.includes("Done")) {
+                firstCellsStyle = "background:#d4edda; color:#155724; font-weight:bold;";
+            } else if (r.status.includes("In Progress")) {
+                firstCellsStyle = "background:#ffe8b3; color:#856404; font-weight:bold;";
+            } else {
+                firstCellsStyle = ""; // Not Started -> no highlight
+            }
+
             html += `<tr>
-                    <td><strong>${r.label}</strong></td>
-                    <td>${showVillaType ? (r.villa_type || "") : r.villas}</td>
+                    <td style="${firstCellsStyle}"><strong>${r.label}</strong></td>
+                    <td style="${firstCellsStyle}">${showVillaType ? (r.villa_type || "") : r.villas}</td>
                     <td>${r.units}</td>
                     <td>${r.req_alum}</td>
                     <td>${r.inst_alum}</td>
