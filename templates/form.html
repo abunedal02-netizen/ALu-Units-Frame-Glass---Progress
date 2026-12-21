@@ -762,11 +762,16 @@
 
     document.addEventListener('DOMContentLoaded', () => {
         const teamLeaderInput = document.getElementById('team_leader');
+        const projectStatusRow = document.getElementById('project_status_row');
+        const zoneStatusRow = document.getElementById('zone_status_row');
+
+        // Hide initially
+        projectStatusRow.classList.add('hidden');
+        zoneStatusRow.classList.add('hidden');
+
         if (teamLeaderInput) {
             teamLeaderInput.addEventListener('input', function () {
                 const adminPanel = document.getElementById('adminPanel');
-                document.getElementById('project_status_row').classList.add('hidden');
-                document.getElementById('zone_status_row').classList.add('hidden');
                 const zoneVal = document.getElementById('zone').value;
 
                 if (this.value.trim() === ADMIN_PASSWORD) {
