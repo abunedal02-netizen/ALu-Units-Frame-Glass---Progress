@@ -10,6 +10,7 @@ import io
 from openpyxl import Workbook
 from openpyxl.styles import Font, PatternFill
 import traceback
+from openpyxl.styles import Font, PatternFill, Alignment
 
 app = FastAPI()
 templates = Jinja2Templates(directory="templates")
@@ -1027,3 +1028,90 @@ def export_bal_villa_excel(zone: str, villa_type: str, villa_no: str):
     output.seek(0)
     return StreamingResponse(output, media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
                              headers={"Content-Disposition": f"attachment; filename=Villa_{villa_no}_BAL_Status.xlsx"})
+
+
+@app.post("/api/export-compact-status-excel")
+async def export_compact_status_excel(request: Request):
+    try:
+        data = await request.json()
+        title = data.get("title", "Status")
+        headers = data.get("headers", [])
+        rows = data.get("rows", [])
+        totals = data.get("totals", {})
+
+        wb = Workbook()
+        ws = wb.active
+        ws.title = "Status"
+
+        # Title row
+        ws.append([title])
+        ws.merge_cells(start_row=1, start_column=1, end_row=1, end_column=len(headers))
+        ws.cell(row=1, column=1).font = Font(bold=True, size=14)
+        ws.cell(row=1, column=1).alignment = Alignment(horizontal="center")
+
+        # Header row
+        ws.append(headers)
+        for cell in ws[2]:
+            cell.font = Font(bold=True, color="FFFFFF")
+            cell.fill = PatternFill(start_color="3B536B", end_color="3B536B", fill_type="solid")
+            cell.alignment = Alignment(horizontal="center", vertical="center")
+
+        # Data rows
+        for r in rows:
+            row_vals = [
+                r.get("label", ""),
+                r.get("villas", 0),
+                r.get("units", 0),
+                r.get("req_alum", 0),
+                r.get("inst_alum", 0),
+                r.get("req_gfix", 0),
+                r.get("inst_gfix", 0),
+                r.get("req_gshut", 0),
+                r.get("inst_gshut", 0),
+                f"{r.get('percent', 0)}%",
+                r.get("status", "")
+            ]
+            ws.append(row_vals)
+
+        # Totals row
+        totals_vals = [
+            "Totals",
+            totals.get("villas", 0),
+            totals.get("units", 0),
+            totals.get("req_alum", 0),
+            totals.get("inst_alum", 0),
+            totals.get("req_gfix", 0),
+            totals.get("inst_gfix", 0),
+            totals.get("req_gshut", 0),
+            totals.get("inst_gshut", 0),
+            f"{totals.get('percent', 0)}%",
+            totals.get("status", "")
+        ]
+        ws.append(totals_vals)
+        for cell in ws[ws.max_row]:
+            cell.font = Font(bold=True)
+            cell.fill = PatternFill(start_color="EEF1F4", end_color="EEF1F4", fill_type="solid")
+
+        # Column widths
+        for col in ws.columns:
+            max_len = 0
+            col_letter = col[0].column_letter
+            for cell in col:
+                try:
+                    if len(str(cell.value)) > max_len:
+                        max_len = len(str(cell.value))
+                except:
+                    pass
+            ws.column_dimensions[col_letter].width = max_len + 3
+
+        output = io.BytesIO()
+        wb.save(output)
+        output.seek(0)
+        return StreamingResponse(
+            output,
+            media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            headers={"Content-Disposition": f"attachment; filename=status_export.xlsx"}
+        )
+    except Exception as e:
+        traceback.print_exc()
+        return JSONResponse(content={"status": "error", "message": str(e)}, status_code=500)

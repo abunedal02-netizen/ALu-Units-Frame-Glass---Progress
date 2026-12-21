@@ -384,6 +384,40 @@
             font-weight: bold;
             box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
         }
+
+        .compact-status-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 12px;
+            text-align: left;
+        }
+
+        .compact-status-table th,
+        .compact-status-table td {
+            padding: 6px 8px;
+            border: 1px solid #ddd;
+            white-space: nowrap;
+        }
+
+        .compact-status-table th {
+            background-color: #3b536b;
+            color: #fff;
+            font-weight: bold;
+        }
+
+        .compact-status-table .totals-row td {
+            background-color: #eef1f4;
+            font-weight: bold;
+        }
+
+        #compact-status-table-wrapper {
+            overflow-x: auto;
+            background: #fff;
+        }
+
+        #compact-status-modal > div {
+            background: #fff;
+        }
     </style>
 </head>
 <body>
@@ -437,6 +471,18 @@
 
 <div id="site_layout_container" class="hidden" style="display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px;"></div>
 
+<div id="project_status_row" class="hidden" style="display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px;">
+    <button type="button" onclick="openProjectStatus('zone')" class="view-btn btn-floor"
+            style="flex:1; min-width:120px; margin-top:0; padding:10px; font-size:13px;">📊 Project by Zone
+    </button>
+    <button type="button" onclick="openProjectStatus('type')" class="view-btn btn-floor"
+            style="flex:1; min-width:120px; margin-top:0; padding:10px; font-size:13px;">📊 Project by Type
+    </button>
+    <button type="button" onclick="openProjectStatus('const')" class="view-btn btn-floor"
+            style="flex:1; min-width:120px; margin-top:0; padding:10px; font-size:13px;">📊 Project by Const.
+    </button>
+</div>
+
 <label>Team Leader Name</label>
 <input type="text" id="team_leader" required placeholder="Enter your name">
 
@@ -478,6 +524,18 @@
     <option value="4">Zone 4</option>
     <option value="5">Zone 5</option>
 </select>
+
+<div id="zone_status_row" class="hidden" style="display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px;">
+    <button type="button" onclick="openZoneStatus('villa')" class="view-btn btn-floor"
+            style="flex:1; min-width:120px; margin-top:0; padding:10px; font-size:13px;">📊 Zone by Villa
+    </button>
+    <button type="button" onclick="openZoneStatus('type')" class="view-btn btn-floor"
+            style="flex:1; min-width:120px; margin-top:0; padding:10px; font-size:13px;">📊 Zone by Type
+    </button>
+    <button type="button" onclick="openZoneStatus('const')" class="view-btn btn-floor"
+            style="flex:1; min-width:120px; margin-top:0; padding:10px; font-size:13px;">📊 Zone by Const.
+    </button>
+</div>
 
 <label>2. Villa Type</label>
 <select id="villa_type" required onchange="onVillaTypeChange()" disabled>
@@ -620,6 +678,27 @@
     </div>
 </div>
 
+<!-- Compact Status Modal (Zone/Project) -->
+<div id="compact-status-modal"
+     style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); z-index: 10001; overflow-y: auto; padding: 20px;">
+    <div style="background: white; max-width: 750px; margin: 20px auto; padding: 20px; border-radius: 8px;">
+        <h3 id="compact-status-title"
+            style="margin-top: 0; color: #2b3a4a; border-bottom: 2px solid #eee; padding-bottom: 10px;">📊 Status</h3>
+        <div id="compact-status-table-wrapper" style="overflow-x: auto;"></div>
+        <div style="display: flex; gap: 8px; margin-top: 15px;">
+            <button type="button" onclick="downloadStatusAsImage()"
+                    style="flex:1; margin-top:0; padding:10px; font-size:13px; background:#5a7a9a;">⬇️ Save as Image
+            </button>
+            <button type="button" onclick="downloadStatusAsExcel()"
+                    style="flex:1; margin-top:0; padding:10px; font-size:13px; background:#5cb85c;">⬇️ Save as Excel
+            </button>
+            <button type="button" onclick="closeCompactStatusModal(event)"
+                    style="flex:1; margin-top:0; padding:10px; font-size:13px; background:#3b536b;">Close
+            </button>
+        </div>
+    </div>
+</div>
+
 <script>
     // --- SPLASH SCREEN ---
     window.addEventListener('load', () => {
@@ -680,13 +759,21 @@
         if (teamLeaderInput) {
             teamLeaderInput.addEventListener('input', function () {
                 const adminPanel = document.getElementById('adminPanel');
+                const projectStatusRow = document.getElementById('project_status_row');
+                const zoneStatusRow = document.getElementById('zone_status_row');
+                const zoneVal = document.getElementById('zone').value;
+
                 if (this.value.trim() === ADMIN_PASSWORD) {
                     adminPanel.classList.remove('hidden');
+                    projectStatusRow.classList.remove('hidden');
+                    if (zoneVal) zoneStatusRow.classList.remove('hidden');
                     checkAdminNotifications();
-                    this.type = 'password'; // mask to dots after matching
+                    this.type = 'password';
                 } else {
                     adminPanel.classList.add('hidden');
-                    this.type = 'text'; // back to normal text when not matching
+                    projectStatusRow.classList.add('hidden');
+                    zoneStatusRow.classList.add('hidden');
+                    this.type = 'text';
                 }
             });
         }
@@ -780,6 +867,8 @@
         document.getElementById('cart_list').innerHTML = '';
         document.getElementById('const_elevation_row').classList.add('hidden');
         document.getElementById('elevation_container').innerHTML = '';
+        document.getElementById('zone_status_row').classList.add('hidden');
+        document.getElementById('project_status_row').classList.add('hidden');
         cart = [];
     }
 
@@ -1482,6 +1571,13 @@
 
     async function loadVillaTypes() {
         const zone = document.getElementById('zone').value;
+        const zoneStatusRow = document.getElementById('zone_status_row');
+        const isAdmin = (document.getElementById('team_leader').value.trim() === ADMIN_PASSWORD);
+        if (zone && isAdmin) {
+            zoneStatusRow.classList.remove('hidden');
+        } else {
+            zoneStatusRow.classList.add('hidden');
+        }
         resetDropdown('villa_type', 'Select Type');
         resetDropdown('villa_no', 'Select Villa');
         resetDropdown('level', 'Select Level');
@@ -2486,6 +2582,298 @@
             container.classList.remove('hidden');
         } else {
             container.classList.add('hidden');
+        }
+    }
+
+    // ==========================================
+    // ZONE / PROJECT COMPACT STATUS (ALU)
+    // ==========================================
+
+    let lastCompactStatus = null; // { title, headers, rows, totals }
+
+    async function loadLocalStatusData() {
+        const database = await dbPromise;
+        const master = await getOfflineData();
+        const allRecords = await new Promise((resolve, reject) => {
+            const tx = database.transaction("progress_summary", "readonly");
+            const req = tx.objectStore("progress_summary").get("all_progress_records");
+            req.onsuccess = (e) => resolve(e.target.result || []);
+            req.onerror = (e) => reject(e.target.error);
+        });
+        return {master: master || [], progress: allRecords || []};
+    }
+
+    function buildUnitKey(zone, villa_type, villa_no, level, cw_code) {
+        return `${zone}|${villa_type}|${villa_no}|${level}|${cw_code}`;
+    }
+
+    function calcStatus(reqTotal, instTotal) {
+        if (instTotal >= reqTotal && reqTotal > 0) return "🟢 Done";
+        if (instTotal === 0) return "🔴 Not Started";
+        return "🟠 In Progress";
+    }
+
+    // Compute aggregated groups
+    // mode: 'zone' | 'type' | 'const' | 'villa' | 'villa_type' | 'const_type'
+    function aggregateStatus(master, progress, mode, filterZone, filterVillaType) {
+        // Sum installed per unit key
+        const instMap = {};
+        progress.forEach(p => {
+            if (!filterZone || String(p.zone) === String(filterZone)) {
+                const key = buildUnitKey(p.zone, p.villa_type, p.villa_no, p.level, p.cw_code);
+                if (!instMap[key]) instMap[key] = {alum: 0, gfix: 0, gshut: 0};
+                instMap[key].alum += Number(p.alum_inst || 0);
+                instMap[key].gfix += Number(p.glass_fixed_inst || 0);
+                instMap[key].gshut += Number(p.glass_shutter_inst || 0);
+            }
+        });
+
+        // Build unique unit list from master
+        const unitsMap = {};
+        master.forEach(m => {
+            if (filterZone && String(m.zone) !== String(filterZone)) return;
+            if (filterVillaType && m.villa_type !== filterVillaType) return;
+            const key = buildUnitKey(m.zone, m.villa_type, m.villa_no, m.level, m.cw_code);
+            if (!unitsMap[key]) {
+                unitsMap[key] = {
+                    zone: m.zone, villa_type: m.villa_type, villa_no: m.villa_no,
+                    level: m.level, cw_code: m.cw_code,
+                    const_type: (m.const_type || "").trim() || "-",
+                    req_alum: Number(m.alum_req || 0),
+                    req_gfix: Number(m.glass_fixed_req || 0),
+                    req_gshut: Number(m.glass_shutter_req || 0)
+                };
+            }
+        });
+
+        // Group
+        const groups = {};
+        Object.values(unitsMap).forEach(u => {
+            let gKey = "";
+            if (mode === 'villa') gKey = `${u.villa_no}`;
+            else if (mode === 'type') gKey = u.villa_type;
+            else if (mode === 'const') gKey = u.const_type;
+            else if (mode === 'zone') gKey = u.zone;
+            else if (mode === 'villa_type') gKey = u.villa_type;
+            else if (mode === 'const_type') gKey = u.const_type;
+
+            if (!groups[gKey]) {
+                groups[gKey] = {
+                    label: gKey,
+                    villasSet: new Set(),
+                    units: 0,
+                    req_alum: 0, req_gfix: 0, req_gshut: 0,
+                    inst_alum: 0, inst_gfix: 0, inst_gshut: 0
+                };
+            }
+            const g = groups[gKey];
+            g.villasSet.add(u.villa_no);
+            g.units += 1;
+            g.req_alum += u.req_alum;
+            g.req_gfix += u.req_gfix;
+            g.req_gshut += u.req_gshut;
+
+            const key = buildUnitKey(u.zone, u.villa_type, u.villa_no, u.level, u.cw_code);
+            const inst = instMap[key] || {alum: 0, gfix: 0, gshut: 0};
+            g.inst_alum += Math.min(inst.alum, u.req_alum);
+            g.inst_gfix += Math.min(inst.gfix, u.req_gfix);
+            g.inst_gshut += Math.min(inst.gshut, u.req_gshut);
+        });
+
+        const rows = Object.values(groups).map(g => {
+            const reqTotal = g.req_alum + g.req_gfix + g.req_gshut;
+            const instTotal = g.inst_alum + g.inst_gfix + g.inst_gshut;
+            const percent = reqTotal > 0 ? Math.round((instTotal / reqTotal) * 100) : 0;
+            return {
+                label: g.label,
+                villas: g.villasSet.size,
+                units: g.units,
+                req_alum: g.req_alum, inst_alum: g.inst_alum,
+                req_gfix: g.req_gfix, inst_gfix: g.inst_gfix,
+                req_gshut: g.req_gshut, inst_gshut: g.inst_gshut,
+                percent,
+                status: calcStatus(reqTotal, instTotal)
+            };
+        });
+
+        // Sort by label
+        rows.sort((a, b) => String(a.label).localeCompare(String(b.label), undefined, {numeric: true}));
+
+        // Totals
+        const totals = rows.reduce((acc, r) => {
+            acc.villas += r.villas;
+            acc.units += r.units;
+            acc.req_alum += r.req_alum;
+            acc.inst_alum += r.inst_alum;
+            acc.req_gfix += r.req_gfix;
+            acc.inst_gfix += r.inst_gfix;
+            acc.req_gshut += r.req_gshut;
+            acc.inst_gshut += r.inst_gshut;
+            return acc;
+        }, {villas: 0, units: 0, req_alum: 0, inst_alum: 0, req_gfix: 0, inst_gfix: 0, req_gshut: 0, inst_gshut: 0});
+
+        const totReq = totals.req_alum + totals.req_gfix + totals.req_gshut;
+        const totInst = totals.inst_alum + totals.inst_gfix + totals.inst_gshut;
+        totals.percent = totReq > 0 ? Math.round((totInst / totReq) * 100) : 0;
+        totals.status = calcStatus(totReq, totInst);
+
+        return {rows, totals};
+    }
+
+    function renderCompactTable(title, firstColHeader, rows, totals) {
+        const headers = [
+            firstColHeader, "Villas", "Units",
+            "Alum Req", "Alum Inst",
+            "Glass Fix Req", "Glass Fix Inst",
+            "Glass Shut Req", "Glass Shut Inst",
+            "%", "Status"
+        ];
+
+        let html = `<table class="compact-status-table"><thead><tr>`;
+        headers.forEach(h => html += `<th>${h}</th>`);
+        html += `</tr></thead><tbody>`;
+
+        rows.forEach(r => {
+            html += `<tr>
+                    <td><strong>${r.label}</strong></td>
+                    <td>${r.villas}</td>
+                    <td>${r.units}</td>
+                    <td>${r.req_alum}</td>
+                    <td>${r.inst_alum}</td>
+                    <td>${r.req_gfix}</td>
+                    <td>${r.inst_gfix}</td>
+                    <td>${r.req_gshut}</td>
+                    <td>${r.inst_gshut}</td>
+                    <td><strong>${r.percent}%</strong></td>
+                    <td>${r.status}</td>
+                </tr>`;
+        });
+
+        html += `<tr class="totals-row">
+                <td>Totals</td>
+                <td>${totals.villas}</td>
+                <td>${totals.units}</td>
+                <td>${totals.req_alum}</td>
+                <td>${totals.inst_alum}</td>
+                <td>${totals.req_gfix}</td>
+                <td>${totals.inst_gfix}</td>
+                <td>${totals.req_gshut}</td>
+                <td>${totals.inst_gshut}</td>
+                <td><strong>${totals.percent}%</strong></td>
+                <td>${totals.status}</td>
+            </tr>`;
+
+        html += `</tbody></table>`;
+
+        document.getElementById('compact-status-title').innerText = title;
+        document.getElementById('compact-status-table-wrapper').innerHTML = html;
+        document.getElementById('compact-status-modal').style.display = 'block';
+
+        lastCompactStatus = {title, headers, rows, totals};
+    }
+
+    async function openZoneStatus(mode) {
+        const zone = document.getElementById('zone').value;
+        if (!zone) {
+            showToast("Select a Zone first.");
+            return;
+        }
+
+        const {master, progress} = await loadLocalStatusData();
+        const titles = {
+            villa: `📊 Zone Status — Zone ${zone} (By Villa)`,
+            type: `📊 Zone Status — Zone ${zone} (By Type)`,
+            const: `📊 Zone Status — Zone ${zone} (By Const. Type)`
+        };
+        const firstCols = {villa: "Villa No", type: "Villa Type", const: "Const. Type"};
+        const aggMode = mode === "villa" ? "villa" : (mode === "type" ? "type" : "const");
+
+        const {rows, totals} = aggregateStatus(master, progress, aggMode, zone, null);
+        renderCompactTable(titles[mode], firstCols[mode], rows, totals);
+    }
+
+    async function openProjectStatus(mode) {
+        const {master, progress} = await loadLocalStatusData();
+        const titles = {
+            zone: "📊 Project Status (By Zone)",
+            type: "📊 Project Status (By Type)",
+            const: "📊 Project Status (By Const. Type)"
+        };
+        const firstCols = {zone: "Zone", type: "Villa Type", const: "Const. Type"};
+        const aggMode = mode === "zone" ? "zone" : (mode === "type" ? "villa_type" : "const_type");
+
+        const {rows, totals} = aggregateStatus(master, progress, aggMode, null, null);
+        renderCompactTable(titles[mode], firstCols[mode], rows, totals);
+    }
+
+    function closeCompactStatusModal(event) {
+        if (event) event.preventDefault();
+        document.getElementById('compact-status-modal').style.display = 'none';
+    }
+
+    async function downloadStatusAsImage() {
+        if (!lastCompactStatus) {
+            showToast("No table to save.");
+            return;
+        }
+
+        // Load html2canvas once if not already loaded
+        if (typeof html2canvas === "undefined") {
+            await new Promise((resolve, reject) => {
+                const s = document.createElement("script");
+                s.src = "https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js";
+                s.onload = resolve;
+                s.onerror = reject;
+                document.head.appendChild(s);
+            });
+        }
+
+        try {
+            showToast("Generating image... please wait");
+            const wrapper = document.getElementById('compact-status-table-wrapper');
+            const canvas = await html2canvas(wrapper, {scale: 2, backgroundColor: "#ffffff"});
+            const dataUrl = canvas.toDataURL("image/png");
+
+            const a = document.createElement("a");
+            a.href = dataUrl;
+            a.download = `status_${Date.now()}.png`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            showToast("✅ Image saved!", true);
+        } catch (e) {
+            console.error("Image save error", e);
+            showToast("Failed to save image: " + e.message);
+        }
+    }
+
+    async function downloadStatusAsExcel() {
+        if (!lastCompactStatus) {
+            showToast("No table to save.");
+            return;
+        }
+        showToast("Generating Excel... please wait");
+        try {
+            const res = await fetch("/api/export-compact-status-excel", {
+                method: "POST",
+                headers: {"Content-Type": "application/json"},
+                body: JSON.stringify(lastCompactStatus)
+            });
+            if (!res.ok) throw new Error(`Server returned ${res.status}`);
+            const blob = await res.blob();
+
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = `status_${Date.now()}.xlsx`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            setTimeout(() => URL.revokeObjectURL(url), 3000);
+            showToast("✅ Excel saved!", true);
+        } catch (e) {
+            console.error("Excel save error", e);
+            showToast("Failed to save Excel: " + e.message);
         }
     }
 
