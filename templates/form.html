@@ -588,6 +588,11 @@
                 style="margin-top: 0; padding: 10px; font-size: 13px;">📊 Villa Status
         </button>
     </div>
+    <div id="villa_summary_by_type_btn_container" class="hidden" style="flex: 1;">
+        <button type="button" onclick="openVillaSummaryByType()" class="view-btn btn-floor"
+                style="margin-top: 0; padding: 10px; font-size: 13px;">📊 By Type
+        </button>
+    </div>
     <div id="floor_plan_container" class="hidden" style="flex: 1;">
         <a id="floor_plan_link" href="#" class="view-btn btn-floor"
            style="margin-top: 0; padding: 10px; font-size: 13px;">📐 Floor Plan</a>
@@ -891,6 +896,7 @@
         document.getElementById('isometric_container').classList.add('hidden');
         document.getElementById('villa_type_tables_container').classList.add('hidden');
         document.getElementById('villa_summary_btn_container').classList.add('hidden');
+        document.getElementById('villa_summary_by_type_btn_container').classList.add('hidden');
         document.getElementById('floor_plan_container').classList.add('hidden');
         document.getElementById('details_section').classList.add('hidden');
         document.getElementById('cart_section').classList.add('hidden');
@@ -1588,6 +1594,7 @@
         document.getElementById('details_section').classList.add('hidden');
         document.getElementById('floor_plan_container').classList.add('hidden');
         document.getElementById('villa_summary_btn_container').classList.add('hidden');
+        document.getElementById('villa_summary_by_type_btn_container').classList.add('hidden');
         document.getElementById('const_elevation_row').classList.add('hidden');
         document.getElementById('elevation_container').innerHTML = '';
         const isoC = document.getElementById('isometric_container');
@@ -1753,6 +1760,7 @@
         document.getElementById('details_section').classList.add('hidden');
         document.getElementById('floor_plan_container').classList.add('hidden');
         document.getElementById('villa_summary_btn_container').classList.add('hidden');
+        document.getElementById('villa_summary_by_type_btn_container').classList.add('hidden');
         document.getElementById('const_elevation_row').classList.add('hidden');
         document.getElementById('elevation_container').innerHTML = '';
         if (!villa_type) return;
@@ -1771,10 +1779,14 @@
         const villa_type = document.getElementById('villa_type').value;
         const villa_no = document.getElementById('villa_no').value;
 
+        const villaSummaryBtn = document.getElementById('villa_summary_btn_container');
+        const villaSummaryByTypeBtn = document.getElementById('villa_summary_by_type_btn_container');
         if (villa_no) {
-            document.getElementById('villa_summary_btn_container').classList.remove('hidden');
+            villaSummaryBtn.classList.remove('hidden');
+            villaSummaryByTypeBtn.classList.remove('hidden');
         } else {
-            document.getElementById('villa_summary_btn_container').classList.add('hidden');
+            villaSummaryBtn.classList.add('hidden');
+            villaSummaryByTypeBtn.classList.add('hidden');
         }
 
         const constElevRow = document.getElementById('const_elevation_row');
@@ -2837,6 +2849,9 @@
 
         document.getElementById('compact-status-title').innerText = title;
         document.getElementById('compact-status-table-wrapper').innerHTML = html;
+        document.querySelectorAll('#compact-status-modal button').forEach(btn => {
+            if (btn.innerText.includes("Save as Excel")) btn.style.display = '';
+        });
         document.getElementById('compact-status-modal').style.display = 'block';
 
         lastCompactStatus = {title, headers, rows, totals};
@@ -2964,6 +2979,129 @@
             console.error("Excel save error", e);
             showToast("Failed to save Excel: " + e.message);
         }
+    }
+
+    async function openVillaSummaryByType() {
+        const zone = document.getElementById('zone').value;
+        const villa_type = document.getElementById('villa_type').value;
+        const villa_no = document.getElementById('villa_no').value;
+        if (!villa_no) {
+            showToast("Select a Villa first.");
+            return;
+        }
+
+        const database = await dbPromise;
+        const dataOff = await getOfflineData();
+        const allRecords = await new Promise((resolve, reject) => {
+            const tx = database.transaction("progress_summary", "readonly");
+            const req = tx.objectStore("progress_summary").get("all_progress_records");
+            req.onsuccess = (e) => resolve(e.target.result || []);
+            req.onerror = (e) => reject(e.target.error);
+        });
+
+        if (!dataOff) return;
+
+        const villaData = dataOff.filter(item =>
+            String(item.zone) === String(zone) &&
+            item.villa_type === villa_type &&
+            String(item.villa_no) === String(villa_no)
+        );
+
+        // Unique units by cw_code + level, grouped by item_type
+        const unitMap = {};
+        villaData.forEach(item => {
+            const key = `${item.cw_code}_${item.level}`;
+            if (!unitMap[key]) {
+                unitMap[key] = {
+                    item_type: (item.item_type || "-").trim() || "-",
+                    cw_code: item.cw_code,
+                    level: item.level,
+                    req_alum: Number(item.alum_req || 0),
+                    req_gfix: Number(item.glass_fixed_req || 0),
+                    req_gshut: Number(item.glass_shutter_req || 0)
+                };
+            }
+        });
+
+        const groups = {};
+        Object.values(unitMap).forEach(u => {
+            const gKey = u.item_type;
+            if (!groups[gKey]) {
+                groups[gKey] = {
+                    label: gKey,
+                    units: 0,
+                    req_alum: 0, req_gfix: 0, req_gshut: 0,
+                    inst_alum: 0, inst_gfix: 0, inst_gshut: 0
+                };
+            }
+            const g = groups[gKey];
+            g.units += 1;
+            g.req_alum += u.req_alum;
+            g.req_gfix += u.req_gfix;
+            g.req_gshut += u.req_gshut;
+
+            let instAlum = 0, instGfix = 0, instGshut = 0;
+            allRecords.forEach(p => {
+                if (String(p.zone) === String(zone) &&
+                    p.villa_type === villa_type &&
+                    String(p.villa_no) === String(villa_no) &&
+                    p.cw_code === u.cw_code &&
+                    p.level === u.level) {
+                    instAlum += Number(p.alum_inst || 0);
+                    instGfix += Number(p.glass_fixed_inst || 0);
+                    instGshut += Number(p.glass_shutter_inst || 0);
+                }
+            });
+            g.inst_alum += Math.min(instAlum, u.req_alum);
+            g.inst_gfix += Math.min(instGfix, u.req_gfix);
+            g.inst_gshut += Math.min(instGshut, u.req_gshut);
+        });
+
+        const rows = Object.values(groups).map(g => {
+            const reqTotal = g.req_alum + g.req_gfix + g.req_gshut;
+            const instTotal = g.inst_alum + g.inst_gfix + g.inst_gshut;
+            const percent = reqTotal > 0 ? Math.round((instTotal / reqTotal) * 100) : 0;
+            let status = "🔴 Not Started";
+            if (instTotal >= reqTotal && reqTotal > 0) status = "🟢 Done";
+            else if (instTotal > 0) status = "🟠 In Progress";
+            return {
+                label: g.label,
+                villas: 1,
+                units: g.units,
+                req_alum: g.req_alum, inst_alum: g.inst_alum,
+                req_gfix: g.req_gfix, inst_gfix: g.inst_gfix,
+                req_gshut: g.req_gshut, inst_gshut: g.inst_gshut,
+                percent, status
+            };
+        }).sort((a, b) => String(a.label).localeCompare(String(b.label)));
+
+        const totals = rows.reduce((acc, r) => {
+            acc.villas += 1; // not used for display
+            acc.units += r.units;
+            acc.req_alum += r.req_alum;
+            acc.inst_alum += r.inst_alum;
+            acc.req_gfix += r.req_gfix;
+            acc.inst_gfix += r.inst_gfix;
+            acc.req_gshut += r.req_gshut;
+            acc.inst_gshut += r.inst_gshut;
+            return acc;
+        }, {villas: 0, units: 0, req_alum: 0, inst_alum: 0, req_gfix: 0, inst_gfix: 0, req_gshut: 0, inst_gshut: 0});
+
+        const totReq = totals.req_alum + totals.req_gfix + totals.req_gshut;
+        const totInst = totals.inst_alum + totals.inst_gfix + totals.inst_gshut;
+        totals.percent = totReq > 0 ? Math.round((totInst / totReq) * 100) : 0;
+        totals.status = totInst >= totReq && totReq > 0 ? "🟢 Done" : (totInst > 0 ? "🟠 In Progress" : "🔴 Not Started");
+
+        // Render in compact modal
+        const title = `📊 Villa Status — Villa ${villa_no} (By Item Type)`;
+        renderCompactTable(title, "Item Type", rows, totals, false);
+
+        // Hide Excel button for this table (image only)
+        const modalButtons = document.querySelectorAll('#compact-status-modal button');
+        modalButtons.forEach(btn => {
+            if (btn.innerText.includes("Save as Excel")) btn.style.display = 'none';
+            else btn.style.display = '';
+        });
     }
 
 </script>

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'alu-progress-v69'; // Updated version
+const CACHE_NAME = 'alu-progress-v70'; // Updated version
 const urlsToCache = [
     '/',
     '/manifest.json',
