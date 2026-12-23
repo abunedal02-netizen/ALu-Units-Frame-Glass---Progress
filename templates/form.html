@@ -763,6 +763,13 @@
     let cart = [];
     let db;
 
+    function strHash(s) {
+        s = String(s || "");
+        let h = 0;
+        for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0;
+        return h;
+    }
+
     // --- ADMIN SECRET TRIGGER & NOTIFICATIONS ---
     const ADMIN_PASSWORD = "Obada@Alu"; // Change this to your secret password
 
@@ -1105,24 +1112,13 @@
                     const openData = await openRes.json();
                     const newFingerprint = openData.reduce((acc, item) => {
                         return acc +
-                            String(item.zone || "").length +
-                            String(item.villa_type || "").length +
-                            String(item.villa_no || "").length +
-                            String(item.level || "").length +
-                            String(item.cw_code || "").length +
-                            String(item.description || "").length +
-                            String(item.item_type || "").length +
-                            String(item.location || "").length +
-                            String(item.image_url || "").length +
-                            String(item.drawing_url || "").length +
-                            String(item.floor_plan_url || "").length +
-                            String(item.isometric_url || "").length +
-                            String(item.const_type || "").length +
-                            String(item.site_layout_url || "").length +
-                            String(item.elevation_url || "").length +
-                            (item.alum_req || 0) +
-                            (item.glass_fixed_req || 0) +
-                            (item.glass_shutter_req || 0);
+                            strHash(item.zone) + strHash(item.villa_type) + strHash(item.villa_no) +
+                            strHash(item.level) + strHash(item.cw_code) +
+                            strHash(item.description) + strHash(item.item_type) + strHash(item.location) +
+                            strHash(item.image_url) + strHash(item.drawing_url) +
+                            strHash(item.floor_plan_url) + strHash(item.isometric_url) +
+                            strHash(item.const_type) + strHash(item.site_layout_url) + strHash(item.elevation_url) +
+                            (item.alum_req || 0) + (item.glass_fixed_req || 0) + (item.glass_shutter_req || 0);
                     }, 0) + "_" + openData.length;
 
                     const oldFingerprint = localStorage.getItem('openings_fingerprint') || "";
@@ -1313,24 +1309,13 @@
             await saveOfflineDataToDB(data);
             const newFingerprint = data.reduce((acc, item) => {
                 return acc +
-                    String(item.zone || "").length +
-                    String(item.villa_type || "").length +
-                    String(item.villa_no || "").length +
-                    String(item.level || "").length +
-                    String(item.cw_code || "").length +
-                    String(item.description || "").length +
-                    String(item.item_type || "").length +
-                    String(item.location || "").length +
-                    String(item.image_url || "").length +
-                    String(item.drawing_url || "").length +
-                    String(item.floor_plan_url || "").length +
-                    String(item.isometric_url || "").length +
-                    String(item.const_type || "").length +
-                    String(item.site_layout_url || "").length +
-                    String(item.elevation_url || "").length +
-                    (item.alum_req || 0) +
-                    (item.glass_fixed_req || 0) +
-                    (item.glass_shutter_req || 0);
+                    strHash(item.zone) + strHash(item.villa_type) + strHash(item.villa_no) +
+                    strHash(item.level) + strHash(item.cw_code) +
+                    strHash(item.description) + strHash(item.item_type) + strHash(item.location) +
+                    strHash(item.image_url) + strHash(item.drawing_url) +
+                    strHash(item.floor_plan_url) + strHash(item.isometric_url) +
+                    strHash(item.const_type) + strHash(item.site_layout_url) + strHash(item.elevation_url) +
+                    (item.alum_req || 0) + (item.glass_fixed_req || 0) + (item.glass_shutter_req || 0);
             }, 0) + "_" + data.length;
             localStorage.setItem('openings_fingerprint', newFingerprint);
             await fetchAndSaveProgressSummary();
@@ -1432,8 +1417,7 @@
             for (let i = 0; i < floorPlanUrls.length; i++) {
                 const url = floorPlanUrls[i];
                 const dbKey = `floor_${i}`;
-                const existingBlob = await getImageFromDB("floor_plans", dbKey);
-                if (existingBlob && floorMap[url] === dbKey) {
+                if (floorMap[url] === dbKey) {
                     imagesDone++;
                     updateImageProgress();
                     continue;
@@ -1454,8 +1438,7 @@
             for (let i = 0; i < isometricUrls.length; i++) {
                 const url = isometricUrls[i];
                 const dbKey = `view_iso_${i}`;
-                const existingBlob = await getImageFromDB("villa_views", dbKey);
-                if (existingBlob && viewMap[url] === dbKey) {
+                if (viewMap[url] === dbKey) {
                     imagesDone++;
                     updateImageProgress();
                     continue;
@@ -1474,8 +1457,7 @@
             for (let i = 0; i < elevationUrls.length; i++) {
                 const url = elevationUrls[i];
                 const dbKey = `view_elev_${i}`;
-                const existingBlob = await getImageFromDB("villa_views", dbKey);
-                if (existingBlob && viewMap[url] === dbKey) {
+                if (viewMap[url] === dbKey) {
                     imagesDone++;
                     updateImageProgress();
                     continue;
@@ -1495,8 +1477,7 @@
             for (let i = 0; i < siteLayoutUrls.length; i++) {
                 const url = siteLayoutUrls[i];
                 const dbKey = `view_site_${i}`;
-                const existingBlob = await getImageFromDB("villa_views", dbKey);
-                if (existingBlob && viewMap[url] === dbKey) {
+                if (viewMap[url] === dbKey) {
                     imagesDone++;
                     updateImageProgress();
                     continue;
@@ -1516,8 +1497,7 @@
             for (let i = 0; i < tableUrls.length; i++) {
                 const url = tableUrls[i];
                 const dbKey = `view_tab_${i}`;
-                const existingBlob = await getImageFromDB("villa_views", dbKey);
-                if (existingBlob && viewMap[url] === dbKey) {
+                if (viewMap[url] === dbKey) {
                     imagesDone++;
                     updateImageProgress();
                     continue;
@@ -1538,8 +1518,7 @@
             for (let i = 0; i < unitImageUrls.length; i++) {
                 const url = unitImageUrls[i];
                 const dbKey = `unit_${i}`;
-                const existingBlob = await getImageFromDB("unit_images", dbKey);
-                if (existingBlob && unitMap[url] === dbKey) {
+                if (unitMap[url] === dbKey) {
                     imagesDone++;
                     updateImageProgress();
                     continue;
