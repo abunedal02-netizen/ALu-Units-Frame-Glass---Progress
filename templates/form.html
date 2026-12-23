@@ -487,6 +487,9 @@
     <button type="button" onclick="openProjectStatus('const')" class="view-btn btn-floor"
             style="flex:1; min-width:120px; margin-top:0; padding:10px; font-size:13px;">📊 Project by Const.
     </button>
+    <button type="button" onclick="openProjectStatus('item')" class="view-btn btn-floor"
+            style="flex:1; min-width:120px; margin-top:0; padding:10px; font-size:13px;">📊 Project by Item
+    </button>
 </div>
 
 <label>Team Leader Name</label>
@@ -540,6 +543,9 @@
     </button>
     <button type="button" onclick="openZoneStatus('const')" class="view-btn btn-floor"
             style="flex:1; min-width:120px; margin-top:0; padding:10px; font-size:13px;">📊 Zone by Const.
+    </button>
+    <button type="button" onclick="openZoneStatus('item')" class="view-btn btn-floor"
+            style="flex:1; min-width:120px; margin-top:0; padding:10px; font-size:13px;">📊 Zone by Item
     </button>
 </div>
 
@@ -2688,6 +2694,7 @@
                     req_alum: Number(m.alum_req || 0),
                     req_gfix: Number(m.glass_fixed_req || 0),
                     req_gshut: Number(m.glass_shutter_req || 0)
+                    item_type: (m.item_type || "").trim() || "-",
                 };
             }
         });
@@ -2702,6 +2709,8 @@
             else if (mode === 'zone') gKey = u.zone;
             else if (mode === 'villa_type') gKey = u.villa_type;
             else if (mode === 'const_type') gKey = u.const_type;
+            else if (mode === 'item') gKey = (u.item_type || "-").trim() || "-";
+            else if (mode === 'item_type') gKey = (u.item_type || "-").trim() || "-";
 
             if (!groups[gKey]) {
                 groups[gKey] = {
@@ -2844,10 +2853,14 @@
         const titles = {
             villa: `📊 Zone Status — Zone ${zone} (By Villa)`,
             type: `📊 Zone Status — Zone ${zone} (By Type)`,
-            const: `📊 Zone Status — Zone ${zone} (By Const. Type)`
+            const: `📊 Zone Status — Zone ${zone} (By Const. Type)`,
+            item: `📊 Zone Status — Zone ${zone} (By Item Type)`
         };
-        const firstCols = {villa: "Villa No", type: "Villa Type", const: "Const. Type"};
-        const aggMode = mode === "villa" ? "villa" : (mode === "type" ? "type" : "const");
+        const firstCols = {villa: "Villa No", type: "Villa Type", const: "Const. Type", item: "Item Type"};
+        const aggMode = mode === "villa" ? "villa"
+            : mode === "type" ? "type"
+                : mode === "const" ? "const"
+                    : "item";
 
         const {rows, totals} = aggregateStatus(master, progress, aggMode, zone, null);
         renderCompactTable(titles[mode], firstCols[mode], rows, totals, mode === "villa");
@@ -2858,10 +2871,14 @@
         const titles = {
             zone: "📊 Project Status (By Zone)",
             type: "📊 Project Status (By Type)",
-            const: "📊 Project Status (By Const. Type)"
+            const: "📊 Project Status (By Const. Type)",
+            item: "📊 Project Status (By Item Type)"
         };
-        const firstCols = {zone: "Zone", type: "Villa Type", const: "Const. Type"};
-        const aggMode = mode === "zone" ? "zone" : (mode === "type" ? "villa_type" : "const_type");
+        const firstCols = {zone: "Zone", type: "Villa Type", const: "Const. Type", item: "Item Type"};
+        const aggMode = mode === "zone" ? "zone"
+            : mode === "type" ? "villa_type"
+                : mode === "const" ? "const_type"
+                    : "item_type";
 
         const {rows, totals} = aggregateStatus(master, progress, aggMode, null, null);
         renderCompactTable(titles[mode], firstCols[mode], rows, totals);

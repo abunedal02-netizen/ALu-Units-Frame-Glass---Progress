@@ -1038,10 +1038,29 @@ async def export_compact_status_excel(request: Request):
         totals = data.get("totals", {})
 
         has_villa_type = any("villa_type" in r for r in rows)
+        title_lower = str(title).lower()
+        is_item = "item" in title_lower
+        is_zone_col = title_lower.endswith("(by zone)") or "(by zone)" in title_lower
 
         if has_villa_type:
             headers = [
                 "Villa No", "Villa Type", "Units",
+                "Alum Req", "Alum Inst",
+                "Glass Fix Req", "Glass Fix Inst",
+                "Glass Shut Req", "Glass Shut Inst",
+                "%", "Status"
+            ]
+        elif is_item:
+            headers = [
+                "Item Type", "Villas", "Units",
+                "Alum Req", "Alum Inst",
+                "Glass Fix Req", "Glass Fix Inst",
+                "Glass Shut Req", "Glass Shut Inst",
+                "%", "Status"
+            ]
+        elif is_zone_col:
+            headers = [
+                "Zone", "Villas", "Units",
                 "Alum Req", "Alum Inst",
                 "Glass Fix Req", "Glass Fix Inst",
                 "Glass Shut Req", "Glass Shut Inst",
