@@ -774,6 +774,28 @@
     let cart = [];
     let db;
 
+    // --- ACCESS KEY & VIEWER MODE ---
+    const _params = new URLSearchParams(window.location.search);
+    const URL_KEY = _params.get('key') || '';
+    const IS_VIEWER = (_params.get('mode') || '').toLowerCase() === 'viewer';
+
+    if (URL_KEY) localStorage.setItem('app_access_key', URL_KEY);
+    const APP_KEY = URL_KEY || localStorage.getItem('app_access_key') || '';
+
+    // wrap fetch to always send X-App-Key on /api and /submit
+    const _origFetch = window.fetch.bind(window);
+    window.fetch = function (input, init = {}) {
+        try {
+            const urlStr = (typeof input === 'string') ? input : (input && input.url) || '';
+            const isApi = urlStr.includes('/api/') || urlStr.includes('/submit') || urlStr.startsWith('/submit');
+            if (isApi && APP_KEY) {
+                init.headers = Object.assign({}, init.headers || {}, {'X-App-Key': APP_KEY});
+            }
+        } catch (e) {
+        }
+        return _origFetch(input, init);
+    };
+
     function strHash(s) {
         s = String(s || "");
         let h = 0;
@@ -945,7 +967,7 @@
                 } else {
                     // Data missing (wiped) -> show both Restore and Download side-by-side
                     restoreBtn.style.display = 'block';
-                    downloadBtn.style.display = 'block';
+                    if (!IS_VIEWER) downloadBtn.style.display = 'block';
                     statusEl.style.display = 'none';
                     showToast("Local data cleared. Restore from backup or Download.", true);
                     document.getElementById('restoreHint').style.display = 'block';
@@ -964,6 +986,27 @@
     document.addEventListener('DOMContentLoaded', async () => {
         await checkPendingData();
         await loadSiteLayouts();
+        if (IS_VIEWER) {
+            const hideEl = (el) => {
+                if (el) el.style.display = 'none';
+            };
+            const tl = document.getElementById('team_leader');
+            if (tl) {
+                hideEl(tl.previousElementSibling);
+                hideEl(tl);
+            }
+            hideEl(document.getElementById('adminPanel'));
+            hideEl(document.getElementById('syncBtn'));
+            hideEl(document.getElementById('viewPendingBtn'));
+            hideEl(document.getElementById('downloadOfflineBtn'));
+            hideEl(document.getElementById('loadingText'));
+            hideEl(document.getElementById('cart_section'));
+            hideEl(document.querySelector('.btn-add'));
+            hideEl(document.getElementById('review-modal'));
+            hideEl(document.getElementById('project_status_row'));
+            hideEl(document.getElementById('zone_status_row'));
+            hideEl(document.getElementById('site_layout_container')); // optional: if you don't want site layouts in viewer, remove this line
+        }
 
         // Check if running as installed Home-Screen App
         const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
@@ -1613,7 +1656,7 @@
         if (!dataOff || dataOff.length === 0) {
             showToast("Offline data missing. Please restore or download while online.");
             document.getElementById('restoreOfflineBtn').style.display = 'block';
-            document.getElementById('downloadOfflineBtn').style.display = 'block';
+            if (!IS_VIEWER) document.getElementById('downloadOfflineBtn').style.display = 'block';
             document.getElementById('restoreHint').style.display = 'block';
             document.getElementById('downloadStatus').style.display = 'none';
             return;

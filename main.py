@@ -1,9 +1,12 @@
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, Request, HTTPException
+from fastapi.responses import JSONResponse as FastJSONResponse
 from fastapi.responses import HTMLResponse, StreamingResponse, JSONResponse, FileResponse
 from fastapi.templating import Jinja2Templates
 import os
 
 APP_SCOPE = os.environ.get("APP_SCOPE", "ALU").upper()
+APP_ACCESS_KEY_FULL = os.environ.get("APP_ACCESS_KEY_FULL", "mlUvuq1y-WUUZ4teRewS0vovs-xku_tAMOa_gqaq3-U")
+APP_ACCESS_KEY_VIEWER = os.environ.get("APP_ACCESS_KEY_VIEWER", "JPkCnIBvXzgCE3aqG6QJ2h04cch61IibWUETmLVk5Rw")
 import psycopg2
 from datetime import date
 import io
@@ -12,6 +15,49 @@ from openpyxl.styles import Font, PatternFill, Alignment
 import traceback
 
 app = FastAPI()
+FULL_ONLY_PREFIXES = [
+    "/submit",
+    "/api/download-excel",
+    "/api/export-master-excel",
+    "/api/export-villa-excel",
+    "/api/recent-progress",
+    "/api/export-compact-status-excel",
+    "/api/bal/submit",
+    "/api/bal/download-excel",
+    "/api/bal/export-master-excel",
+    "/api/bal/export-villa-excel",
+    "/api/bal/recent-progress",
+]
+
+PROTECTED_PREFIXES = [
+    "/api/",
+    "/submit",
+]
+
+
+@app.middleware("http")
+async def access_key_middleware(request: Request, call_next):
+    path = request.url.path
+
+    # Skip protection for static/HTML/SW/manifest/root pages
+    if not any(path.startswith(p) for p in PROTECTED_PREFIXES):
+        return await call_next(request)
+
+    key = request.headers.get("X-App-Key") or request.query_params.get("key") or ""
+
+    is_full_only = any(path.startswith(p) for p in FULL_ONLY_PREFIXES)
+
+    if is_full_only:
+        if not APP_ACCESS_KEY_FULL or key != APP_ACCESS_KEY_FULL:
+            return FastJSONResponse(status_code=401, content={"detail": "Unauthorized: full access key required"})
+    else:
+        allowed = [k for k in [APP_ACCESS_KEY_FULL, APP_ACCESS_KEY_VIEWER] if k]
+        if not allowed or key not in allowed:
+            return FastJSONResponse(status_code=401, content={"detail": "Unauthorized: invalid access key"})
+
+    return await call_next(request)
+
+
 templates = Jinja2Templates(directory="templates")
 DATABASE_URL = os.environ.get("DATABASE_URL",
                               "postgresql://postgres.socnpniyarjppyntykqg:X4n2DcaVRos4yx1I@aws-0-ap-northeast-1.pooler.supabase.com:5432/postgres")
