@@ -777,9 +777,13 @@
     // --- ACCESS KEY & VIEWER MODE ---
     const _params = new URLSearchParams(window.location.search);
     const URL_KEY = _params.get('key') || '';
-    const IS_VIEWER = (_params.get('mode') || '').toLowerCase() === 'viewer';
+    const URL_MODE = (_params.get('mode') || '').toLowerCase();
 
     if (URL_KEY) localStorage.setItem('app_access_key', URL_KEY);
+    if (URL_MODE === 'viewer') localStorage.setItem('app_viewer_mode', '1');
+    else if (URL_MODE && URL_MODE !== 'viewer') localStorage.removeItem('app_viewer_mode');
+
+    const IS_VIEWER = (URL_MODE === 'viewer') || (localStorage.getItem('app_viewer_mode') === '1');
     const APP_KEY = URL_KEY || localStorage.getItem('app_access_key') || '';
 
     // wrap fetch to always send X-App-Key on /api and /submit
