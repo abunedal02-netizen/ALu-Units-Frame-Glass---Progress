@@ -341,6 +341,12 @@
         #compact-status-modal > div {
             background: #fff;
         }
+
+        #project_status_row.hidden,
+        #zone_status_row.hidden {
+            display: none !important;
+        }
+
     </style>
 </head>
 <body>
@@ -388,6 +394,8 @@
         style="background: #c97a7a; margin-top: -10px;">📋 Check Pending Submissions
 </button>
 
+<div id="site_layout_container" class="hidden"></div>
+
 <label>Team Leader Name</label>
 <input type="text" id="team_leader" required placeholder="Enter your name">
 
@@ -423,8 +431,6 @@
         </button>
     </div>
 </div>
-
-<div id="site_layout_container" class="hidden"></div>
 
 <div id="project_status_row" class="hidden" style="display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px;">
     <button type="button" onclick="openProjectStatus('zone')" class="view-btn btn-floor"
@@ -727,10 +733,8 @@
 
     document.addEventListener('DOMContentLoaded', () => {
         const teamLeaderInput = document.getElementById('team_leader');
-        const projectStatusRow = document.getElementById('project_status_row');
-        const zoneStatusRow = document.getElementById('zone_status_row');
-        projectStatusRow.classList.add('hidden');
-        zoneStatusRow.classList.add('hidden');
+        const projectStatusRow = document.getElementById('project_status_row').classList.add('hidden');
+        const zoneStatusRow = document.getElementById('zone_status_row').classList.add('hidden');
         if (teamLeaderInput) {
             teamLeaderInput.addEventListener('input', function () {
                 const adminPanel = document.getElementById('adminPanel');
