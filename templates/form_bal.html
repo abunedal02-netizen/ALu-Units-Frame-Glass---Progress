@@ -347,6 +347,17 @@
             display: none !important;
         }
 
+        #project_status_row, #zone_status_row {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-top: 8px;
+        }
+
+        #project_status_row.hidden, #zone_status_row.hidden {
+            display: none !important;
+        }
+
     </style>
 </head>
 <body>
@@ -432,7 +443,7 @@
     </div>
 </div>
 
-<div id="project_status_row" class="hidden" style="display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px;">
+<div id="project_status_row" class="hidden">
     <button type="button" onclick="openProjectStatus('zone')" class="view-btn btn-floor"
             style="flex:1; min-width:120px; margin-top:0; padding:10px; font-size:13px;">📊 Project by Zone
     </button>
@@ -457,7 +468,7 @@
     <option value="5">Zone 5</option>
 </select>
 
-<div id="zone_status_row" class="hidden" style="display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px;">
+<div id="zone_status_row" class="hidden">
     <button type="button" onclick="openZoneStatus('villa')" class="view-btn btn-floor"
             style="flex:1; min-width:120px; margin-top:0; padding:10px; font-size:13px;">📊 Zone by Villa
     </button>
@@ -733,8 +744,13 @@
 
     document.addEventListener('DOMContentLoaded', () => {
         const teamLeaderInput = document.getElementById('team_leader');
-        const projectStatusRow = document.getElementById('project_status_row').classList.add('hidden');
-        const zoneStatusRow = document.getElementById('zone_status_row').classList.add('hidden');
+        const projectStatusRow = document.getElementById('project_status_row');
+        const zoneStatusRow = document.getElementById('zone_status_row');
+
+        // Hide initially
+        projectStatusRow.classList.add('hidden');
+        zoneStatusRow.classList.add('hidden');
+
         if (teamLeaderInput) {
             teamLeaderInput.addEventListener('input', function () {
                 const adminPanel = document.getElementById('adminPanel');
