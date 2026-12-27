@@ -2652,8 +2652,20 @@
         try {
             showToast("Restoring... please wait");
             const text = await file.text();
+            console.log("File size:", file.size, "Text length:", text.length);
+            if (text.length < file.size * 0.9) {
+                showToast(`File read incomplete (${text.length} of ${file.size} bytes). Try copying to Downloads folder first.`);
+                return;
+            }
 
-            // sanitize control chars
+            // diagnostics
+            console.log("File size:", file.size, "Text length:", text.length);
+            if (text.length < file.size * 0.9) {
+                showToast(`File read incomplete (${text.length} of ${file.size} bytes). Move file to Downloads and try again.`);
+                return;
+            }
+
+            // sanitize control chars (used only as fallback)
             function sanitizeJsonControlChars(str) {
                 let out = '', inStr = false, esc = false;
                 for (let i = 0; i < str.length; i++) {
@@ -2690,7 +2702,19 @@
                 return out;
             }
 
-            const backup = JSON.parse(sanitizeJsonControlChars(text));
+            let backup;
+            try {
+                backup = JSON.parse(text);
+            } catch (parseErr1) {
+                console.warn("Direct parse failed:", parseErr1.message);
+                try {
+                    backup = JSON.parse(sanitizeJsonControlChars(text));
+                } catch (parseErr2) {
+                    console.error("Sanitized parse failed:", parseErr2.message);
+                    showToast("Restore failed: invalid/corrupted JSON: " + parseErr2.message);
+                    return;
+                }
+            }
 
             if (backup.app !== "ALU") {
                 showToast("This backup is not for ALU App!");
