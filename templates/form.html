@@ -519,7 +519,10 @@
                 style="background: #3b536b; margin-top: 0; padding: 10px; font-size: 13px;">📥 Villa
         </button>
         <button type="button" onclick="backupOfflineData()"
-                style="background: #5a7a9a; margin-top: 0; padding: 10px; font-size: 13px;">💾 Backup
+                style="background: #5a7a9a; margin-top: 0; padding: 10px; font-size: 13px;">💾 Backup Data
+        </button>
+        <button type="button" onclick="backupImagesOnly()"
+                style="background: #5a7a9a; margin-top: 0; padding: 10px; font-size: 13px;">🖼️ Backup Images
         </button>
     </div>
 </div>
@@ -2503,7 +2506,62 @@
 
     async function backupOfflineData() {
         try {
-            showToast("Preparing backup... please wait");
+            showToast("Preparing DATA backup... please wait");
+            const database = await dbPromise;
+
+            const master = await new Promise((resolve, reject) => {
+                const tx = database.transaction("villa_views", "readonly");
+                const req = tx.objectStore("villa_views").get("master_data_json");
+                req.onsuccess = () => resolve(req.result || null);
+                req.onerror = (e) => reject(e.target.error);
+            });
+
+            const progress = await new Promise((resolve, reject) => {
+                const tx = database.transaction("progress_summary", "readonly");
+                const req = tx.objectStore("progress_summary").get("all_progress_records");
+                req.onsuccess = () => resolve(req.result || []);
+                req.onerror = (e) => reject(e.target.error);
+            });
+
+            const maps = {
+                offline_unit_map: localStorage.getItem('offline_unit_map') || "{}",
+                offline_floor_map: localStorage.getItem('offline_floor_map') || "{}",
+                offline_villa_views_map: localStorage.getItem('offline_villa_views_map') || "{}",
+                openings_fingerprint: localStorage.getItem('openings_fingerprint') || "",
+                pending_submissions: localStorage.getItem('pending_submissions') || "[]"
+            };
+
+            const backup = {
+                app: "ALU",
+                version: 2,
+                type: "data",
+                created: new Date().toISOString(),
+                master_data_json: master,
+                all_progress_records: progress,
+                maps
+            };
+
+            const jsonStr = JSON.stringify(backup);
+            const blob = new Blob([jsonStr], {type: "application/json"});
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            const dateStr = new Date().toISOString().slice(0, 10);
+            a.href = url;
+            a.download = `alu_data_backup_${dateStr}.json`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            setTimeout(() => URL.revokeObjectURL(url), 3000);
+            showToast("✅ DATA backup downloaded!", true);
+        } catch (e) {
+            console.error("Backup error", e);
+            showToast("Backup failed: " + e.message);
+        }
+    }
+
+    async function backupImagesOnly() {
+        try {
+            showToast("Preparing IMAGES backup... please wait");
             const database = await dbPromise;
 
             const readAllStore = (storeName) => new Promise((resolve, reject) => {
@@ -2522,65 +2580,64 @@
                 tx.onerror = (e) => reject(e.target.error);
             });
 
-            const master = await new Promise((resolve, reject) => {
-                const tx = database.transaction("villa_views", "readonly");
-                const req = tx.objectStore("villa_views").get("master_data_json");
-                req.onsuccess = () => resolve(req.result || null);
-                req.onerror = (e) => reject(e.target.error);
-            });
+            // Build chunks (each chunk approx 20MB of base64 text)
+            const MAX_CHUNK_CHARS = 20 * 1024 * 1024;
+            let chunks = [];
+            let currentChunk = {};
+            let currentSize = 0;
+            let totalImages = 0;
 
-            const progress = await new Promise((resolve, reject) => {
-                const tx = database.transaction("progress_summary", "readonly");
-                const req = tx.objectStore("progress_summary").get("all_progress_records");
-                req.onsuccess = () => resolve(req.result || []);
-                req.onerror = (e) => reject(e.target.error);
-            });
-
-            const blobs = {};
             for (const storeName of ["unit_images", "floor_plans", "villa_views"]) {
                 const {keys, vals} = await readAllStore(storeName);
-                blobs[storeName] = {};
                 for (let i = 0; i < keys.length; i++) {
                     if (keys[i] === "master_data_json") continue;
-                    if (vals[i] instanceof Blob) {
-                        blobs[storeName][keys[i]] = await blobToBase64(vals[i]);
+                    if (!(vals[i] instanceof Blob)) continue;
+
+                    const b64 = await blobToBase64(vals[i]);
+                    if (currentSize + b64.length > MAX_CHUNK_CHARS && Object.keys(currentChunk).length > 0) {
+                        chunks.push(currentChunk);
+                        currentChunk = {};
+                        currentSize = 0;
                     }
+                    if (!currentChunk[storeName]) currentChunk[storeName] = {};
+                    currentChunk[storeName][keys[i]] = b64;
+                    currentSize += b64.length;
+                    totalImages++;
                 }
             }
+            if (Object.keys(currentChunk).length > 0) chunks.push(currentChunk);
 
-            const maps = {
-                offline_unit_map: localStorage.getItem('offline_unit_map') || "{}",
-                offline_floor_map: localStorage.getItem('offline_floor_map') || "{}",
-                offline_villa_views_map: localStorage.getItem('offline_villa_views_map') || "{}",
-                openings_fingerprint: localStorage.getItem('openings_fingerprint') || "",
-                pending_submissions: localStorage.getItem('pending_submissions') || "[]"
-            };
-
-            const backup = {
-                app: "ALU",
-                version: 1,
-                created: new Date().toISOString(),
-                master_data_json: master,
-                all_progress_records: progress,
-                maps,
-                blobs
-            };
-
-            const jsonStr = JSON.stringify(backup);
-            const blob = new Blob([jsonStr], {type: "application/json"});
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement("a");
             const dateStr = new Date().toISOString().slice(0, 10);
-            a.href = url;
-            a.download = `alu_offline_backup_${dateStr}.json`;
-            document.body.appendChild(a);
-            a.click();
-            document.body.removeChild(a);
-            setTimeout(() => URL.revokeObjectURL(url), 3000);
-            showToast("✅ Backup downloaded!", true);
+
+            for (let idx = 0; idx < chunks.length; idx++) {
+                const part = {
+                    app: "ALU",
+                    version: 2,
+                    type: "images",
+                    part: idx + 1,
+                    total_parts: chunks.length,
+                    created: new Date().toISOString(),
+                    blobs: chunks[idx]
+                };
+                const jsonStr = JSON.stringify(part);
+                const blob = new Blob([jsonStr], {type: "application/json"});
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement("a");
+                a.href = url;
+                a.download = `alu_images_${dateStr}_part${idx + 1}of${chunks.length}.json`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                setTimeout(() => URL.revokeObjectURL(url), 3000);
+
+                // small pause so browser can process downloads
+                await new Promise(r => setTimeout(r, 300));
+            }
+
+            showToast(`✅ Images backup done: ${chunks.length} file(s) for ${totalImages} images`, true);
         } catch (e) {
-            console.error("Backup error", e);
-            showToast("Backup failed: " + e.message);
+            console.error("Images backup error", e);
+            showToast("Images backup failed: " + e.message);
         }
     }
 
@@ -2593,10 +2650,10 @@
             return;
         }
         try {
-            showToast("Restoring data... please wait");
+            showToast("Restoring... please wait");
             const text = await file.text();
 
-            // Sanitize control chars then parse
+            // sanitize control chars
             function sanitizeJsonControlChars(str) {
                 let out = '', inStr = false, esc = false;
                 for (let i = 0; i < str.length; i++) {
@@ -2633,13 +2690,7 @@
                 return out;
             }
 
-            let backup;
-            try {
-                backup = JSON.parse(sanitizeJsonControlChars(text));
-            } catch (parseErr) {
-                // fallback simple parse
-                backup = JSON.parse(text);
-            }
+            const backup = JSON.parse(sanitizeJsonControlChars(text));
 
             if (backup.app !== "ALU") {
                 showToast("This backup is not for ALU App!");
@@ -2655,48 +2706,78 @@
                 tx.onerror = (e) => reject(e.target.error);
             });
 
-            // 1. Restore small data first
-            if (backup.master_data_json) {
-                await putStore("villa_views", "master_data_json", backup.master_data_json);
-            }
-            if (backup.all_progress_records) {
-                await putStore("progress_summary", "all_progress_records", backup.all_progress_records);
-            }
-            if (backup.maps) {
-                for (const k of Object.keys(backup.maps)) {
-                    localStorage.setItem(k, backup.maps[k]);
-                }
-            }
+            // Detect file type
+            const isDataFile = (backup.type === "data") || (backup.master_data_json && !backup.blobs);
+            const isImagesFile = (backup.type === "images") || (!!backup.blobs && !backup.master_data_json);
 
-            // 2. Restore blobs in batches to avoid memory crash
-            if (backup.blobs) {
-                let count = 0;
-                for (const storeName of Object.keys(backup.blobs)) {
-                    for (const key of Object.keys(backup.blobs[storeName])) {
-                        const b64 = backup.blobs[storeName][key];
-                        const blob = base64ToBlob(b64);
-                        await putStore(storeName, key, blob);
-                        // release reference
-                        backup.blobs[storeName][key] = null;
-                        count++;
-                        if (count % 5 === 0) {
-                            await new Promise(r => setTimeout(r, 0));
+            if (isDataFile) {
+                // Restore small data
+                if (backup.master_data_json) {
+                    await putStore("villa_views", "master_data_json", backup.master_data_json);
+                }
+                if (backup.all_progress_records) {
+                    await putStore("progress_summary", "all_progress_records", backup.all_progress_records);
+                }
+                if (backup.maps) {
+                    for (const k of Object.keys(backup.maps)) {
+                        localStorage.setItem(k, backup.maps[k]);
+                    }
+                }
+                // If data file also contains blobs (old format), restore them in batches
+                if (backup.blobs) {
+                    let count = 0;
+                    for (const storeName of Object.keys(backup.blobs)) {
+                        for (const key of Object.keys(backup.blobs[storeName])) {
+                            const b64 = backup.blobs[storeName][key];
+                            const blob = base64ToBlob(b64);
+                            await putStore(storeName, key, blob);
+                            backup.blobs[storeName][key] = null;
+                            count++;
+                            if (count % 5 === 0) await new Promise(r => setTimeout(r, 0));
                         }
                     }
                 }
-            }
+                document.getElementById('restoreOfflineBtn').style.display = 'none';
+                document.getElementById('downloadOfflineBtn').style.display = 'none';
+                document.getElementById('restoreHint').style.display = 'none';
+                const statusEl = document.getElementById('downloadStatus');
+                statusEl.style.display = 'block';
+                statusEl.style.color = "#5cb85c";
+                statusEl.innerText = "✅ Data restored & offline ready!";
+                setTimeout(() => {
+                    statusEl.style.display = 'none';
+                }, 5000);
+                showToast("✅ DATA restore complete!", true);
 
-            document.getElementById('restoreOfflineBtn').style.display = 'none';
-            document.getElementById('downloadOfflineBtn').style.display = 'none';
-            document.getElementById('restoreHint').style.display = 'none';
-            const statusEl = document.getElementById('downloadStatus');
-            statusEl.style.display = 'block';
-            statusEl.style.color = "#5cb85c";
-            statusEl.innerText = "✅ Data restored & offline ready!";
-            setTimeout(() => {
-                statusEl.style.display = 'none';
-            }, 5000);
-            showToast("✅ Restore complete!", true);
+            } else if (isImagesFile) {
+                // Restore images chunk in batches
+                if (backup.blobs) {
+                    let count = 0;
+                    for (const storeName of Object.keys(backup.blobs)) {
+                        for (const key of Object.keys(backup.blobs[storeName])) {
+                            const b64 = backup.blobs[storeName][key];
+                            const blob = base64ToBlob(b64);
+                            await putStore(storeName, key, blob);
+                            backup.blobs[storeName][key] = null;
+                            count++;
+                            if (count % 5 === 0) await new Promise(r => setTimeout(r, 0));
+                        }
+                    }
+                }
+                const partMsg = backup.part && backup.total_parts ? ` (part ${backup.part}/${backup.total_parts})` : "";
+                showToast(`✅ Images restored${partMsg}!`, true);
+                const statusEl = document.getElementById('downloadStatus');
+                statusEl.style.display = 'block';
+                statusEl.style.color = "#5cb85c";
+                statusEl.innerText = `✅ Images restored${partMsg}!`;
+                setTimeout(() => {
+                    statusEl.style.display = 'none';
+                }, 5000);
+                // keep restore button visible if more parts may come
+                document.getElementById('restoreOfflineBtn').style.display = 'block';
+            } else {
+                showToast("Unrecognized backup file type.");
+            }
         } catch (e) {
             console.error("Restore error", e);
             showToast("Restore failed: " + e.message);
