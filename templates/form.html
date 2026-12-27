@@ -2587,17 +2587,16 @@
     async function handleRestoreFile(event) {
         const file = event.target.files[0];
         if (!file) {
-            // User cancelled: keep both buttons and hint visible
             document.getElementById('restoreOfflineBtn').style.display = 'block';
-            document.getElementById('downloadOfflineBtn').style.display = 'block';
+            if (!IS_VIEWER) document.getElementById('downloadOfflineBtn').style.display = 'block';
             document.getElementById('restoreHint').style.display = 'block';
             return;
         }
         try {
-            showToast("Restoring... please wait");
+            showToast("Restoring data... please wait");
             const text = await file.text();
 
-            // Sanitize control characters inside JSON strings before parsing
+            // Sanitize control chars then parse
             function sanitizeJsonControlChars(str) {
                 let out = '', inStr = false, esc = false;
                 for (let i = 0; i < str.length; i++) {
@@ -2634,7 +2633,13 @@
                 return out;
             }
 
-            const backup = JSON.parse(sanitizeJsonControlChars(text));
+            let backup;
+            try {
+                backup = JSON.parse(sanitizeJsonControlChars(text));
+            } catch (parseErr) {
+                // fallback simple parse
+                backup = JSON.parse(text);
+            }
 
             if (backup.app !== "ALU") {
                 showToast("This backup is not for ALU App!");
@@ -2650,33 +2655,40 @@
                 tx.onerror = (e) => reject(e.target.error);
             });
 
+            // 1. Restore small data first
             if (backup.master_data_json) {
                 await putStore("villa_views", "master_data_json", backup.master_data_json);
             }
             if (backup.all_progress_records) {
                 await putStore("progress_summary", "all_progress_records", backup.all_progress_records);
             }
-
-            // Restore blobs
-            if (backup.blobs) {
-                for (const storeName of Object.keys(backup.blobs)) {
-                    for (const key of Object.keys(backup.blobs[storeName])) {
-                        const b64 = backup.blobs[storeName][key];
-                        const blob = base64ToBlob(b64);
-                        await putStore(storeName, key, blob);
-                    }
-                }
-            }
-
-            // Restore localStorage maps
             if (backup.maps) {
                 for (const k of Object.keys(backup.maps)) {
                     localStorage.setItem(k, backup.maps[k]);
                 }
             }
 
+            // 2. Restore blobs in batches to avoid memory crash
+            if (backup.blobs) {
+                let count = 0;
+                for (const storeName of Object.keys(backup.blobs)) {
+                    for (const key of Object.keys(backup.blobs[storeName])) {
+                        const b64 = backup.blobs[storeName][key];
+                        const blob = base64ToBlob(b64);
+                        await putStore(storeName, key, blob);
+                        // release reference
+                        backup.blobs[storeName][key] = null;
+                        count++;
+                        if (count % 5 === 0) {
+                            await new Promise(r => setTimeout(r, 0));
+                        }
+                    }
+                }
+            }
+
             document.getElementById('restoreOfflineBtn').style.display = 'none';
             document.getElementById('downloadOfflineBtn').style.display = 'none';
+            document.getElementById('restoreHint').style.display = 'none';
             const statusEl = document.getElementById('downloadStatus');
             statusEl.style.display = 'block';
             statusEl.style.color = "#5cb85c";
@@ -2689,7 +2701,8 @@
             console.error("Restore error", e);
             showToast("Restore failed: " + e.message);
             document.getElementById('restoreOfflineBtn').style.display = 'block';
-            document.getElementById('downloadOfflineBtn').style.display = 'block';
+            if (!IS_VIEWER) document.getElementById('downloadOfflineBtn').style.display = 'block';
+            document.getElementById('restoreHint').style.display = 'block';
         }
     }
 
