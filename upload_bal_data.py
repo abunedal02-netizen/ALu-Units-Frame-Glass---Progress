@@ -92,11 +92,18 @@ def upload_bal():
         balcony_url = clean_url(row.get("balcony_url", ""))
         floor_bal_url = clean_url(row.get("floor_bal_url", ""))
         isometric_url = clean_url(row.get("isometric_url", ""))
+        in_ex = str(row.get("in_ex", "")).strip()
+        if in_ex.lower() == "nan":
+            in_ex = ""
+
+        site_layout_url = clean_url(row.get("site_layout_url", ""))
+        elevation_url = clean_url(row.get("elevation_url", ""))
 
         rows_to_insert.append((
             'BAL', zone, villa_type, villa_no, level, bal_code,
             const_type, bal_bracket_req, bal_typical_glass_req, bal_hold_glass_req,
-            bal_lm, bal_toprail_req, balcony_url, floor_bal_url, isometric_url
+            bal_lm, bal_toprail_req, balcony_url, floor_bal_url, isometric_url,
+            site_layout_url, elevation_url, in_ex
         ))
 
     if rows_to_insert:
@@ -106,7 +113,8 @@ def upload_bal():
             INSERT INTO openings (
                 scope, zone, villa_type, villa_no, level, cw_code,
                 const_type, bal_bracket_req, bal_typical_glass_req, bal_hold_glass_req,
-                bal_lm, bal_toprail_req, balcony_url, floor_bal_url, isometric_url
+                bal_lm, bal_toprail_req, balcony_url, floor_bal_url, isometric_url,
+                site_layout_url, elevation_url, in_ex
             ) VALUES %s
             """,
             rows_to_insert,
