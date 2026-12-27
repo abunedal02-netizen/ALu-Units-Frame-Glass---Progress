@@ -2761,9 +2761,10 @@
                         }
                     }
                 }
-                document.getElementById('restoreOfflineBtn').style.display = 'none';
+                // Keep Restore visible so user can restore image parts next
+                document.getElementById('restoreOfflineBtn').style.display = 'block';
                 document.getElementById('downloadOfflineBtn').style.display = 'none';
-                document.getElementById('restoreHint').style.display = 'none';
+                document.getElementById('restoreHint').style.display = 'block';
                 const statusEl = document.getElementById('downloadStatus');
                 statusEl.style.display = 'block';
                 statusEl.style.color = "#5cb85c";
@@ -2788,6 +2789,7 @@
                         }
                     }
                 }
+                const isLastPart = backup.part && backup.total_parts && backup.part === backup.total_parts;
                 const partMsg = backup.part && backup.total_parts ? ` (part ${backup.part}/${backup.total_parts})` : "";
                 showToast(`✅ Images restored${partMsg}!`, true);
                 const statusEl = document.getElementById('downloadStatus');
@@ -2797,8 +2799,14 @@
                 setTimeout(() => {
                     statusEl.style.display = 'none';
                 }, 5000);
-                // keep restore button visible if more parts may come
-                document.getElementById('restoreOfflineBtn').style.display = 'block';
+
+                if (isLastPart) {
+                    document.getElementById('restoreOfflineBtn').style.display = 'none';
+                    document.getElementById('restoreHint').style.display = 'none';
+                } else {
+                    document.getElementById('restoreOfflineBtn').style.display = 'block';
+                    document.getElementById('restoreHint').style.display = 'block';
+                }
             } else {
                 showToast("Unrecognized backup file type.");
             }
