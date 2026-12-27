@@ -462,7 +462,7 @@
     If the backup file came from WhatsApp, save it to Downloads first, then tap Restore.
 </p>
 
-<input type="file" id="restoreFileInput" style="display: none;" onchange="handleRestoreFile(event)">
+<input type="file" id="restoreFileInput" multiple style="display: none;" onchange="handleRestoreFile(event)">
 <p id="downloadStatus" style="color: #5cb85c; font-weight: bold; display: none; text-align: center; margin-top: 10px;">✅
     Data is up to date!</p>
 <p id="loadingText" style="color: #e09f3e; font-weight: bold; display: none; text-align: center; margin-top: 15px;">
@@ -2642,85 +2642,51 @@
     }
 
     async function handleRestoreFile(event) {
-        const file = event.target.files[0];
-        if (!file) {
+        const files = Array.from(event.target.files || []);
+        if (files.length === 0) {
             document.getElementById('restoreOfflineBtn').style.display = 'block';
             if (!IS_VIEWER) document.getElementById('downloadOfflineBtn').style.display = 'block';
             document.getElementById('restoreHint').style.display = 'block';
             return;
         }
-        try {
-            showToast("Restoring... please wait");
-            const text = await file.text();
-            console.log("File size:", file.size, "Text length:", text.length);
-            if (text.length < file.size * 0.9) {
-                showToast(`File read incomplete (${text.length} of ${file.size} bytes). Try copying to Downloads folder first.`);
-                return;
-            }
 
-            // diagnostics
-            console.log("File size:", file.size, "Text length:", text.length);
-            if (text.length < file.size * 0.9) {
-                showToast(`File read incomplete (${text.length} of ${file.size} bytes). Move file to Downloads and try again.`);
-                return;
-            }
-
-            // sanitize control chars (used only as fallback)
-            function sanitizeJsonControlChars(str) {
-                let out = '', inStr = false, esc = false;
-                for (let i = 0; i < str.length; i++) {
-                    const ch = str[i], code = ch.charCodeAt(0);
-                    if (inStr) {
-                        if (esc) {
-                            out += ch;
-                            esc = false;
-                            continue;
-                        }
-                        if (ch === '\\') {
-                            out += ch;
-                            esc = true;
-                            continue;
-                        }
-                        if (ch === '"') {
-                            out += ch;
-                            inStr = false;
-                            continue;
-                        }
-                        if (code <= 31) {
-                            if (code === 9) out += '\\t';
-                            else if (code === 10) out += '\\n';
-                            else if (code === 13) out += '\\r';
-                            else out += '\\u' + code.toString(16).padStart(4, '0');
-                            continue;
-                        }
+        function sanitizeJsonControlChars(str) {
+            let out = '', inStr = false, esc = false;
+            for (let i = 0; i < str.length; i++) {
+                const ch = str[i], code = ch.charCodeAt(0);
+                if (inStr) {
+                    if (esc) {
                         out += ch;
-                    } else {
-                        if (ch === '"') inStr = true;
-                        out += ch;
+                        esc = false;
+                        continue;
                     }
+                    if (ch === '\\') {
+                        out += ch;
+                        esc = true;
+                        continue;
+                    }
+                    if (ch === '"') {
+                        out += ch;
+                        inStr = false;
+                        continue;
+                    }
+                    if (code <= 31) {
+                        if (code === 9) out += '\\t';
+                        else if (code === 10) out += '\\n';
+                        else if (code === 13) out += '\\r';
+                        else out += '\\u' + code.toString(16).padStart(4, '0');
+                        continue;
+                    }
+                    out += ch;
+                } else {
+                    if (ch === '"') inStr = true;
+                    out += ch;
                 }
-                return out;
             }
+            return out;
+        }
 
-            let backup;
-            try {
-                backup = JSON.parse(text);
-            } catch (parseErr1) {
-                console.warn("Direct parse failed:", parseErr1.message);
-                try {
-                    backup = JSON.parse(sanitizeJsonControlChars(text));
-                } catch (parseErr2) {
-                    console.error("Sanitized parse failed:", parseErr2.message);
-                    showToast("Restore failed: invalid/corrupted JSON: " + parseErr2.message);
-                    return;
-                }
-            }
-
-            if (backup.app !== "ALU") {
-                showToast("This backup is not for ALU App!");
-                return;
-            }
-
+        try {
             const database = await dbPromise;
 
             const putStore = (storeName, key, val) => new Promise((resolve, reject) => {
@@ -2730,85 +2696,99 @@
                 tx.onerror = (e) => reject(e.target.error);
             });
 
-            // Detect file type
-            const isDataFile = (backup.type === "data") || (backup.master_data_json && !backup.blobs);
-            const isImagesFile = (backup.type === "images") || (!!backup.blobs && !backup.master_data_json);
+            // Sort files: data file first, then image parts by number
+            files.sort((a, b) => {
+                const aIsImages = a.name.includes('images');
+                const bIsImages = b.name.includes('images');
+                if (!aIsImages && bIsImages) return -1;
+                if (aIsImages && !bIsImages) return 1;
+                return a.name.localeCompare(b.name);
+            });
 
-            if (isDataFile) {
-                // Restore small data
-                if (backup.master_data_json) {
-                    await putStore("villa_views", "master_data_json", backup.master_data_json);
+            let restoredData = false;
+            let imagesPartsDone = 0;
+            let imagesTotalParts = 0;
+
+            for (let fi = 0; fi < files.length; fi++) {
+                const file = files[fi];
+                showToast(`Restoring (${fi + 1}/${files.length}): ${file.name}`);
+
+                const text = await file.text();
+                if (text.length < file.size * 0.9) {
+                    showToast(`File read incomplete: ${file.name}`);
+                    continue;
                 }
-                if (backup.all_progress_records) {
-                    await putStore("progress_summary", "all_progress_records", backup.all_progress_records);
-                }
-                if (backup.maps) {
-                    for (const k of Object.keys(backup.maps)) {
-                        localStorage.setItem(k, backup.maps[k]);
+
+                let backup;
+                try {
+                    backup = JSON.parse(text);
+                } catch (parseErr1) {
+                    try {
+                        backup = JSON.parse(sanitizeJsonControlChars(text));
+                    } catch (parseErr2) {
+                        console.error("Parse failed:", file.name, parseErr2.message);
+                        showToast(`Skipped invalid file: ${file.name}`);
+                        continue;
                     }
                 }
-                // If data file also contains blobs (old format), restore them in batches
-                if (backup.blobs) {
-                    let count = 0;
-                    for (const storeName of Object.keys(backup.blobs)) {
-                        for (const key of Object.keys(backup.blobs[storeName])) {
-                            const b64 = backup.blobs[storeName][key];
-                            const blob = base64ToBlob(b64);
-                            await putStore(storeName, key, blob);
-                            backup.blobs[storeName][key] = null;
-                            count++;
-                            if (count % 5 === 0) await new Promise(r => setTimeout(r, 0));
+
+                if (backup.app !== "ALU") {
+                    showToast(`Skipped (not ALU): ${file.name}`);
+                    continue;
+                }
+
+                const isDataFile = (backup.type === "data") || (backup.master_data_json && !backup.blobs);
+                const isImagesFile = (backup.type === "images") || (!!backup.blobs && !backup.master_data_json);
+
+                if (isDataFile) {
+                    if (backup.master_data_json) await putStore("villa_views", "master_data_json", backup.master_data_json);
+                    if (backup.all_progress_records) await putStore("progress_summary", "all_progress_records", backup.all_progress_records);
+                    if (backup.maps) {
+                        for (const k of Object.keys(backup.maps)) localStorage.setItem(k, backup.maps[k]);
+                    }
+                    restoredData = true;
+
+                } else if (isImagesFile) {
+                    if (backup.total_parts) imagesTotalParts = backup.total_parts;
+                    if (backup.blobs) {
+                        let count = 0;
+                        for (const storeName of Object.keys(backup.blobs)) {
+                            for (const key of Object.keys(backup.blobs[storeName])) {
+                                const b64 = backup.blobs[storeName][key];
+                                const blob = base64ToBlob(b64);
+                                await putStore(storeName, key, blob);
+                                backup.blobs[storeName][key] = null;
+                                count++;
+                                if (count % 5 === 0) await new Promise(r => setTimeout(r, 0));
+                            }
                         }
                     }
+                    imagesPartsDone++;
                 }
-                // Keep Restore visible so user can restore image parts next
-                document.getElementById('restoreOfflineBtn').style.display = 'block';
+
+                // allow UI to breathe
+                await new Promise(r => setTimeout(r, 50));
+            }
+
+            const allDone = restoredData && (imagesTotalParts === 0 || imagesPartsDone >= imagesTotalParts);
+
+            const statusEl = document.getElementById('downloadStatus');
+            statusEl.style.display = 'block';
+            statusEl.style.color = "#5cb85c";
+            statusEl.innerText = allDone ? "✅ Restore complete & offline ready!" : `✅ Restored ${imagesPartsDone}/${imagesTotalParts || files.length} parts`;
+            setTimeout(() => {
+                statusEl.style.display = 'none';
+            }, 5000);
+
+            if (allDone) {
+                document.getElementById('restoreOfflineBtn').style.display = 'none';
                 document.getElementById('downloadOfflineBtn').style.display = 'none';
-                document.getElementById('restoreHint').style.display = 'block';
-                const statusEl = document.getElementById('downloadStatus');
-                statusEl.style.display = 'block';
-                statusEl.style.color = "#5cb85c";
-                statusEl.innerText = "✅ Data restored & offline ready!";
-                setTimeout(() => {
-                    statusEl.style.display = 'none';
-                }, 5000);
-                showToast("✅ DATA restore complete!", true);
-
-            } else if (isImagesFile) {
-                // Restore images chunk in batches
-                if (backup.blobs) {
-                    let count = 0;
-                    for (const storeName of Object.keys(backup.blobs)) {
-                        for (const key of Object.keys(backup.blobs[storeName])) {
-                            const b64 = backup.blobs[storeName][key];
-                            const blob = base64ToBlob(b64);
-                            await putStore(storeName, key, blob);
-                            backup.blobs[storeName][key] = null;
-                            count++;
-                            if (count % 5 === 0) await new Promise(r => setTimeout(r, 0));
-                        }
-                    }
-                }
-                const isLastPart = backup.part && backup.total_parts && backup.part === backup.total_parts;
-                const partMsg = backup.part && backup.total_parts ? ` (part ${backup.part}/${backup.total_parts})` : "";
-                showToast(`✅ Images restored${partMsg}!`, true);
-                const statusEl = document.getElementById('downloadStatus');
-                statusEl.style.display = 'block';
-                statusEl.style.color = "#5cb85c";
-                statusEl.innerText = `✅ Images restored${partMsg}!`;
-                setTimeout(() => {
-                    statusEl.style.display = 'none';
-                }, 5000);
-
-                if (isLastPart) {
-                    document.getElementById('restoreOfflineBtn').style.display = 'none';
-                    document.getElementById('restoreHint').style.display = 'none';
-                } else {
-                    document.getElementById('restoreOfflineBtn').style.display = 'block';
-                    document.getElementById('restoreHint').style.display = 'block';
-                }
+                document.getElementById('restoreHint').style.display = 'none';
+                showToast("✅ All files restored!", true);
             } else {
-                showToast("Unrecognized backup file type.");
+                document.getElementById('restoreOfflineBtn').style.display = 'block';
+                document.getElementById('restoreHint').style.display = 'block';
+                showToast(`Restored ${files.length} file(s).`, true);
             }
         } catch (e) {
             console.error("Restore error", e);
