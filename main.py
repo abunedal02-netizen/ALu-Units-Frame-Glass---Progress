@@ -1104,17 +1104,17 @@ async def export_compact_status_excel(request: Request):
         is_item = "item" in title_lower
         is_zone_col = title_lower.endswith("(by zone)") or "(by zone)" in title_lower
 
-        if has_villa_type:
+        if is_item:
             headers = [
-                "Villa No", "Villa Type", "Villa W/P", "Units",
+                "Item Type", "Villas", "Units",
                 "Alum Req", "Alum Inst",
                 "Glass Fix Req", "Glass Fix Inst",
                 "Glass Shut Req", "Glass Shut Inst",
                 "%", "Status"
             ]
-        elif is_item:
+        elif has_villa_type:
             headers = [
-                "Item Type", "Villas", "Villa W/P", "Units",
+                "Villa No", "Villa Type", "Villa W/P", "Units",
                 "Alum Req", "Alum Inst",
                 "Glass Fix Req", "Glass Fix Inst",
                 "Glass Shut Req", "Glass Shut Inst",
@@ -1153,7 +1153,18 @@ async def export_compact_status_excel(request: Request):
             cell.alignment = Alignment(horizontal="center", vertical="center")
 
         for r in rows:
-            if has_villa_type:
+            if is_item:
+                row_vals = [
+                    r.get("label", ""),
+                    r.get("villas", 0),
+                    r.get("units", 0),
+                    r.get("req_alum", 0), r.get("inst_alum", 0),
+                    r.get("req_gfix", 0), r.get("inst_gfix", 0),
+                    r.get("req_gshut", 0), r.get("inst_gshut", 0),
+                    f"{r.get('percent', 0)}%",
+                    r.get("status", "")
+                ]
+            elif has_villa_type:
                 row_vals = [
                     r.get("label", ""),
                     r.get("villa_type", ""),
@@ -1195,7 +1206,18 @@ async def export_compact_status_excel(request: Request):
                     ws.cell(row=row_index, column=c).fill = fill
                     ws.cell(row=row_index, column=c).font = font
 
-        if has_villa_type:
+        if is_item:
+            totals_vals = [
+                "Totals",
+                totals.get("villas", 0),
+                totals.get("units", 0),
+                totals.get("req_alum", 0), totals.get("inst_alum", 0),
+                totals.get("req_gfix", 0), totals.get("inst_gfix", 0),
+                totals.get("req_gshut", 0), totals.get("inst_gshut", 0),
+                f"{totals.get('percent', 0)}%",
+                totals.get("status", "")
+            ]
+        elif has_villa_type:
             totals_vals = [
                 "Totals",
                 f"{totals.get('villas', 0)} villas",

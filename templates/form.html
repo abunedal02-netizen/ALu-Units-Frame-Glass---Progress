@@ -2999,17 +2999,28 @@
     }
 
     function renderCompactTable(title, firstColHeader, rows, totals, showVillaType) {
-        const headers = showVillaType
-            ? [firstColHeader, "Villa Type", "Villa W/P", "Units",
-                "Alum Req", "Alum Inst",
-                "Glass Fix Req", "Glass Fix Inst",
-                "Glass Shut Req", "Glass Shut Inst",
-                "%", "Status"]
-            : [firstColHeader, "Villas", "Villa W/P", "Units",
+        const isItem = title.toLowerCase().includes("item");
+
+        let headers;
+        if (isItem) {
+            headers = [firstColHeader, "Villas", "Units",
                 "Alum Req", "Alum Inst",
                 "Glass Fix Req", "Glass Fix Inst",
                 "Glass Shut Req", "Glass Shut Inst",
                 "%", "Status"];
+        } else if (showVillaType) {
+            headers = [firstColHeader, "Villa Type", "Villa W/P", "Units",
+                "Alum Req", "Alum Inst",
+                "Glass Fix Req", "Glass Fix Inst",
+                "Glass Shut Req", "Glass Shut Inst",
+                "%", "Status"];
+        } else {
+            headers = [firstColHeader, "Villas", "Villa W/P", "Units",
+                "Alum Req", "Alum Inst",
+                "Glass Fix Req", "Glass Fix Inst",
+                "Glass Shut Req", "Glass Shut Inst",
+                "%", "Status"];
+        }
 
         let html = `<table class="compact-status-table"><thead><tr>`;
         headers.forEach(h => html += `<th>${h}</th>`);
@@ -3017,44 +3028,39 @@
 
         rows.forEach(r => {
             let firstCellsStyle = "";
-            if (r.status.includes("Done")) {
-                firstCellsStyle = "background:#d4edda; color:#155724; font-weight:bold;";
-            } else if (r.status.includes("In Progress")) {
-                firstCellsStyle = "background:#ffe8b3; color:#856404; font-weight:bold;";
-            } else {
-                firstCellsStyle = "";
-            }
+            if (r.status.includes("Done")) firstCellsStyle = "background:#d4edda; color:#155724; font-weight:bold;";
+            else if (r.status.includes("In Progress")) firstCellsStyle = "background:#ffe8b3; color:#856404; font-weight:bold;";
 
             html += `<tr>
-                    <td style="${firstCellsStyle}"><strong>${r.label}</strong></td>
-                    <td style="${firstCellsStyle}">${showVillaType ? (r.villa_type || "") : r.villas}</td>
-                    <td>${r.startedVillas || 0}</td>
-                    <td>${r.units}</td>
-                    <td>${r.req_alum}</td>
-                    <td>${r.inst_alum}</td>
-                    <td>${r.req_gfix}</td>
-                    <td>${r.inst_gfix}</td>
-                    <td>${r.req_gshut}</td>
-                    <td>${r.inst_gshut}</td>
-                    <td><strong>${r.percent}%</strong></td>
-                    <td>${r.status}</td>
-                </tr>`;
+                <td style="${firstCellsStyle}"><strong>${r.label}</strong></td>
+                <td style="${firstCellsStyle}">${showVillaType ? (r.villa_type || "") : r.villas}</td>
+                ${isItem ? "" : `<td>${r.startedVillas || 0}</td>`}
+                <td>${r.units}</td>
+                <td>${r.req_alum}</td>
+                <td>${r.inst_alum}</td>
+                <td>${r.req_gfix}</td>
+                <td>${r.inst_gfix}</td>
+                <td>${r.req_gshut}</td>
+                <td>${r.inst_gshut}</td>
+                <td><strong>${r.percent}%</strong></td>
+                <td>${r.status}</td>
+            </tr>`;
         });
 
         html += `<tr class="totals-row">
-                <td>Totals</td>
-                <td>${showVillaType ? (totals.villas + " villas") : totals.villas}</td>
-                <td>${totals.startedVillas || 0}</td>
-                <td>${totals.units}</td>
-                <td>${totals.req_alum}</td>
-                <td>${totals.inst_alum}</td>
-                <td>${totals.req_gfix}</td>
-                <td>${totals.inst_gfix}</td>
-                <td>${totals.req_gshut}</td>
-                <td>${totals.inst_gshut}</td>
-                <td><strong>${totals.percent}%</strong></td>
-                <td>${totals.status}</td>
-            </tr>`;
+            <td>Totals</td>
+            <td>${showVillaType ? (totals.villas + " villas") : totals.villas}</td>
+            ${isItem ? "" : `<td>${totals.startedVillas || 0}</td>`}
+            <td>${totals.units}</td>
+            <td>${totals.req_alum}</td>
+            <td>${totals.inst_alum}</td>
+            <td>${totals.req_gfix}</td>
+            <td>${totals.inst_gfix}</td>
+            <td>${totals.req_gshut}</td>
+            <td>${totals.inst_gshut}</td>
+            <td><strong>${totals.percent}%</strong></td>
+            <td>${totals.status}</td>
+        </tr>`;
 
         html += `</tbody></table>`;
 
