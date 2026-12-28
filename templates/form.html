@@ -2869,7 +2869,7 @@
     }
 
     // Compute aggregated groups
-    // mode: 'zone' | 'type' | 'const' | 'villa' | 'villa_type' | 'const_type'
+    // mode: 'zone' | 'type' | 'const' | 'villa' | 'villa_type' | 'const_type' | 'item' | 'item_type'
     function aggregateStatus(master, progress, mode, filterZone, filterVillaType) {
         // Sum installed per unit key
         const instMap = {};
@@ -2920,6 +2920,7 @@
                     label: gKey,
                     villa_type: u.villa_type,
                     villasSet: new Set(),
+                    startedVillasSet: new Set(),
                     units: 0,
                     req_alum: 0, req_gfix: 0, req_gshut: 0,
                     inst_alum: 0, inst_gfix: 0, inst_gshut: 0
@@ -2937,6 +2938,11 @@
             g.inst_alum += Math.min(inst.alum, u.req_alum);
             g.inst_gfix += Math.min(inst.gfix, u.req_gfix);
             g.inst_gshut += Math.min(inst.gshut, u.req_gshut);
+
+            // Track started villas (villa has any progress on any unit)
+            if (inst.alum > 0 || inst.gfix > 0 || inst.gshut > 0) {
+                g.startedVillasSet.add(u.villa_no);
+            }
         });
 
         const rows = Object.values(groups).map(g => {
@@ -2947,6 +2953,7 @@
                 label: g.label,
                 villa_type: g.villa_type || "",
                 villas: g.villasSet.size,
+                startedVillas: g.startedVillasSet.size,
                 units: g.units,
                 req_alum: g.req_alum, inst_alum: g.inst_alum,
                 req_gfix: g.req_gfix, inst_gfix: g.inst_gfix,
@@ -2962,6 +2969,7 @@
         // Totals
         const totals = rows.reduce((acc, r) => {
             acc.villas += r.villas;
+            acc.startedVillas += r.startedVillas;
             acc.units += r.units;
             acc.req_alum += r.req_alum;
             acc.inst_alum += r.inst_alum;
@@ -2970,7 +2978,17 @@
             acc.req_gshut += r.req_gshut;
             acc.inst_gshut += r.inst_gshut;
             return acc;
-        }, {villas: 0, units: 0, req_alum: 0, inst_alum: 0, req_gfix: 0, inst_gfix: 0, req_gshut: 0, inst_gshut: 0});
+        }, {
+            villas: 0,
+            startedVillas: 0,
+            units: 0,
+            req_alum: 0,
+            inst_alum: 0,
+            req_gfix: 0,
+            inst_gfix: 0,
+            req_gshut: 0,
+            inst_gshut: 0
+        });
 
         const totReq = totals.req_alum + totals.req_gfix + totals.req_gshut;
         const totInst = totals.inst_alum + totals.inst_gfix + totals.inst_gshut;
@@ -2982,12 +3000,12 @@
 
     function renderCompactTable(title, firstColHeader, rows, totals, showVillaType) {
         const headers = showVillaType
-            ? [firstColHeader, "Villa Type", "Units",
+            ? [firstColHeader, "Villa Type", "Villa W/P", "Units",
                 "Alum Req", "Alum Inst",
                 "Glass Fix Req", "Glass Fix Inst",
                 "Glass Shut Req", "Glass Shut Inst",
                 "%", "Status"]
-            : [firstColHeader, "Villas", "Units",
+            : [firstColHeader, "Villas", "Villa W/P", "Units",
                 "Alum Req", "Alum Inst",
                 "Glass Fix Req", "Glass Fix Inst",
                 "Glass Shut Req", "Glass Shut Inst",
@@ -3004,12 +3022,13 @@
             } else if (r.status.includes("In Progress")) {
                 firstCellsStyle = "background:#ffe8b3; color:#856404; font-weight:bold;";
             } else {
-                firstCellsStyle = ""; // Not Started -> no highlight
+                firstCellsStyle = "";
             }
 
             html += `<tr>
                     <td style="${firstCellsStyle}"><strong>${r.label}</strong></td>
                     <td style="${firstCellsStyle}">${showVillaType ? (r.villa_type || "") : r.villas}</td>
+                    <td>${r.startedVillas || 0}</td>
                     <td>${r.units}</td>
                     <td>${r.req_alum}</td>
                     <td>${r.inst_alum}</td>
@@ -3025,6 +3044,7 @@
         html += `<tr class="totals-row">
                 <td>Totals</td>
                 <td>${showVillaType ? (totals.villas + " villas") : totals.villas}</td>
+                <td>${totals.startedVillas || 0}</td>
                 <td>${totals.units}</td>
                 <td>${totals.req_alum}</td>
                 <td>${totals.inst_alum}</td>

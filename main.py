@@ -1106,7 +1106,7 @@ async def export_compact_status_excel(request: Request):
 
         if has_villa_type:
             headers = [
-                "Villa No", "Villa Type", "Units",
+                "Villa No", "Villa Type", "Villa W/P", "Units",
                 "Alum Req", "Alum Inst",
                 "Glass Fix Req", "Glass Fix Inst",
                 "Glass Shut Req", "Glass Shut Inst",
@@ -1114,7 +1114,7 @@ async def export_compact_status_excel(request: Request):
             ]
         elif is_item:
             headers = [
-                "Item Type", "Villas", "Units",
+                "Item Type", "Villas", "Villa W/P", "Units",
                 "Alum Req", "Alum Inst",
                 "Glass Fix Req", "Glass Fix Inst",
                 "Glass Shut Req", "Glass Shut Inst",
@@ -1122,7 +1122,7 @@ async def export_compact_status_excel(request: Request):
             ]
         elif is_zone_col:
             headers = [
-                "Zone", "Villas", "Units",
+                "Zone", "Villas", "Villa W/P", "Units",
                 "Alum Req", "Alum Inst",
                 "Glass Fix Req", "Glass Fix Inst",
                 "Glass Shut Req", "Glass Shut Inst",
@@ -1130,7 +1130,7 @@ async def export_compact_status_excel(request: Request):
             ]
         else:
             headers = [
-                "Group", "Villas", "Units",
+                "Group", "Villas", "Villa W/P", "Units",
                 "Alum Req", "Alum Inst",
                 "Glass Fix Req", "Glass Fix Inst",
                 "Glass Shut Req", "Glass Shut Inst",
@@ -1141,25 +1141,23 @@ async def export_compact_status_excel(request: Request):
         ws = wb.active
         ws.title = "Status"
 
-        # Row 1: Title (single append)
         ws.append([title] + [""] * (len(headers) - 1))
         ws.merge_cells(start_row=1, start_column=1, end_row=1, end_column=len(headers))
         ws.cell(row=1, column=1).font = Font(bold=True, size=14)
         ws.cell(row=1, column=1).alignment = Alignment(horizontal="center")
 
-        # Row 2: Header
         ws.append(headers)
         for cell in ws[2]:
             cell.font = Font(bold=True, color="FFFFFF")
             cell.fill = PatternFill(start_color="3B536B", end_color="3B536B", fill_type="solid")
             cell.alignment = Alignment(horizontal="center", vertical="center")
 
-        # Data rows (ONE loop)
         for r in rows:
             if has_villa_type:
                 row_vals = [
                     r.get("label", ""),
                     r.get("villa_type", ""),
+                    r.get("startedVillas", 0),
                     r.get("units", 0),
                     r.get("req_alum", 0), r.get("inst_alum", 0),
                     r.get("req_gfix", 0), r.get("inst_gfix", 0),
@@ -1171,6 +1169,7 @@ async def export_compact_status_excel(request: Request):
                 row_vals = [
                     r.get("label", ""),
                     r.get("villas", 0),
+                    r.get("startedVillas", 0),
                     r.get("units", 0),
                     r.get("req_alum", 0), r.get("inst_alum", 0),
                     r.get("req_gfix", 0), r.get("inst_gfix", 0),
@@ -1196,11 +1195,11 @@ async def export_compact_status_excel(request: Request):
                     ws.cell(row=row_index, column=c).fill = fill
                     ws.cell(row=row_index, column=c).font = font
 
-        # Totals row
         if has_villa_type:
             totals_vals = [
                 "Totals",
                 f"{totals.get('villas', 0)} villas",
+                totals.get("startedVillas", 0),
                 totals.get("units", 0),
                 totals.get("req_alum", 0), totals.get("inst_alum", 0),
                 totals.get("req_gfix", 0), totals.get("inst_gfix", 0),
@@ -1212,6 +1211,7 @@ async def export_compact_status_excel(request: Request):
             totals_vals = [
                 "Totals",
                 totals.get("villas", 0),
+                totals.get("startedVillas", 0),
                 totals.get("units", 0),
                 totals.get("req_alum", 0), totals.get("inst_alum", 0),
                 totals.get("req_gfix", 0), totals.get("inst_gfix", 0),
@@ -1225,7 +1225,6 @@ async def export_compact_status_excel(request: Request):
             cell.font = Font(bold=True)
             cell.fill = PatternFill(start_color="EEF1F4", end_color="EEF1F4", fill_type="solid")
 
-        # Column widths (safe with merged cells)
         from openpyxl.utils import get_column_letter
         for col_idx in range(1, len(headers) + 1):
             col_letter = get_column_letter(col_idx)
