@@ -86,6 +86,7 @@ def init_db():
         cursor.execute("ALTER TABLE openings ADD COLUMN IF NOT EXISTS site_layout_url TEXT")
         cursor.execute("ALTER TABLE openings ADD COLUMN IF NOT EXISTS elevation_url TEXT")
         cursor.execute("ALTER TABLE openings ADD COLUMN IF NOT EXISTS in_ex TEXT")
+        cursor.execute("ALTER TABLE openings ADD COLUMN IF NOT EXISTS drawing_url TEXT")
 
         cursor.execute("ALTER TABLE progress ADD COLUMN IF NOT EXISTS scope TEXT DEFAULT 'ALU'")
         cursor.execute("ALTER TABLE progress ADD COLUMN IF NOT EXISTS const_type TEXT")
@@ -634,7 +635,7 @@ def get_bal_villa_types(zone: str):
     conn = get_db()
     cursor = conn.cursor()
     cursor.execute("""
-        SELECT villa_type, isometric_url, elevation_url 
+        SELECT villa_type, isometric_url, elevation_url, drawing_url 
         FROM openings 
         WHERE zone = %s AND scope = 'BAL'
     """, (zone,))
@@ -647,8 +648,9 @@ def get_bal_villa_types(zone: str):
         vtype = row[0]
         iso = row[1]
         elev = row[2]
+        drawing = row[3]
         if vtype not in grouped:
-            grouped[vtype] = {"isometric_urls": [], "elevation_urls": []}
+            grouped[vtype] = {"isometric_urls": [], "elevation_urls": [], "drawing_urls": []}
         if iso and iso.strip() != "":
             for u in iso.replace(';', ',').split(','):
                 clean_u = u.strip()
@@ -659,11 +661,17 @@ def get_bal_villa_types(zone: str):
                 clean_e = e.strip()
                 if clean_e and clean_e not in grouped[vtype]["elevation_urls"]:
                     grouped[vtype]["elevation_urls"].append(clean_e)
+        if drawing and drawing.strip() != "":
+            for d in drawing.replace(';', ',').split(','):
+                clean_d = d.strip()
+                if clean_d and clean_d not in grouped[vtype]["drawing_urls"]:
+                    grouped[vtype]["drawing_urls"].append(clean_d)
 
     result = [{
         "villa_type": k,
         "isometric_urls": v["isometric_urls"],
-        "elevation_urls": v["elevation_urls"]
+        "elevation_urls": v["elevation_urls"],
+        "drawing_urls": v["drawing_urls"]
     } for k, v in sorted(grouped.items())]
     return JSONResponse(content=result)
 
@@ -759,7 +767,7 @@ def bal_download_all():
         SELECT zone, villa_type, villa_no, level, cw_code, const_type,
                bal_bracket_req, bal_typical_glass_req, bal_hold_glass_req,
                bal_lm, bal_toprail_req, balcony_url, floor_bal_url, isometric_url,
-               site_layout_url, elevation_url, in_ex
+               site_layout_url, elevation_url, in_ex, drawing_url
         FROM openings 
         WHERE scope = 'BAL'
         ORDER BY zone, villa_type, villa_no, level, cw_code
@@ -775,7 +783,7 @@ def bal_download_all():
         "bal_toprail_req": r[10], "balcony_url": r[11] or "",
         "floor_bal_url": r[12] or "", "isometric_url": r[13] or "",
         "site_layout_url": r[14] or "", "elevation_url": r[15] or "",
-        "in_ex": r[16] or ""
+        "in_ex": r[16] or "", "drawing_url": r[17] or ""
     } for r in rows]
 
 

@@ -149,6 +149,10 @@
             background: #c97a7a;
         }
 
+        .btn-table {
+            background: #e09f3e;
+        }
+
         .btn-floor {
             background: #b85c5c;
         }
@@ -259,11 +263,25 @@
             box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
         }
 
-        #isometric_container, #elevation_container, #site_layout_container {
+        #isometric_container, #elevation_container, #site_layout_container, #villa_type_tables_container {
             display: flex;
             gap: 8px;
             flex-wrap: wrap;
             margin-top: 8px;
+        }
+
+        #isometric_container.hidden, #elevation_container.hidden, #site_layout_container.hidden, #villa_type_tables_container.hidden {
+            display: none !important;
+        }
+
+        #isometric_container .view-btn, #elevation_container .view-btn, #site_layout_container .view-btn, #villa_type_tables_container .view-btn {
+            flex: 1 1 calc(50% - 8px) !important;
+            width: calc(50% - 8px) !important;
+            min-width: 120px;
+            margin-top: 0 !important;
+            padding: 10px;
+            font-size: 13px;
+            box-sizing: border-box;
         }
 
         #isometric_container.hidden, #elevation_container.hidden, #site_layout_container.hidden {
@@ -489,6 +507,8 @@
 </select>
 
 <div id="isometric_container" class="hidden"></div>
+
+<div id="villa_type_tables_container" class="hidden"></div>
 
 <div class="grid-2" style="margin-top: 15px;">
     <div>
@@ -830,6 +850,8 @@
         document.getElementById('cw_code').disabled = true;
         document.getElementById('isometric_container').innerHTML = '';
         document.getElementById('isometric_container').classList.add('hidden');
+        document.getElementById('villa_type_tables_container').classList.add('hidden');
+        document.getElementById('villa_type_tables_container').innerHTML = '';
         document.getElementById('const_elevation_row').classList.add('hidden');
         document.getElementById('elevation_container').innerHTML = '';
         document.getElementById('floor_plan_container').classList.add('hidden');
@@ -1015,7 +1037,7 @@
                             strHash(item.level) + strHash(item.cw_code) + strHash(item.const_type) +
                             strHash(item.in_ex) +
                             strHash(item.balcony_url) + strHash(item.floor_bal_url) +
-                            strHash(item.isometric_url) + strHash(item.site_layout_url) + strHash(item.elevation_url) +
+                            strHash(item.isometric_url) + strHash(item.site_layout_url) + strHash(item.elevation_url) + strHash(item.drawing_url)
                             (item.bal_bracket_req || 0) + (item.bal_typical_glass_req || 0) +
                             (item.bal_hold_glass_req || 0) + (item.bal_toprail_req || 0) +
                             Number(item.bal_lm || 0);
@@ -1152,7 +1174,7 @@
                     strHash(item.level) + strHash(item.cw_code) + strHash(item.const_type) +
                     strHash(item.in_ex) +
                     strHash(item.balcony_url) + strHash(item.floor_bal_url) +
-                    strHash(item.isometric_url) + strHash(item.site_layout_url) + strHash(item.elevation_url) +
+                    strHash(item.isometric_url) + strHash(item.site_layout_url) + strHash(item.elevation_url) + strHash(item.drawing_url)
                     (item.bal_bracket_req || 0) + (item.bal_typical_glass_req || 0) +
                     (item.bal_hold_glass_req || 0) + (item.bal_toprail_req || 0) +
                     Number(item.bal_lm || 0);
@@ -1166,6 +1188,15 @@
                 });
             });
             isometricUrls = [...new Set(isometricUrls)];
+
+            let tableUrls = [];
+            data.forEach(i => {
+                if (i.drawing_url) i.drawing_url.split(/[;,\r\n|]+/).forEach(u => {
+                    const c = u.trim();
+                    if (c) tableUrls.push(c);
+                });
+            });
+            tableUrls = [...new Set(tableUrls)];
 
             let balconyUrls = [];
             data.forEach(i => {
@@ -1203,7 +1234,7 @@
             });
             siteLayoutUrls = [...new Set(siteLayoutUrls)];
 
-            let total = isometricUrls.length + balconyUrls.length + floorUrls.length + elevationUrls.length + siteLayoutUrls.length;
+            let total = isometricUrls.length + balconyUrls.length + floorUrls.length + elevationUrls.length + siteLayoutUrls.length + tableUrls.length;
             let done = 0;
             const upd = () => {
                 if (total > 0) btn.innerText = `Downloading Images: ${Math.round((done / total) * 100)}%`;
@@ -1226,6 +1257,24 @@
                 upd();
                 await new Promise(r => setTimeout(r, 10));
             }
+
+            for (let i = 0; i < tableUrls.length; i++) {
+                const url = tableUrls[i], dbKey = `view_tab_${i}`;
+                if (viewMap[url] === dbKey) {
+                    done++;
+                    upd();
+                    continue;
+                }
+                const blob = await downloadWithRetry(url);
+                if (blob) {
+                    await saveImageToDB("villa_views", dbKey, blob);
+                    viewMap[url] = dbKey;
+                }
+                done++;
+                upd();
+                await new Promise(r => setTimeout(r, 10));
+            }
+
             for (let i = 0; i < elevationUrls.length; i++) {
                 const url = elevationUrls[i], dbKey = `view_elev_${i}`;
                 if (viewMap[url] === dbKey) {
@@ -1377,6 +1426,14 @@
         isoC.innerHTML = '';
         isoC.classList.add('hidden');
         isoC.style.display = 'none';
+        const tabC = document.getElementById('villa_type_tables_container').classList.add('hidden');
+        document.getElementById('villa_type_tables_container').innerHTML = '';
+        tabC.innerHTML = '';
+        tabC.classList.add('hidden');
+        tabC.style.display = 'none';
+        isoC.innerHTML = '';
+        isoC.classList.add('hidden');
+        isoC.style.display = 'none';
         document.getElementById('villa_summary_btn_container').classList.add('hidden');
         document.getElementById('villa_summary_by_level_btn_container').classList.add('hidden');
 
@@ -1410,10 +1467,21 @@
                         if (c && !isoUrls.includes(c)) isoUrls.push(c);
                     });
                 });
-                uniqueMap.set(item.villa_type, {iso_urls: isoUrls});
+                let drawingUrls = [];
+                filtered.forEach(f => {
+                    if (f.villa_type === item.villa_type && f.drawing_url) f.drawing_url.split(/[;,\r\n|]+/).forEach(u => {
+                        const c = u.trim();
+                        if (c && !drawingUrls.includes(c)) drawingUrls.push(c);
+                    });
+                });
+                uniqueMap.set(item.villa_type, {iso_urls: isoUrls, drawing_urls: drawingUrls});
             }
         });
-        types = Array.from(uniqueMap, ([villa_type, d]) => ({villa_type, iso_urls: d.iso_urls}))
+        types = Array.from(uniqueMap, ([villa_type, d]) => ({
+            villa_type,
+            iso_urls: d.iso_urls,
+            drawing_urls: d.drawing_urls
+        }))
             .sort((a, b) => a.villa_type.localeCompare(b.villa_type));
 
         types.forEach(item => {
@@ -1421,6 +1489,7 @@
             opt.value = item.villa_type;
             opt.text = item.villa_type;
             opt.dataset.iso = JSON.stringify(item.iso_urls);
+            opt.dataset.drawings = JSON.stringify(item.drawing_urls || []);
             select.appendChild(opt);
         });
         select.disabled = false;
@@ -1455,6 +1524,34 @@
             isoContainer.classList.add('hidden');
             isoContainer.style.display = 'none';
         }
+
+        let drawings = [];
+        try {
+            drawings = JSON.parse(opt.dataset.drawings || "[]");
+        } catch (e) {
+        }
+        const tableContainer = document.getElementById('villa_type_tables_container');
+        tableContainer.innerHTML = '';
+        if (drawings && drawings.length > 0) {
+            drawings.forEach((url, index) => {
+                const btn = document.createElement('a');
+                btn.href = '#';
+                btn.className = 'view-btn btn-table';
+                btn.innerText = drawings.length > 1 ? `📋 Table ${index + 1}` : `📋 Table`;
+                const viewMap = JSON.parse(localStorage.getItem('bal_villa_views_map') || "{}");
+                const dbKey = viewMap[url] || url;
+                btn.onclick = function (e) {
+                    openImageFromDB(e, 'villa_views', dbKey);
+                };
+                tableContainer.appendChild(btn);
+            });
+            tableContainer.classList.remove('hidden');
+            tableContainer.style.display = 'flex';
+        } else {
+            tableContainer.classList.add('hidden');
+            tableContainer.style.display = 'none';
+        }
+
         loadVillas();
     }
 
