@@ -2010,18 +2010,11 @@
 
             if (!groups[gKey]) {
                 groups[gKey] = {
-                    label: gKey,
-                    villa_type: u.villa_type,
-                    villasSet: new Set(),
+                    label: gKey, villa_type: u.villa_type,
+                    villasSet: new Set(), startedVillasSet: new Set(),
                     units: 0,
-                    req_br: 0,
-                    req_tg: 0,
-                    req_hg: 0,
-                    req_tr: 0,
-                    inst_br: 0,
-                    inst_tg: 0,
-                    inst_hg: 0,
-                    inst_tr: 0
+                    req_br: 0, req_tg: 0, req_hg: 0, req_tr: 0,
+                    inst_br: 0, inst_tg: 0, inst_hg: 0, inst_tr: 0
                 };
             }
             const g = groups[gKey];
@@ -2031,6 +2024,7 @@
             g.req_tg += u.req_tg;
             g.req_hg += u.req_hg;
             g.req_tr += u.req_tr;
+
             const inst = instMap[buildUnitKey(u.zone, u.villa_type, u.villa_no, u.level, u.cw_code)] || {
                 br: 0,
                 tg: 0,
@@ -2041,6 +2035,10 @@
             g.inst_tg += Math.min(inst.tg, u.req_tg);
             g.inst_hg += Math.min(inst.hg, u.req_hg);
             g.inst_tr += Math.min(inst.tr, u.req_tr);
+
+            if (inst.br > 0 || inst.tg > 0 || inst.hg > 0 || inst.tr > 0) {
+                g.startedVillasSet.add(u.villa_no);
+            }
         });
 
         const rows = Object.values(groups).map(g => {
@@ -2048,15 +2046,21 @@
             const instTotal = g.inst_br + g.inst_tg + g.inst_hg + g.inst_tr;
             const percent = reqTotal > 0 ? Math.round((instTotal / reqTotal) * 100) : 0;
             return {
-                label: g.label, villa_type: g.villa_type || "", villas: g.villasSet.size, units: g.units,
-                req_br: g.req_br, inst_br: g.inst_br, req_tg: g.req_tg, inst_tg: g.inst_tg,
-                req_hg: g.req_hg, inst_hg: g.inst_hg, req_tr: g.req_tr, inst_tr: g.inst_tr,
+                label: g.label, villa_type: g.villa_type || "",
+                villas: g.villasSet.size,
+                startedVillas: g.startedVillasSet.size,
+                units: g.units,
+                req_br: g.req_br, inst_br: g.inst_br,
+                req_tg: g.req_tg, inst_tg: g.inst_tg,
+                req_hg: g.req_hg, inst_hg: g.inst_hg,
+                req_tr: g.req_tr, inst_tr: g.inst_tr,
                 percent, status: calcStatus(reqTotal, instTotal)
             };
         }).sort((a, b) => String(a.label).localeCompare(String(b.label), undefined, {numeric: true}));
 
         const totals = rows.reduce((acc, r) => {
             acc.villas += r.villas;
+            acc.startedVillas += r.startedVillas;
             acc.units += r.units;
             acc.req_br += r.req_br;
             acc.inst_br += r.inst_br;
@@ -2069,6 +2073,7 @@
             return acc;
         }, {
             villas: 0,
+            startedVillas: 0,
             units: 0,
             req_br: 0,
             inst_br: 0,
@@ -2089,8 +2094,14 @@
 
     function renderCompactTable(title, firstColHeader, rows, totals, showVillaType) {
         const headers = showVillaType
-            ? [firstColHeader, "Villa Type", "Units", "Bracket Req", "Bracket Inst", "Typ. Glass Req", "Typ. Glass Inst", "Hold Glass Req", "Hold Glass Inst", "Toprail Req", "Toprail Inst", "%", "Status"]
-            : [firstColHeader, "Villas", "Units", "Bracket Req", "Bracket Inst", "Typ. Glass Req", "Typ. Glass Inst", "Hold Glass Req", "Hold Glass Inst", "Toprail Req", "Toprail Inst", "%", "Status"];
+            ? [firstColHeader, "Villa Type", "Villa W/P", "Units",
+                "Bracket Req", "Bracket Inst", "Typ. Glass Req", "Typ. Glass Inst",
+                "Hold Glass Req", "Hold Glass Inst", "Toprail Req", "Toprail Inst",
+                "%", "Status"]
+            : [firstColHeader, "Villas", "Villa W/P", "Units",
+                "Bracket Req", "Bracket Inst", "Typ. Glass Req", "Typ. Glass Inst",
+                "Hold Glass Req", "Hold Glass Inst", "Toprail Req", "Toprail Inst",
+                "%", "Status"];
 
         let html = `<table class="compact-status-table"><thead><tr>`;
         headers.forEach(h => html += `<th>${h}</th>`);
@@ -2104,6 +2115,7 @@
             html += `<tr>
                 <td style="${firstCellsStyle}"><strong>${r.label}</strong></td>
                 <td style="${firstCellsStyle}">${showVillaType ? (r.villa_type || "") : r.villas}</td>
+                <td>${r.startedVillas || 0}</td>
                 <td>${r.units}</td>
                 <td>${r.req_br}</td><td>${r.inst_br}</td>
                 <td>${r.req_tg}</td><td>${r.inst_tg}</td>
@@ -2117,6 +2129,7 @@
         html += `<tr class="totals-row">
             <td>Totals</td>
             <td>${showVillaType ? (totals.villas + " villas") : totals.villas}</td>
+            <td>${totals.startedVillas || 0}</td>
             <td>${totals.units}</td>
             <td>${totals.req_br}</td><td>${totals.inst_br}</td>
             <td>${totals.req_tg}</td><td>${totals.inst_tg}</td>
