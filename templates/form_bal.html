@@ -940,6 +940,8 @@
         const syncBtn = document.getElementById('syncBtn');
         const viewPendingBtn = document.getElementById('viewPendingBtn');
         const syncCount = document.getElementById('syncCount');
+        if (!syncBtn || !viewPendingBtn || !syncCount) return;
+
         if (pending.length > 0) {
             syncBtn.classList.add('has-data');
             syncCount.innerText = pending.length;
