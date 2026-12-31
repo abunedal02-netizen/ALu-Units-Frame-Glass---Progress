@@ -2470,7 +2470,8 @@
                 req_br: Number(item.bal_bracket_req || 0),
                 req_tg: Number(item.bal_typical_glass_req || 0),
                 req_hg: Number(item.bal_hold_glass_req || 0),
-                req_tr: Number(item.bal_toprail_req || 0)
+                req_tr: Number(item.bal_toprail_req || 0),
+                lm: Number(item.bal_lm || 0)
             };
         });
 
@@ -2480,14 +2481,9 @@
             if (!groups[gKey]) groups[gKey] = {
                 label: gKey,
                 units: 0,
-                req_br: 0,
-                req_tg: 0,
-                req_hg: 0,
-                req_tr: 0,
-                inst_br: 0,
-                inst_tg: 0,
-                inst_hg: 0,
-                inst_tr: 0
+                req_br: 0, req_tg: 0, req_hg: 0, req_tr: 0,
+                inst_br: 0, inst_tg: 0, inst_hg: 0, inst_tr: 0,
+                req_glass_total: 0, inst_glass_total: 0, total_lm: 0
             };
             const g = groups[gKey];
             g.units += 1;
@@ -2495,6 +2491,9 @@
             g.req_tg += u.req_tg;
             g.req_hg += u.req_hg;
             g.req_tr += u.req_tr;
+            g.req_glass_total += (u.req_tg + u.req_hg);
+            g.total_lm += u.lm;
+
             let i_br = 0, i_tg = 0, i_hg = 0, i_tr = 0;
             allRecords.forEach(p => {
                 if (String(p.zone) === String(zone) && p.villa_type === villa_type && String(p.villa_no) === String(villa_no) && p.cw_code === u.cw_code && p.level === u.level) {
@@ -2504,10 +2503,15 @@
                     i_tr += Number(p.bal_toprail_inst || 0);
                 }
             });
-            g.inst_br += Math.min(i_br, u.req_br);
-            g.inst_tg += Math.min(i_tg, u.req_tg);
-            g.inst_hg += Math.min(i_hg, u.req_hg);
-            g.inst_tr += Math.min(i_tr, u.req_tr);
+            const c_br = Math.min(i_br, u.req_br);
+            const c_tg = Math.min(i_tg, u.req_tg);
+            const c_hg = Math.min(i_hg, u.req_hg);
+            const c_tr = Math.min(i_tr, u.req_tr);
+            g.inst_br += c_br;
+            g.inst_tg += c_tg;
+            g.inst_hg += c_hg;
+            g.inst_tr += c_tr;
+            g.inst_glass_total += (c_tg + c_hg);
         });
 
         const rows = Object.values(groups).map(g => {
@@ -2518,14 +2522,13 @@
                 label: g.label,
                 villas: 1,
                 units: g.units,
-                req_br: g.req_br,
-                inst_br: g.inst_br,
-                req_tg: g.req_tg,
-                inst_tg: g.inst_tg,
-                req_hg: g.req_hg,
-                inst_hg: g.inst_hg,
-                req_tr: g.req_tr,
-                inst_tr: g.inst_tr,
+                req_br: g.req_br, inst_br: g.inst_br,
+                req_tg: g.req_tg, inst_tg: g.inst_tg,
+                req_hg: g.req_hg, inst_hg: g.inst_hg,
+                req_tr: g.req_tr, inst_tr: g.inst_tr,
+                req_glass_total: g.req_glass_total,
+                inst_glass_total: g.inst_glass_total,
+                total_lm: g.total_lm,
                 percent,
                 status: calcStatus(reqTotal, instTotal)
             };
@@ -2542,18 +2545,15 @@
             acc.inst_hg += r.inst_hg;
             acc.req_tr += r.req_tr;
             acc.inst_tr += r.inst_tr;
+            acc.req_glass_total += r.req_glass_total;
+            acc.inst_glass_total += r.inst_glass_total;
+            acc.total_lm += r.total_lm;
             return acc;
         }, {
-            villas: 0,
-            units: 0,
-            req_br: 0,
-            inst_br: 0,
-            req_tg: 0,
-            inst_tg: 0,
-            req_hg: 0,
-            inst_hg: 0,
-            req_tr: 0,
-            inst_tr: 0
+            villas: 0, units: 0,
+            req_br: 0, inst_br: 0, req_tg: 0, inst_tg: 0,
+            req_hg: 0, inst_hg: 0, req_tr: 0, inst_tr: 0,
+            req_glass_total: 0, inst_glass_total: 0, total_lm: 0
         });
         const totReq = totals.req_br + totals.req_tg + totals.req_hg + totals.req_tr;
         const totInst = totals.inst_br + totals.inst_tg + totals.inst_hg + totals.inst_tr;
