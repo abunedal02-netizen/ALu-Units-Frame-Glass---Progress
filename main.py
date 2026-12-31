@@ -1867,27 +1867,43 @@ async def export_shw_compact_status_excel(request: Request):
         rows = data.get("rows", [])
         totals = data.get("totals", {})
 
-        has_villa_type = any("villa_type" in r for r in rows)
-        title_lower = str(title).lower()
-        is_item = "item" in title_lower
-        is_zone_col = "(by zone)" in title_lower
+        tl = str(title).lower()
+        is_item = "item" in tl
+        is_zone_villa = "(by villa)" in tl
+        is_type_table = ("(by type)" in tl) and not is_item and ("const" not in tl)
+        is_level = "(by level)" in tl
+        is_zone_col = "(by zone)" in tl
+        is_const = "const" in tl
 
-        qty_headers = ["Sub Req", "Sub Inst", "Channel Req", "Channel Inst",
-                       "Gls Door Req", "Gls Door Inst", "Gls Notched Req", "Gls Notched Inst",
-                       "Gls Plain Req", "Gls Plain Inst", "%", "Status"]
+        qty_cols = [
+            "Sub Req", "Sub Inst",
+            "Channel Req", "Channel Inst",
+            "Gls Door Req", "Gls Door Inst",
+            "Gls Notched Req", "Gls Notched Inst",
+            "Gls Plain Req", "Gls Plain Inst",
+            "Total Glass Req", "Total Glass Inst", "Total L-M",
+            "%", "Status"
+        ]
 
         if is_item:
-            headers = ["Item Type", "Villas", "Units"] + qty_headers
-        elif has_villa_type:
-            headers = ["Villa No", "Villa Type", "Villa W/P", "Units"] + qty_headers
+            headers = ["Item Type", "Villas", "Shower"] + qty_cols
+        elif is_zone_villa:
+            headers = ["Villa No", "Villa Type", "Const. Type", "Villa W/P", "Shower"] + qty_cols
+        elif is_type_table:
+            headers = ["Villa Type", "Const. Type", "Villas", "Villa W/P", "Shower"] + qty_cols
+        elif is_level:
+            headers = ["Level", "Villas", "Villa W/P", "Shower"] + qty_cols
         elif is_zone_col:
-            headers = ["Zone", "Villas", "Villa W/P", "Units"] + qty_headers
+            headers = ["Zone", "Villas", "Villa W/P", "Shower"] + qty_cols
+        elif is_const:
+            headers = ["Const. Type", "Villas", "Villa W/P", "Shower"] + qty_cols
         else:
-            headers = ["Group", "Villas", "Villa W/P", "Units"] + qty_headers
+            headers = ["Group", "Villas", "Villa W/P", "Shower"] + qty_cols
 
         wb = Workbook()
         ws = wb.active
         ws.title = "SHW Status"
+
         ws.append([title] + [""] * (len(headers) - 1))
         ws.merge_cells(start_row=1, start_column=1, end_row=1, end_column=len(headers))
         ws.cell(row=1, column=1).font = Font(bold=True, size=14)
@@ -1900,24 +1916,31 @@ async def export_shw_compact_status_excel(request: Request):
             cell.alignment = Alignment(horizontal="center", vertical="center")
 
         for r in rows:
-            base = [r.get("label", "")]
             if is_item:
-                base += [r.get("villas", 0), r.get("units", 0)]
-            elif has_villa_type:
-                base += [r.get("villa_type", ""), r.get("startedVillas", 0), r.get("units", 0)]
+                base = [r.get("label", ""), r.get("villas", 0), r.get("units", 0)]
+            elif is_zone_villa:
+                base = [r.get("label", ""), r.get("villa_type", ""), r.get("const_type", ""),
+                        r.get("startedVillas", 0), r.get("units", 0)]
+            elif is_type_table:
+                base = [r.get("label", ""), r.get("const_type", ""),
+                        r.get("villas", 0), r.get("startedVillas", 0), r.get("units", 0)]
             else:
-                base += [r.get("villas", 0), r.get("startedVillas", 0), r.get("units", 0)]
+                base = [r.get("label", ""), r.get("villas", 0), r.get("startedVillas", 0), r.get("units", 0)]
 
-            vals = base + [
+            row_vals = base + [
                 r.get("req_sub", 0), r.get("inst_sub", 0),
                 r.get("req_ch", 0), r.get("inst_ch", 0),
                 r.get("req_gd", 0), r.get("inst_gd", 0),
                 r.get("req_gn", 0), r.get("inst_gn", 0),
                 r.get("req_gp", 0), r.get("inst_gp", 0),
-                f"{r.get('percent', 0)}%", r.get("status", "")
+                r.get("req_glass_total", 0), r.get("inst_glass_total", 0),
+                round(float(r.get("total_lm", 0) or 0), 2),
+                f"{r.get('percent', 0)}%",
+                r.get("status", "")
             ]
-            ws.append(vals)
+            ws.append(row_vals)
             row_index = ws.max_row
+
             status = str(r.get("status", ""))
             if "Done" in status:
                 fill = PatternFill(start_color="D4EDDA", end_color="D4EDDA", fill_type="solid")
@@ -1933,22 +1956,28 @@ async def export_shw_compact_status_excel(request: Request):
                     ws.cell(row=row_index, column=c).font = font
 
         if is_item:
-            tbase = ["Totals", totals.get("villas", 0), totals.get("units", 0)]
-        elif has_villa_type:
-            tbase = ["Totals", f"{totals.get('villas', 0)} villas", totals.get("startedVillas", 0),
-                     totals.get("units", 0)]
+            tbase = ["Totals", "", totals.get("units", 0)]
+        elif is_zone_villa:
+            tbase = ["Totals", "", "", "", totals.get("units", 0)]
+        elif is_type_table:
+            tbase = ["Totals", "", totals.get("villas", 0), totals.get("startedVillas", 0), totals.get("units", 0)]
+        elif is_level:
+            tbase = ["Totals", "", "", totals.get("units", 0)]
         else:
             tbase = ["Totals", totals.get("villas", 0), totals.get("startedVillas", 0), totals.get("units", 0)]
 
-        tvals = tbase + [
+        totals_vals = tbase + [
             totals.get("req_sub", 0), totals.get("inst_sub", 0),
             totals.get("req_ch", 0), totals.get("inst_ch", 0),
             totals.get("req_gd", 0), totals.get("inst_gd", 0),
             totals.get("req_gn", 0), totals.get("inst_gn", 0),
             totals.get("req_gp", 0), totals.get("inst_gp", 0),
-            f"{totals.get('percent', 0)}%", totals.get("status", "")
+            totals.get("req_glass_total", 0), totals.get("inst_glass_total", 0),
+            round(float(totals.get("total_lm", 0) or 0), 2),
+            f"{totals.get('percent', 0)}%",
+            totals.get("status", "")
         ]
-        ws.append(tvals)
+        ws.append(totals_vals)
         for cell in ws[ws.max_row]:
             cell.font = Font(bold=True)
             cell.fill = PatternFill(start_color="EEF1F4", end_color="EEF1F4", fill_type="solid")
@@ -1967,9 +1996,11 @@ async def export_shw_compact_status_excel(request: Request):
         output = io.BytesIO()
         wb.save(output)
         output.seek(0)
-        return StreamingResponse(output,
-                                 media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-                                 headers={"Content-Disposition": "attachment; filename=shw_status_export.xlsx"})
+        return StreamingResponse(
+            output,
+            media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            headers={"Content-Disposition": "attachment; filename=shw_status_export.xlsx"}
+        )
     except Exception as e:
         traceback.print_exc()
         return JSONResponse(content={"status": "error", "message": str(e)}, status_code=500)
