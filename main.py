@@ -1740,3 +1740,308 @@ def get_shw_recent_progress(limit: int = 10):
     cursor.close()
     conn.close()
     return [dict(zip(col_names, r)) for r in rows]
+
+
+# ==========================================
+# SHW EXCEL EXPORTS
+# ==========================================
+
+@app.get("/api/shw/download-excel")
+def download_shw_excel():
+    conn = get_db()
+    cursor = conn.cursor()
+    cursor.execute("SELECT * FROM progress WHERE scope = 'SHW' ORDER BY id DESC")
+    rows = cursor.fetchall()
+    col_names = [d[0] for d in cursor.description]
+    cursor.close()
+    conn.close()
+    if not rows:
+        return HTMLResponse("<h3>No SHW data yet!</h3>")
+    wb = Workbook()
+    ws = wb.active
+    ws.title = "SHW Progress"
+    ws.append(col_names)
+    for cell in ws[1]:
+        cell.font = Font(bold=True, color="FFFFFF")
+        cell.fill = PatternFill(start_color="0B6CF0", end_color="0B6CF0", fill_type="solid")
+    for row in rows:
+        ws.append(list(row))
+    output = io.BytesIO()
+    wb.save(output)
+    output.seek(0)
+    return StreamingResponse(output,
+                             media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                             headers={"Content-Disposition": "attachment; filename=shw_progress_report.xlsx"})
+
+
+@app.get("/api/shw/export-master-excel")
+def export_shw_master_excel():
+    conn = get_db()
+    cursor = conn.cursor()
+    cursor.execute("""
+        SELECT o.zone, o.villa_type, o.villa_no, o.level, o.cw_code, o.const_type, o.item_type, o.location,
+               o.shw_sub_req, o.shw_channel_req, o.gl_door_req, o.gl_notched_req, o.gl_plain_req, o.gl_total_req, o.lm,
+               COALESCE(p.sum_sub, 0), COALESCE(p.sum_ch, 0), COALESCE(p.sum_gd, 0), COALESCE(p.sum_gn, 0), COALESCE(p.sum_gp, 0)
+        FROM openings o
+        LEFT JOIN (
+            SELECT zone, villa_type, villa_no, level, cw_code,
+                   SUM(shw_sub_inst) as sum_sub,
+                   SUM(shw_channel_inst) as sum_ch,
+                   SUM(gl_door_inst) as sum_gd,
+                   SUM(gl_notched_inst) as sum_gn,
+                   SUM(gl_plain_inst) as sum_gp
+            FROM progress WHERE scope = 'SHW'
+            GROUP BY zone, villa_type, villa_no, level, cw_code
+        ) p ON o.zone = p.zone AND o.villa_type = p.villa_type AND o.villa_no = p.villa_no
+               AND o.level = p.level AND o.cw_code = p.cw_code
+        WHERE o.scope = 'SHW'
+        ORDER BY o.zone, o.villa_type, o.villa_no, o.level, o.cw_code
+    """)
+    rows = cursor.fetchall()
+    cursor.close()
+    conn.close()
+
+    villas_with_progress = set()
+    for row in rows:
+        (zone, vtype, vno, level, cw, const_t, itype, loc,
+         r_sub, r_ch, r_gd, r_gn, r_gp, r_tot, lm,
+         i_sub, i_ch, i_gd, i_gn, i_gp) = row
+        if (i_sub or 0) > 0 or (i_ch or 0) > 0 or (i_gd or 0) > 0 or (i_gn or 0) > 0 or (i_gp or 0) > 0:
+            villas_with_progress.add((zone, vtype, vno))
+
+    wb = Workbook()
+    ws = wb.active
+    ws.title = "SHW Master"
+    headers = [
+        "Zone", "Villa Type", "Villa No", "Level", "SHW Code", "Const.", "Item Type", "Location",
+        "Sub Req", "Sub Inst", "Channel Req", "Channel Inst",
+        "Glass Door Req", "Glass Door Inst", "Glass Notched Req", "Glass Notched Inst",
+        "Glass Plain Req", "Glass Plain Inst", "Glass Total Req", "LM (Display)", "Status"
+    ]
+    ws.append(headers)
+    for cell in ws[1]:
+        cell.font = Font(bold=True, color="FFFFFF")
+        cell.fill = PatternFill(start_color="2F7D7A", end_color="2F7D7A", fill_type="solid")
+
+    for row in rows:
+        (zone, vtype, vno, level, cw, const_t, itype, loc,
+         r_sub, r_ch, r_gd, r_gn, r_gp, r_tot, lm,
+         i_sub, i_ch, i_gd, i_gn, i_gp) = row
+        if (zone, vtype, vno) not in villas_with_progress:
+            continue
+        all_done = ((i_sub or 0) >= (r_sub or 0) and (i_ch or 0) >= (r_ch or 0)
+                    and (i_gd or 0) >= (r_gd or 0) and (i_gn or 0) >= (r_gn or 0) and (i_gp or 0) >= (r_gp or 0))
+        status = "DONE" if all_done else "IN PROGRESS"
+        color = "C6EFCE" if all_done else "FFEB9C"
+        ws.append([
+            zone, vtype, vno, level, cw, const_t or "", itype or "", loc or "",
+            r_sub, i_sub, r_ch, i_ch, r_gd, i_gd, r_gn, i_gn, r_gp, i_gp, r_tot, lm, status
+        ])
+        ws.cell(row=ws.max_row, column=21).fill = PatternFill(start_color=color, end_color=color, fill_type="solid")
+
+    for col in ws.columns:
+        ml = 0
+        col_l = col[0].column_letter
+        for cell in col:
+            try:
+                if len(str(cell.value)) > ml: ml = len(str(cell.value))
+            except:
+                pass
+        ws.column_dimensions[col_l].width = ml + 2
+    output = io.BytesIO()
+    wb.save(output)
+    output.seek(0)
+    return StreamingResponse(output,
+                             media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                             headers={"Content-Disposition": "attachment; filename=Master_SHW_Status.xlsx"})
+
+
+@app.get("/api/shw/export-villa-excel")
+def export_shw_villa_excel(zone: str, villa_type: str, villa_no: str):
+    conn = get_db()
+    cursor = conn.cursor()
+    cursor.execute("""
+        SELECT o.level, o.cw_code, o.const_type, o.item_type, o.location,
+               o.shw_sub_req, o.shw_channel_req, o.gl_door_req, o.gl_notched_req, o.gl_plain_req, o.gl_total_req, o.lm,
+               COALESCE(p.sum_sub, 0), COALESCE(p.sum_ch, 0), COALESCE(p.sum_gd, 0), COALESCE(p.sum_gn, 0), COALESCE(p.sum_gp, 0)
+        FROM openings o
+        LEFT JOIN (
+            SELECT level, cw_code,
+                   SUM(shw_sub_inst) as sum_sub, SUM(shw_channel_inst) as sum_ch,
+                   SUM(gl_door_inst) as sum_gd, SUM(gl_notched_inst) as sum_gn, SUM(gl_plain_inst) as sum_gp
+            FROM progress WHERE zone = %s AND villa_type = %s AND villa_no = %s AND scope = 'SHW'
+            GROUP BY level, cw_code
+        ) p ON o.level = p.level AND o.cw_code = p.cw_code
+        WHERE o.zone = %s AND o.villa_type = %s AND o.villa_no = %s AND o.scope = 'SHW'
+        ORDER BY o.level, o.cw_code
+    """, (zone, villa_type, villa_no, zone, villa_type, villa_no))
+    rows = cursor.fetchall()
+    cursor.close()
+    conn.close()
+
+    wb = Workbook()
+    ws = wb.active
+    ws.title = f"Villa {villa_no} SHW"
+    headers = [
+        "Zone", "Villa Type", "Villa No", "Level", "SHW Code", "Const.", "Item Type", "Location",
+        "Sub Req", "Sub Inst", "Channel Req", "Channel Inst",
+        "Glass Door Req", "Glass Door Inst", "Glass Notched Req", "Glass Notched Inst",
+        "Glass Plain Req", "Glass Plain Inst", "Glass Total Req", "LM (Display)", "Status"
+    ]
+    ws.append(headers)
+    for cell in ws[1]:
+        cell.font = Font(bold=True, color="FFFFFF")
+        cell.fill = PatternFill(start_color="2F7D7A", end_color="2F7D7A", fill_type="solid")
+
+    for row in rows:
+        (level, cw, const_t, itype, loc,
+         r_sub, r_ch, r_gd, r_gn, r_gp, r_tot, lm,
+         i_sub, i_ch, i_gd, i_gn, i_gp) = row
+        all_done = ((i_sub or 0) >= (r_sub or 0) and (i_ch or 0) >= (r_ch or 0)
+                    and (i_gd or 0) >= (r_gd or 0) and (i_gn or 0) >= (r_gn or 0) and (i_gp or 0) >= (r_gp or 0))
+        if all_done:
+            status = "DONE";
+            color = "C6EFCE"
+        elif all((i_sub or 0) == 0 and (i_ch or 0) == 0 and (i_gd or 0) == 0 and (i_gn or 0) == 0 and (i_gp or 0) == 0):
+            status = "NOT STARTED";
+            color = "FFC7CE"
+        else:
+            status = "IN PROGRESS";
+            color = "FFEB9C"
+        ws.append([
+            zone, villa_type, villa_no, level, cw, const_t or "", itype or "", loc or "",
+            r_sub, i_sub, r_ch, i_ch, r_gd, i_gd, r_gn, i_gn, r_gp, i_gp, r_tot, lm, status
+        ])
+        ws.cell(row=ws.max_row, column=21).fill = PatternFill(start_color=color, end_color=color, fill_type="solid")
+
+    for col in ws.columns:
+        ml = 0
+        col_l = col[0].column_letter
+        for cell in col:
+            try:
+                if len(str(cell.value)) > ml: ml = len(str(cell.value))
+            except:
+                pass
+        ws.column_dimensions[col_l].width = ml + 2
+    output = io.BytesIO()
+    wb.save(output)
+    output.seek(0)
+    return StreamingResponse(output,
+                             media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                             headers={"Content-Disposition": f"attachment; filename=Villa_{villa_no}_SHW_Status.xlsx"})
+
+
+@app.post("/api/shw/export-compact-status-excel")
+async def export_shw_compact_status_excel(request: Request):
+    try:
+        data = await request.json()
+        title = data.get("title", "Status")
+        rows = data.get("rows", [])
+        totals = data.get("totals", {})
+
+        has_villa_type = any("villa_type" in r for r in rows)
+        title_lower = str(title).lower()
+        is_item = "item" in title_lower
+        is_zone_col = "(by zone)" in title_lower
+
+        qty_headers = ["Sub Req", "Sub Inst", "Channel Req", "Channel Inst",
+                       "Gls Door Req", "Gls Door Inst", "Gls Notched Req", "Gls Notched Inst",
+                       "Gls Plain Req", "Gls Plain Inst", "%", "Status"]
+
+        if is_item:
+            headers = ["Item Type", "Villas", "Units"] + qty_headers
+        elif has_villa_type:
+            headers = ["Villa No", "Villa Type", "Villa W/P", "Units"] + qty_headers
+        elif is_zone_col:
+            headers = ["Zone", "Villas", "Villa W/P", "Units"] + qty_headers
+        else:
+            headers = ["Group", "Villas", "Villa W/P", "Units"] + qty_headers
+
+        wb = Workbook()
+        ws = wb.active
+        ws.title = "SHW Status"
+        ws.append([title] + [""] * (len(headers) - 1))
+        ws.merge_cells(start_row=1, start_column=1, end_row=1, end_column=len(headers))
+        ws.cell(row=1, column=1).font = Font(bold=True, size=14)
+        ws.cell(row=1, column=1).alignment = Alignment(horizontal="center")
+
+        ws.append(headers)
+        for cell in ws[2]:
+            cell.font = Font(bold=True, color="FFFFFF")
+            cell.fill = PatternFill(start_color="2F7D7A", end_color="2F7D7A", fill_type="solid")
+            cell.alignment = Alignment(horizontal="center", vertical="center")
+
+        for r in rows:
+            base = [r.get("label", "")]
+            if is_item:
+                base += [r.get("villas", 0), r.get("units", 0)]
+            elif has_villa_type:
+                base += [r.get("villa_type", ""), r.get("startedVillas", 0), r.get("units", 0)]
+            else:
+                base += [r.get("villas", 0), r.get("startedVillas", 0), r.get("units", 0)]
+
+            vals = base + [
+                r.get("req_sub", 0), r.get("inst_sub", 0),
+                r.get("req_ch", 0), r.get("inst_ch", 0),
+                r.get("req_gd", 0), r.get("inst_gd", 0),
+                r.get("req_gn", 0), r.get("inst_gn", 0),
+                r.get("req_gp", 0), r.get("inst_gp", 0),
+                f"{r.get('percent', 0)}%", r.get("status", "")
+            ]
+            ws.append(vals)
+            row_index = ws.max_row
+            status = str(r.get("status", ""))
+            if "Done" in status:
+                fill = PatternFill(start_color="D4EDDA", end_color="D4EDDA", fill_type="solid")
+                font = Font(bold=True, color="155724")
+                for c in (1, 2):
+                    ws.cell(row=row_index, column=c).fill = fill
+                    ws.cell(row=row_index, column=c).font = font
+            elif "In Progress" in status:
+                fill = PatternFill(start_color="FFE8B3", end_color="FFE8B3", fill_type="solid")
+                font = Font(bold=True, color="856404")
+                for c in (1, 2):
+                    ws.cell(row=row_index, column=c).fill = fill
+                    ws.cell(row=row_index, column=c).font = font
+
+        if is_item:
+            tbase = ["Totals", totals.get("villas", 0), totals.get("units", 0)]
+        elif has_villa_type:
+            tbase = ["Totals", f"{totals.get('villas', 0)} villas", totals.get("startedVillas", 0),
+                     totals.get("units", 0)]
+        else:
+            tbase = ["Totals", totals.get("villas", 0), totals.get("startedVillas", 0), totals.get("units", 0)]
+
+        tvals = tbase + [
+            totals.get("req_sub", 0), totals.get("inst_sub", 0),
+            totals.get("req_ch", 0), totals.get("inst_ch", 0),
+            totals.get("req_gd", 0), totals.get("inst_gd", 0),
+            totals.get("req_gn", 0), totals.get("inst_gn", 0),
+            totals.get("req_gp", 0), totals.get("inst_gp", 0),
+            f"{totals.get('percent', 0)}%", totals.get("status", "")
+        ]
+        ws.append(tvals)
+        for cell in ws[ws.max_row]:
+            cell.font = Font(bold=True)
+            cell.fill = PatternFill(start_color="EEF1F4", end_color="EEF1F4", fill_type="solid")
+
+        from openpyxl.utils import get_column_letter
+        for col_idx in range(1, len(headers) + 1):
+            col_l = get_column_letter(col_idx)
+            ml = 0
+            for row_idx in range(2, ws.max_row + 1):
+                cell = ws.cell(row=row_idx, column=col_idx)
+                if cell.value is not None:
+                    vl = len(str(cell.value))
+                    if vl > ml: ml = vl
+            ws.column_dimensions[col_l].width = ml + 3
+
+        output = io.BytesIO()
+        wb.save(output)
+        output.seek(0)
+        return StreamingResponse(output,
+                                 media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                                 headers={"Content-Disposition": "attachment; filename=shw_status_export.xlsx"})
+    except Exception as e:
+        traceback.print_exc()
+        return JSONResponse(content={"status": "error", "message": str(e)}, status_code=500)
