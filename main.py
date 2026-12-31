@@ -817,7 +817,7 @@ def bal_download_all():
         "bal_toprail_req": r[10], "balcony_url": r[11] or "",
         "floor_bal_url": r[12] or "", "isometric_url": r[13] or "",
         "site_layout_url": r[14] or "", "elevation_url": r[15] or "",
-        "in_ex": r[16] or "", "drawing_url": r[17] or ""
+        "bracket_type": r[16] or "", "drawing_url": r[17] or ""
     } for r in rows]
 
 
@@ -1324,7 +1324,7 @@ async def export_bal_compact_status_excel(request: Request):
 
         has_villa_type = any("villa_type" in r for r in rows)
         title_lower = str(title).lower()
-        is_inex = "in/ex" in title_lower or "in_ex" in title_lower
+        is_inex = "in/ex" in title_lower or "in_ex" in title_lower or "bracket" in title_lower
         is_zone_col = "(by zone)" in title_lower
         is_level_col = "(by level)" in title_lower
 
@@ -1339,7 +1339,7 @@ async def export_bal_compact_status_excel(request: Request):
             ]
         elif is_inex:
             headers = [
-                "IN/EX", "Villas", "Villa W/P", "Units",
+                "bracket_type", "Villas", "Villa W/P", "Units",
                 "Bracket Req", "Bracket Inst",
                 "Typ. Glass Req", "Typ. Glass Inst",
                 "Hold Glass Req", "Hold Glass Inst",

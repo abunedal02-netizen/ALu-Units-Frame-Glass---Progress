@@ -472,7 +472,7 @@
             style="flex:1; min-width:120px; margin-top:0; padding:10px; font-size:13px;">📊 Project by Const.
     </button>
     <button type="button" onclick="openProjectStatus('inex')" class="view-btn btn-floor"
-            style="flex:1; min-width:120px; margin-top:0; padding:10px; font-size:13px;">📊 Project by IN/EX
+            style="flex:1; min-width:120px; margin-top:0; padding:10px; font-size:13px;">📊 Project by bracket_type
     </button>
 </div>
 
@@ -497,7 +497,7 @@
             style="flex:1; min-width:120px; margin-top:0; padding:10px; font-size:13px;">📊 Zone by Const.
     </button>
     <button type="button" onclick="openZoneStatus('inex')" class="view-btn btn-floor"
-            style="flex:1; min-width:120px; margin-top:0; padding:10px; font-size:13px;">📊 Zone by IN/EX
+            style="flex:1; min-width:120px; margin-top:0; padding:10px; font-size:13px;">📊 Zone by bracket_type
     </button>
 </div>
 
@@ -1037,10 +1037,10 @@
                         return acc +
                             strHash(item.zone) + strHash(item.villa_type) + strHash(item.villa_no) +
                             strHash(item.level) + strHash(item.cw_code) + strHash(item.const_type) +
-                            strHash(item.in_ex) +
+                            strHash(item.bracket_type) +
                             strHash(item.balcony_url) + strHash(item.floor_bal_url) +
                             strHash(item.isometric_url) + strHash(item.site_layout_url) + strHash(item.elevation_url) +
-                            strHash(item.drawing_url)+
+                            strHash(item.drawing_url) +
                             (item.bal_bracket_req || 0) + (item.bal_typical_glass_req || 0) +
                             (item.bal_hold_glass_req || 0) + (item.bal_toprail_req || 0) +
                             Number(item.bal_lm || 0);
@@ -1175,10 +1175,10 @@
                 return acc +
                     strHash(item.zone) + strHash(item.villa_type) + strHash(item.villa_no) +
                     strHash(item.level) + strHash(item.cw_code) + strHash(item.const_type) +
-                    strHash(item.in_ex) +
+                    strHash(item.bracket_type) +
                     strHash(item.balcony_url) + strHash(item.floor_bal_url) +
                     strHash(item.isometric_url) + strHash(item.site_layout_url) + strHash(item.elevation_url) +
-                    strHash(item.drawing_url)+
+                    strHash(item.drawing_url) +
                     (item.bal_bracket_req || 0) + (item.bal_typical_glass_req || 0) +
                     (item.bal_hold_glass_req || 0) + (item.bal_toprail_req || 0) +
                     Number(item.bal_lm || 0);
@@ -2094,7 +2094,7 @@
                 unitsMap[key] = {
                     zone: m.zone, villa_type: m.villa_type, villa_no: m.villa_no, level: m.level, cw_code: m.cw_code,
                     const_type: (m.const_type || "").trim() || "-",
-                    in_ex: (m.in_ex || "").trim() || "-",
+                    bracket_type: (m.bracket_type || m.in_ex || "").trim() || "-",
                     req_br: Number(m.bal_bracket_req || 0),
                     req_tg: Number(m.bal_typical_glass_req || 0),
                     req_hg: Number(m.bal_hold_glass_req || 0),
@@ -2109,11 +2109,11 @@
             if (mode === 'villa') gKey = u.villa_no;
             else if (mode === 'type') gKey = u.villa_type;
             else if (mode === 'const') gKey = u.const_type;
-            else if (mode === 'inex') gKey = u.in_ex;
+            else if (mode === 'inex') gKey = u.bracket_type;
             else if (mode === 'zone') gKey = u.zone;
             else if (mode === 'villa_type') gKey = u.villa_type;
             else if (mode === 'const_type') gKey = u.const_type;
-            else if (mode === 'inex_type') gKey = u.in_ex;
+            else if (mode === 'inex_type') gKey = u.bracket_type;
 
             if (!groups[gKey]) {
                 groups[gKey] = {
@@ -2266,9 +2266,9 @@
             villa: `📊 Zone Status — Zone ${zone} (By Villa)`,
             type: `📊 Zone Status — Zone ${zone} (By Type)`,
             const: `📊 Zone Status — Zone ${zone} (By Const. Type)`,
-            inex: `📊 Zone Status — Zone ${zone} (By IN/EX)`
+            inex: `📊 Zone Status — Zone ${zone} (By bracket_type)`
         };
-        const firstCols = {villa: "Villa No", type: "Villa Type", const: "Const. Type", inex: "IN/EX"};
+        const firstCols = {villa: "Villa No", type: "Villa Type", const: "Const. Type", inex: "bracket_type"};
         const aggMode = mode === "villa" ? "villa" : mode === "type" ? "type" : mode === "const" ? "const" : "inex";
         const {rows, totals} = aggregateStatus(master, progress, aggMode, zone);
         renderCompactTable(titles[mode], firstCols[mode], rows, totals, mode === "villa");
@@ -2280,9 +2280,9 @@
             zone: "📊 Project Status (By Zone)",
             type: "📊 Project Status (By Type)",
             const: "📊 Project Status (By Const. Type)",
-            inex: "📊 Project Status (By IN/EX)"
+            inex: "📊 Project Status (By bracket_type)"
         };
-        const firstCols = {zone: "Zone", type: "Villa Type", const: "Const. Type", inex: "IN/EX"};
+        const firstCols = {zone: "Zone", type: "Villa Type", const: "Const. Type", inex: "bracket_type"};
         const aggMode = mode === "zone" ? "zone" : mode === "type" ? "villa_type" : mode === "const" ? "const_type" : "inex_type";
         const {rows, totals} = aggregateStatus(master, progress, aggMode, null);
         renderCompactTable(titles[mode], firstCols[mode], rows, totals, false);
