@@ -1322,57 +1322,37 @@ async def export_bal_compact_status_excel(request: Request):
         rows = data.get("rows", [])
         totals = data.get("totals", {})
 
-        has_villa_type = any("villa_type" in r for r in rows)
         title_lower = str(title).lower()
-        is_inex = "in/ex" in title_lower or "in_ex" in title_lower or "bracket" in title_lower
+        is_zone_villa = "(by villa)" in title_lower
         is_zone_col = "(by zone)" in title_lower
         is_level_col = "(by level)" in title_lower
+        is_bracket = "bracket" in title_lower
+        is_const = "const" in title_lower
+        is_type = "(by type)" in title_lower or "villa type" in title_lower
 
-        if has_villa_type:
-            headers = [
-                "Villa No", "Villa Type", "Villa W/P", "Units",
-                "Bracket Req", "Bracket Inst",
-                "Typ. Glass Req", "Typ. Glass Inst",
-                "Hold Glass Req", "Hold Glass Inst",
-                "Toprail Req", "Toprail Inst",
-                "%", "Status"
-            ]
-        elif is_inex:
-            headers = [
-                "bracket_type", "Villas", "Villa W/P", "Units",
-                "Bracket Req", "Bracket Inst",
-                "Typ. Glass Req", "Typ. Glass Inst",
-                "Hold Glass Req", "Hold Glass Inst",
-                "Toprail Req", "Toprail Inst",
-                "%", "Status"
-            ]
-        elif is_level_col:
-            headers = [
-                "Level", "Villas", "Units",
-                "Bracket Req", "Bracket Inst",
-                "Typ. Glass Req", "Typ. Glass Inst",
-                "Hold Glass Req", "Hold Glass Inst",
-                "Toprail Req", "Toprail Inst",
-                "%", "Status"
-            ]
+        qty_cols = [
+            "Bracket Req", "Bracket Inst",
+            "Typ. Glass Req", "Typ. Glass Inst",
+            "Hold Glass Req", "Hold Glass Inst",
+            "Toprail Req", "Toprail Inst",
+            "Total Glass Req", "Total Glass Inst", "Total L-M",
+            "%", "Status"
+        ]
+
+        if is_zone_villa:
+            headers = ["Villa No", "Villa Type", "Villa W/P", "Units"] + qty_cols
         elif is_zone_col:
-            headers = [
-                "Zone", "Villas", "Villa W/P", "Units",
-                "Bracket Req", "Bracket Inst",
-                "Typ. Glass Req", "Typ. Glass Inst",
-                "Hold Glass Req", "Hold Glass Inst",
-                "Toprail Req", "Toprail Inst",
-                "%", "Status"
-            ]
+            headers = ["Zone", "Villas", "Villa W/P", "Units"] + qty_cols
+        elif is_bracket:
+            headers = ["Bracket Type", "Villas", "Villa W/P", "Units"] + qty_cols
+        elif is_const:
+            headers = ["Const. Type", "Villas", "Villa W/P", "Units"] + qty_cols
+        elif is_type:
+            headers = ["Villa Type", "Villas", "Villa W/P", "Units"] + qty_cols
+        elif is_level_col:
+            headers = ["Level", "Villas", "Units"] + qty_cols
         else:
-            headers = [
-                "Group", "Villas", "Villa W/P", "Units",
-                "Bracket Req", "Bracket Inst",
-                "Typ. Glass Req", "Typ. Glass Inst",
-                "Hold Glass Req", "Hold Glass Inst",
-                "Toprail Req", "Toprail Inst",
-                "%", "Status"
-            ]
+            headers = ["Group", "Villas", "Villa W/P", "Units"] + qty_cols
 
         wb = Workbook()
         ws = wb.active
@@ -1390,36 +1370,25 @@ async def export_bal_compact_status_excel(request: Request):
             cell.alignment = Alignment(horizontal="center", vertical="center")
 
         for r in rows:
-            if has_villa_type:
-                row_vals = [
-                    r.get("label", ""), r.get("villa_type", ""), r.get("startedVillas", 0), r.get("units", 0),
-                    r.get("req_br", 0), r.get("inst_br", 0),
-                    r.get("req_tg", 0), r.get("inst_tg", 0),
-                    r.get("req_hg", 0), r.get("inst_hg", 0),
-                    r.get("req_tr", 0), r.get("inst_tr", 0),
-                    f"{r.get('percent', 0)}%", r.get("status", "")
-                ]
+            if is_zone_villa:
+                base = [r.get("label", ""), r.get("villa_type", ""), r.get("startedVillas", 0), r.get("units", 0)]
             elif is_level_col:
-                row_vals = [
-                    r.get("label", ""), r.get("villas", 0), r.get("units", 0),
-                    r.get("req_br", 0), r.get("inst_br", 0),
-                    r.get("req_tg", 0), r.get("inst_tg", 0),
-                    r.get("req_hg", 0), r.get("inst_hg", 0),
-                    r.get("req_tr", 0), r.get("inst_tr", 0),
-                    f"{r.get('percent', 0)}%", r.get("status", "")
-                ]
+                base = [r.get("label", ""), r.get("villas", 0), r.get("units", 0)]
             else:
-                row_vals = [
-                    r.get("label", ""), r.get("villas", 0), r.get("startedVillas", 0), r.get("units", 0),
-                    r.get("req_br", 0), r.get("inst_br", 0),
-                    r.get("req_tg", 0), r.get("inst_tg", 0),
-                    r.get("req_hg", 0), r.get("inst_hg", 0),
-                    r.get("req_tr", 0), r.get("inst_tr", 0),
-                    f"{r.get('percent', 0)}%", r.get("status", "")
-                ]
+                base = [r.get("label", ""), r.get("villas", 0), r.get("startedVillas", 0), r.get("units", 0)]
 
+            row_vals = base + [
+                r.get("req_br", 0), r.get("inst_br", 0),
+                r.get("req_tg", 0), r.get("inst_tg", 0),
+                r.get("req_hg", 0), r.get("inst_hg", 0),
+                r.get("req_tr", 0), r.get("inst_tr", 0),
+                r.get("req_glass_total", 0), r.get("inst_glass_total", 0), r.get("total_lm", 0),
+                f"{r.get('percent', 0)}%",
+                r.get("status", "")
+            ]
             ws.append(row_vals)
             row_index = ws.max_row
+
             status = str(r.get("status", ""))
             if "Done" in status:
                 fill = PatternFill(start_color="D4EDDA", end_color="D4EDDA", fill_type="solid")
@@ -1434,34 +1403,23 @@ async def export_bal_compact_status_excel(request: Request):
                     ws.cell(row=row_index, column=c).fill = fill
                     ws.cell(row=row_index, column=c).font = font
 
-        if has_villa_type:
-            totals_vals = [
-                "Totals", f"{totals.get('villas', 0)} villas", totals.get("startedVillas", 0), totals.get("units", 0),
-                totals.get("req_br", 0), totals.get("inst_br", 0),
-                totals.get("req_tg", 0), totals.get("inst_tg", 0),
-                totals.get("req_hg", 0), totals.get("inst_hg", 0),
-                totals.get("req_tr", 0), totals.get("inst_tr", 0),
-                f"{totals.get('percent', 0)}%", totals.get("status", "")
-            ]
+        if is_zone_villa:
+            tbase = ["Totals", f"{totals.get('villas', 0)} villas", totals.get("startedVillas", 0),
+                     totals.get("units", 0)]
         elif is_level_col:
-            totals_vals = [
-                "Totals", totals.get("villas", 0), totals.get("units", 0),
-                totals.get("req_br", 0), totals.get("inst_br", 0),
-                totals.get("req_tg", 0), totals.get("inst_tg", 0),
-                totals.get("req_hg", 0), totals.get("inst_hg", 0),
-                totals.get("req_tr", 0), totals.get("inst_tr", 0),
-                f"{totals.get('percent', 0)}%", totals.get("status", "")
-            ]
+            tbase = ["Totals", totals.get("villas", 0), totals.get("units", 0)]
         else:
-            totals_vals = [
-                "Totals", totals.get("villas", 0), totals.get("startedVillas", 0), totals.get("units", 0),
-                totals.get("req_br", 0), totals.get("inst_br", 0),
-                totals.get("req_tg", 0), totals.get("inst_tg", 0),
-                totals.get("req_hg", 0), totals.get("inst_hg", 0),
-                totals.get("req_tr", 0), totals.get("inst_tr", 0),
-                f"{totals.get('percent', 0)}%", totals.get("status", "")
-            ]
+            tbase = ["Totals", totals.get("villas", 0), totals.get("startedVillas", 0), totals.get("units", 0)]
 
+        totals_vals = tbase + [
+            totals.get("req_br", 0), totals.get("inst_br", 0),
+            totals.get("req_tg", 0), totals.get("inst_tg", 0),
+            totals.get("req_hg", 0), totals.get("inst_hg", 0),
+            totals.get("req_tr", 0), totals.get("inst_tr", 0),
+            totals.get("req_glass_total", 0), totals.get("inst_glass_total", 0), totals.get("total_lm", 0),
+            f"{totals.get('percent', 0)}%",
+            totals.get("status", "")
+        ]
         ws.append(totals_vals)
         for cell in ws[ws.max_row]:
             cell.font = Font(bold=True)
@@ -1469,15 +1427,14 @@ async def export_bal_compact_status_excel(request: Request):
 
         from openpyxl.utils import get_column_letter
         for col_idx in range(1, len(headers) + 1):
-            col_letter = get_column_letter(col_idx)
-            max_len = 0
+            col_l = get_column_letter(col_idx)
+            ml = 0
             for row_idx in range(2, ws.max_row + 1):
                 cell = ws.cell(row=row_idx, column=col_idx)
                 if cell.value is not None:
-                    val_len = len(str(cell.value))
-                    if val_len > max_len:
-                        max_len = val_len
-            ws.column_dimensions[col_letter].width = max_len + 3
+                    vl = len(str(cell.value))
+                    if vl > ml: ml = vl
+            ws.column_dimensions[col_l].width = ml + 3
 
         output = io.BytesIO()
         wb.save(output)

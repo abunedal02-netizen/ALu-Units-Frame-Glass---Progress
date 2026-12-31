@@ -2098,7 +2098,8 @@
                     req_br: Number(m.bal_bracket_req || 0),
                     req_tg: Number(m.bal_typical_glass_req || 0),
                     req_hg: Number(m.bal_hold_glass_req || 0),
-                    req_tr: Number(m.bal_toprail_req || 0)
+                    req_tr: Number(m.bal_toprail_req || 0),
+                    lm: Number(m.bal_lm || 0)
                 };
             }
         });
@@ -2120,8 +2121,8 @@
                     label: gKey, villa_type: u.villa_type,
                     villasSet: new Set(), startedVillasSet: new Set(),
                     units: 0,
-                    req_br: 0, req_tg: 0, req_hg: 0, req_tr: 0,
-                    inst_br: 0, inst_tg: 0, inst_hg: 0, inst_tr: 0
+                    req_br: 0, req_tg: 0, req_hg: 0, req_tr: 0, req_glass_total: 0, total_lm: 0,
+                    inst_br: 0, inst_tg: 0, inst_hg: 0, inst_tr: 0, inst_glass_total: 0
                 };
             }
             const g = groups[gKey];
@@ -2131,6 +2132,8 @@
             g.req_tg += u.req_tg;
             g.req_hg += u.req_hg;
             g.req_tr += u.req_tr;
+            g.req_glass_total += (u.req_tg + u.req_hg);
+            g.total_lm += u.lm;
 
             const inst = instMap[buildUnitKey(u.zone, u.villa_type, u.villa_no, u.level, u.cw_code)] || {
                 br: 0,
@@ -2138,10 +2141,13 @@
                 hg: 0,
                 tr: 0
             };
+            const i_tg = Math.min(inst.tg, u.req_tg);
+            const i_hg = Math.min(inst.hg, u.req_hg);
             g.inst_br += Math.min(inst.br, u.req_br);
-            g.inst_tg += Math.min(inst.tg, u.req_tg);
-            g.inst_hg += Math.min(inst.hg, u.req_hg);
+            g.inst_tg += i_tg;
+            g.inst_hg += i_hg;
             g.inst_tr += Math.min(inst.tr, u.req_tr);
+            g.inst_glass_total += (i_tg + i_hg);
 
             if (inst.br > 0 || inst.tg > 0 || inst.hg > 0 || inst.tr > 0) {
                 g.startedVillasSet.add(u.villa_no);
@@ -2161,6 +2167,9 @@
                 req_tg: g.req_tg, inst_tg: g.inst_tg,
                 req_hg: g.req_hg, inst_hg: g.inst_hg,
                 req_tr: g.req_tr, inst_tr: g.inst_tr,
+                req_glass_total: g.req_glass_total,
+                inst_glass_total: g.inst_glass_total,
+                total_lm: g.total_lm,
                 percent, status: calcStatus(reqTotal, instTotal)
             };
         }).sort((a, b) => String(a.label).localeCompare(String(b.label), undefined, {numeric: true}));
@@ -2177,19 +2186,15 @@
             acc.inst_hg += r.inst_hg;
             acc.req_tr += r.req_tr;
             acc.inst_tr += r.inst_tr;
+            acc.req_glass_total += r.req_glass_total;
+            acc.inst_glass_total += r.inst_glass_total;
+            acc.total_lm += r.total_lm;
             return acc;
         }, {
-            villas: 0,
-            startedVillas: 0,
-            units: 0,
-            req_br: 0,
-            inst_br: 0,
-            req_tg: 0,
-            inst_tg: 0,
-            req_hg: 0,
-            inst_hg: 0,
-            req_tr: 0,
-            inst_tr: 0
+            villas: 0, startedVillas: 0, units: 0,
+            req_br: 0, inst_br: 0, req_tg: 0, inst_tg: 0,
+            req_hg: 0, inst_hg: 0, req_tr: 0, inst_tr: 0,
+            req_glass_total: 0, inst_glass_total: 0, total_lm: 0
         });
 
         const totReq = totals.req_br + totals.req_tg + totals.req_hg + totals.req_tr;
@@ -2204,10 +2209,12 @@
             ? [firstColHeader, "Villa Type", "Villa W/P", "Units",
                 "Bracket Req", "Bracket Inst", "Typ. Glass Req", "Typ. Glass Inst",
                 "Hold Glass Req", "Hold Glass Inst", "Toprail Req", "Toprail Inst",
+                "Total Glass Req", "Total Glass Inst", "Total L-M",
                 "%", "Status"]
             : [firstColHeader, "Villas", "Villa W/P", "Units",
                 "Bracket Req", "Bracket Inst", "Typ. Glass Req", "Typ. Glass Inst",
                 "Hold Glass Req", "Hold Glass Inst", "Toprail Req", "Toprail Inst",
+                "Total Glass Req", "Total Glass Inst", "Total L-M",
                 "%", "Status"];
 
         let html = `<table class="compact-status-table"><thead><tr>`;
@@ -2228,6 +2235,9 @@
                 <td>${r.req_tg}</td><td>${r.inst_tg}</td>
                 <td>${r.req_hg}</td><td>${r.inst_hg}</td>
                 <td>${r.req_tr}</td><td>${r.inst_tr}</td>
+                <td>${r.req_glass_total}</td>
+                <td>${r.inst_glass_total}</td>
+                <td>${r.total_lm}</td>
                 <td><strong>${r.percent}%</strong></td>
                 <td>${r.status}</td>
             </tr>`;
@@ -2242,6 +2252,9 @@
             <td>${totals.req_tg}</td><td>${totals.inst_tg}</td>
             <td>${totals.req_hg}</td><td>${totals.inst_hg}</td>
             <td>${totals.req_tr}</td><td>${totals.inst_tr}</td>
+            <td>${totals.req_glass_total}</td>
+            <td>${totals.inst_glass_total}</td>
+            <td>${totals.total_lm}</td>
             <td><strong>${totals.percent}%</strong></td>
             <td>${totals.status}</td>
         </tr></tbody></table>`;
