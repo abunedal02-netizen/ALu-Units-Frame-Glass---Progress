@@ -1991,9 +1991,9 @@
             option.value = item.cw_code;
             option.text = item.is_completed ? `${item.cw_code} (Completed)` : item.cw_code;
             if (item.is_completed) {
-                option.disabled = true;
                 option.style.color = "#155724";
                 option.style.fontWeight = "bold";
+                opt.style.backgroundColor = "#d4edda";
             }
             select.appendChild(option);
         });
