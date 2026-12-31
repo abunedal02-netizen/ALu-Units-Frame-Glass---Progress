@@ -1173,14 +1173,14 @@
                 if (openRes.ok) {
                     const openData = await openRes.json();
                     const newFingerprint = openData.reduce((acc, item) => {
-                        return acc +
-                            strHash(item.zone) + strHash(item.villa_type) + strHash(item.villa_no) +
-                            strHash(item.level) + strHash(item.cw_code) +
-                            strHash(item.description) + strHash(item.item_type) + strHash(item.location) +
-                            strHash(item.image_url) + strHash(item.drawing_url) +
-                            strHash(item.floor_plan_url) + strHash(item.isometric_url) +
-                            strHash(item.const_type) + strHash(item.site_layout_url) + strHash(item.elevation_url) +
-                            (item.alum_req || 0) + (item.glass_fixed_req || 0) + (item.glass_shutter_req || 0);
+                        const rowStr = [
+                            item.zone, item.villa_type, item.villa_no, item.level, item.cw_code,
+                            item.description, item.item_type, item.location,
+                            item.image_url, item.drawing_url, item.floor_plan_url, item.isometric_url,
+                            item.const_type, item.site_layout_url, item.elevation_url,
+                            item.alum_req, item.glass_fixed_req, item.glass_shutter_req
+                        ].map(x => String(x ?? "")).join("|");
+                        return ((acc * 31) + strHash(rowStr)) | 0;
                     }, 0) + "_" + openData.length;
 
                     const oldFingerprint = localStorage.getItem('openings_fingerprint') || "";
@@ -1370,14 +1370,14 @@
             const data = await res.json();
             await saveOfflineDataToDB(data);
             const newFingerprint = data.reduce((acc, item) => {
-                return acc +
-                    strHash(item.zone) + strHash(item.villa_type) + strHash(item.villa_no) +
-                    strHash(item.level) + strHash(item.cw_code) +
-                    strHash(item.description) + strHash(item.item_type) + strHash(item.location) +
-                    strHash(item.image_url) + strHash(item.drawing_url) +
-                    strHash(item.floor_plan_url) + strHash(item.isometric_url) +
-                    strHash(item.const_type) + strHash(item.site_layout_url) + strHash(item.elevation_url) +
-                    (item.alum_req || 0) + (item.glass_fixed_req || 0) + (item.glass_shutter_req || 0);
+                const rowStr = [
+                    item.zone, item.villa_type, item.villa_no, item.level, item.cw_code,
+                    item.description, item.item_type, item.location,
+                    item.image_url, item.drawing_url, item.floor_plan_url, item.isometric_url,
+                    item.const_type, item.site_layout_url, item.elevation_url,
+                    item.alum_req, item.glass_fixed_req, item.glass_shutter_req
+                ].map(x => String(x ?? "")).join("|");
+                return ((acc * 31) + strHash(rowStr)) | 0;
             }, 0) + "_" + data.length;
             localStorage.setItem('openings_fingerprint', newFingerprint);
             await fetchAndSaveProgressSummary();
