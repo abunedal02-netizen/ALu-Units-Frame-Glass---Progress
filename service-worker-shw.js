@@ -1,4 +1,4 @@
-const CACHE_NAME = 'shw-progress-v3';
+const CACHE_NAME = 'shw-progress-v4';
 const urlsToCache = ['/', '/manifest.json', '/shw.png'];
 
 self.addEventListener('install', event => {

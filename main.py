@@ -1224,7 +1224,8 @@ async def export_compact_status_excel(request: Request):
         if is_item:
             tbase = ["Totals", "", totals.get("units", 0)]
         elif is_zone_villa:
-            tbase = ["Totals", "", "", "", totals.get("units", 0)]
+            tbase = ["Totals", f"{totals.get('villas', 0)} villas", "", totals.get("startedVillas", 0),
+                     totals.get("units", 0)]
         elif is_type_table:
             tbase = ["Totals", "", totals.get("villas", 0), totals.get("startedVillas", 0), totals.get("units", 0)]
         else:
@@ -1361,7 +1362,8 @@ async def export_bal_compact_status_excel(request: Request):
 
         # Totals row
         if is_zone_villa:
-            tbase = ["Totals", "", "", "", ""]
+            tbase = ["Totals", f"{totals.get('villas', 0)} villas", "", totals.get("startedVillas", 0),
+                     totals.get("units", 0)]
         elif is_type_table:
             tbase = ["Totals", "", totals.get("villas", 0), totals.get("startedVillas", 0), totals.get("units", 0)]
         elif is_bracket or is_level:
@@ -1958,7 +1960,8 @@ async def export_shw_compact_status_excel(request: Request):
         if is_item:
             tbase = ["Totals", "", totals.get("units", 0)]
         elif is_zone_villa:
-            tbase = ["Totals", "", "", "", totals.get("units", 0)]
+            tbase = ["Totals", f"{totals.get('villas', 0)} villas", "", totals.get("startedVillas", 0),
+                     totals.get("units", 0)]
         elif is_type_table:
             tbase = ["Totals", "", totals.get("villas", 0), totals.get("startedVillas", 0), totals.get("units", 0)]
         elif is_level:

@@ -2275,7 +2275,7 @@
         if (isItem) {
             totHtml += `<td></td><td>${totals.units}</td>`;
         } else if (isZoneVilla) {
-            totHtml += `<td></td><td></td><td></td><td>${totals.units}</td>`;
+            totHtml += `<td>${totals.villas} villas</td><td></td><td>${totals.startedVillas || 0}</td><td>${totals.units}</td>`;
         } else if (isTypeTable) {
             totHtml += `<td></td><td>${totals.villas}</td><td>${totals.startedVillas || 0}</td><td>${totals.units}</td>`;
         } else if (blankTotals) {

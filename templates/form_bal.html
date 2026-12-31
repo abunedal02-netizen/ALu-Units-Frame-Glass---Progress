@@ -2301,7 +2301,7 @@
         let totHtml = `<tr class="totals-row"><td>Totals</td>`;
 
         if (isZoneVilla) {
-            totHtml += `<td></td><td></td><td></td>`; // Villa Type, Const, W/P blank
+            totHtml += `<td>${totals.villas} villas</td><td></td><td>${totals.startedVillas || 0}</td><td>${totals.units}</td>`;
         } else if (isTypeTable) {
             totHtml += `<td></td><td>${totals.villas}</td><td>${totals.startedVillas || 0}</td>`;
         } else if (showVillaType) {
