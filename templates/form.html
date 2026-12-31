@@ -1967,7 +1967,7 @@
         });
 
         if (dataOff) {
-            const filtered = dataOff.filter(item => item.zone === zone && item.villa_type === villa_type && item.villa_no === villa_no && item.level === level);
+            const filtered = dataOff.filter(item => String(item.zone) === String(zone) && item.villa_type === villa_type && String(item.villa_no) === String(villa_no) && item.level === level);
 
             codes = filtered.map(item => {
                 let is_completed = false;
@@ -1993,7 +1993,7 @@
             if (item.is_completed) {
                 option.style.color = "#155724";
                 option.style.fontWeight = "bold";
-                opt.style.backgroundColor = "#d4edda";
+                option.style.backgroundColor = "#d4edda";
             }
             select.appendChild(option);
         });
