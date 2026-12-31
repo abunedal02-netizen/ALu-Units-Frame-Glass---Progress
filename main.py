@@ -1478,3 +1478,265 @@ async def export_bal_compact_status_excel(request: Request):
     except Exception as e:
         traceback.print_exc()
         return JSONResponse(content={"status": "error", "message": str(e)}, status_code=500)
+
+
+# ==========================================
+# SHW (SHOWER) ENDPOINTS
+# ==========================================
+
+@app.get("/api/shw/villa_types")
+def get_shw_villa_types(zone: str):
+    conn = get_db()
+    cursor = conn.cursor()
+    cursor.execute("""
+        SELECT villa_type, isometric_url, elevation_url, drawing_url
+        FROM openings
+        WHERE zone = %s AND scope = 'SHW'
+    """, (zone,))
+    rows = cursor.fetchall()
+    cursor.close()
+    conn.close()
+    grouped = {}
+    for row in rows:
+        vtype, iso, elev, drawing = row
+        if vtype not in grouped:
+            grouped[vtype] = {"isometric_urls": [], "elevation_urls": [], "drawing_urls": []}
+        if iso and iso.strip():
+            for u in iso.replace(';', ',').split(','):
+                c = u.strip()
+                if c and c not in grouped[vtype]["isometric_urls"]:
+                    grouped[vtype]["isometric_urls"].append(c)
+        if elev and elev.strip():
+            for e in elev.replace(';', ',').split(','):
+                c = e.strip()
+                if c and c not in grouped[vtype]["elevation_urls"]:
+                    grouped[vtype]["elevation_urls"].append(c)
+        if drawing and drawing.strip():
+            for d in drawing.replace(';', ',').split(','):
+                c = d.strip()
+                if c and c not in grouped[vtype]["drawing_urls"]:
+                    grouped[vtype]["drawing_urls"].append(c)
+    result = [{"villa_type": k, "isometric_urls": v["isometric_urls"],
+               "elevation_urls": v["elevation_urls"], "drawing_urls": v["drawing_urls"]}
+              for k, v in sorted(grouped.items())]
+    return JSONResponse(content=result)
+
+
+@app.get("/api/shw/villas")
+def get_shw_villas(zone: str, villa_type: str):
+    conn = get_db()
+    cursor = conn.cursor()
+    cursor.execute("""
+        SELECT DISTINCT villa_no FROM openings
+        WHERE zone = %s AND villa_type = %s AND scope = 'SHW'
+        ORDER BY villa_no
+    """, (zone, villa_type))
+    villas = [r[0] for r in cursor.fetchall()]
+    cursor.close()
+    conn.close()
+    return JSONResponse(content=villas)
+
+
+@app.get("/api/shw/levels")
+def get_shw_levels(zone: str, villa_type: str, villa_no: str):
+    conn = get_db()
+    cursor = conn.cursor()
+    cursor.execute("""
+        SELECT level, MAX(floor_shower_url) as floor_shower_url
+        FROM openings
+        WHERE zone = %s AND villa_type = %s AND villa_no = %s AND scope = 'SHW'
+        GROUP BY level ORDER BY level
+    """, (zone, villa_type, villa_no))
+    rows = cursor.fetchall()
+    cursor.close()
+    conn.close()
+    return JSONResponse(content=[{"level": r[0], "floor_shower_url": r[1] or ""} for r in rows])
+
+
+@app.get("/api/shw/codes")
+def get_shw_codes(zone: str, villa_type: str, villa_no: str, level: str):
+    conn = get_db()
+    cursor = conn.cursor()
+    cursor.execute("""
+        SELECT cw_code, const_type, item_type, location,
+               shw_sub_req, shw_channel_req, gl_door_req, gl_notched_req, gl_plain_req, gl_total_req, lm
+        FROM openings
+        WHERE zone = %s AND villa_type = %s AND villa_no = %s AND level = %s AND scope = 'SHW'
+        ORDER BY cw_code
+    """, (zone, villa_type, villa_no, level))
+    rows = cursor.fetchall()
+    cursor.close()
+    conn.close()
+    return JSONResponse(content=[{
+        "cw_code": r[0], "const_type": r[1], "item_type": r[2], "location": r[3],
+        "shw_sub_req": r[4], "shw_channel_req": r[5], "gl_door_req": r[6],
+        "gl_notched_req": r[7], "gl_plain_req": r[8], "gl_total_req": r[9],
+        "lm": float(r[10]) if r[10] else 0
+    } for r in rows])
+
+
+@app.get("/api/shw/code_details")
+def get_shw_code_details(zone: str, villa_type: str, villa_no: str, level: str, cw_code: str):
+    conn = get_db()
+    cursor = conn.cursor()
+    cursor.execute("""
+        SELECT const_type, item_type, location,
+               shw_sub_req, shw_channel_req, gl_door_req, gl_notched_req, gl_plain_req, gl_total_req, lm,
+               shower_url, floor_shower_url
+        FROM openings
+        WHERE zone = %s AND villa_type = %s AND villa_no = %s AND level = %s AND cw_code = %s AND scope = 'SHW'
+    """, (zone, villa_type, villa_no, level, cw_code))
+    row = cursor.fetchone()
+    cursor.close()
+    conn.close()
+    if row:
+        return JSONResponse(content={
+            "const_type": row[0], "item_type": row[1], "location": row[2],
+            "shw_sub_req": row[3], "shw_channel_req": row[4], "gl_door_req": row[5],
+            "gl_notched_req": row[6], "gl_plain_req": row[7], "gl_total_req": row[8],
+            "lm": float(row[9]) if row[9] else 0,
+            "shower_url": row[10] or "", "floor_shower_url": row[11] or ""
+        })
+    return JSONResponse(content={})
+
+
+@app.get("/api/shw/download-all")
+def shw_download_all():
+    conn = get_db()
+    cursor = conn.cursor()
+    cursor.execute("""
+        SELECT zone, villa_type, villa_no, level, cw_code, const_type, item_type, location,
+               shw_sub_req, shw_channel_req, gl_door_req, gl_notched_req, gl_plain_req, gl_total_req, lm,
+               site_layout_url, elevation_url, shower_url, drawing_url, floor_shower_url, isometric_url
+        FROM openings
+        WHERE scope = 'SHW'
+        ORDER BY zone, villa_type, villa_no, level, cw_code
+    """)
+    rows = cursor.fetchall()
+    cursor.close()
+    conn.close()
+    return [{
+        "zone": r[0], "villa_type": r[1], "villa_no": r[2], "level": r[3], "cw_code": r[4],
+        "const_type": r[5] or "", "item_type": r[6] or "", "location": r[7] or "",
+        "shw_sub_req": r[8], "shw_channel_req": r[9], "gl_door_req": r[10],
+        "gl_notched_req": r[11], "gl_plain_req": r[12], "gl_total_req": r[13],
+        "lm": float(r[14]) if r[14] else 0,
+        "site_layout_url": r[15] or "", "elevation_url": r[16] or "",
+        "shower_url": r[17] or "", "drawing_url": r[18] or "",
+        "floor_shower_url": r[19] or "", "isometric_url": r[20] or ""
+    } for r in rows]
+
+
+@app.get("/api/shw/progress-count")
+def get_shw_progress_count():
+    conn = get_db()
+    cursor = conn.cursor()
+    cursor.execute("SELECT COUNT(*) FROM progress WHERE scope = 'SHW'")
+    total = cursor.fetchone()[0]
+    cursor.close()
+    conn.close()
+    return {"total": total}
+
+
+@app.get("/api/shw/progress-all")
+def get_shw_progress_all(limit: int = 500, offset: int = 0):
+    conn = get_db()
+    cursor = conn.cursor()
+    cursor.execute("""
+        SELECT id, team_leader, zone, villa_type, villa_no, level, cw_code,
+               const_type, item_type, location,
+               shw_sub_req, shw_channel_req, gl_door_req, gl_notched_req, gl_plain_req, gl_total_req, lm,
+               shw_sub_inst, shw_channel_inst, gl_door_inst, gl_notched_inst, gl_plain_inst,
+               notes, submitted_at
+        FROM progress
+        WHERE scope = 'SHW'
+        ORDER BY id ASC
+        LIMIT %s OFFSET %s
+    """, (limit, offset))
+    rows = cursor.fetchall()
+    col_names = [d[0] for d in cursor.description]
+    cursor.close()
+    conn.close()
+    return [dict(zip(col_names, r)) for r in rows]
+
+
+@app.post("/api/shw/submit")
+async def submit_shw_form(request: Request):
+    try:
+        data = await request.json()
+        team_leader = data.get('team_leader')
+        zone = data.get('zone')
+        villa_type = data.get('villa_type')
+        villa_no = data.get('villa_no')
+        level = data.get('level')
+        general_notes = data.get('general_notes', '')
+        items = data.get('items', [])
+
+        conn = get_db()
+        cursor = conn.cursor()
+
+        for item in items:
+            if (int(item.get('shw_sub_inst', 0)) == 0 and
+                    int(item.get('shw_channel_inst', 0)) == 0 and
+                    int(item.get('gl_door_inst', 0)) == 0 and
+                    int(item.get('gl_notched_inst', 0)) == 0 and
+                    int(item.get('gl_plain_inst', 0)) == 0):
+                continue
+
+            final_notes = item.get('item_notes', '')
+            if general_notes:
+                final_notes = f"{general_notes} | {final_notes}"
+
+            item_level = str(item.get('level', level))
+
+            cursor.execute("""
+                INSERT INTO progress (
+                    scope, team_leader, zone, villa_type, villa_no, level, cw_code,
+                    const_type, item_type, location,
+                    shw_sub_req, shw_channel_req, gl_door_req, gl_notched_req, gl_plain_req, gl_total_req, lm,
+                    shw_sub_inst, shw_channel_inst, gl_door_inst, gl_notched_inst, gl_plain_inst, notes
+                ) VALUES (
+                    'SHW', %s, %s, %s, %s, %s, %s,
+                    %s, %s, %s,
+                    %s, %s, %s, %s, %s, %s, %s,
+                    %s, %s, %s, %s, %s, %s
+                )
+            """, (
+                str(team_leader), str(zone), str(villa_type), str(villa_no), item_level,
+                str(item['cw_code']),
+                str(item.get('const_type', '')), str(item.get('item_type', '')), str(item.get('location', '')),
+                int(item.get('shw_sub_req', 0)), int(item.get('shw_channel_req', 0)),
+                int(item.get('gl_door_req', 0)), int(item.get('gl_notched_req', 0)),
+                int(item.get('gl_plain_req', 0)), int(item.get('gl_total_req', 0)),
+                float(item.get('lm', 0) or 0),
+                int(item.get('shw_sub_inst', 0)), int(item.get('shw_channel_inst', 0)),
+                int(item.get('gl_door_inst', 0)), int(item.get('gl_notched_inst', 0)),
+                int(item.get('gl_plain_inst', 0)),
+                str(final_notes)
+            ))
+
+        conn.commit()
+        cursor.close()
+        conn.close()
+        return JSONResponse(content={"status": "success"})
+    except Exception as e:
+        traceback.print_exc()
+        return JSONResponse(content={"status": "error", "message": str(e)}, status_code=500)
+
+
+@app.get("/api/shw/recent-progress")
+def get_shw_recent_progress(limit: int = 10):
+    conn = get_db()
+    cursor = conn.cursor()
+    cursor.execute("""
+        SELECT id, team_leader, zone, villa_type, villa_no, level, cw_code,
+               shw_sub_inst, shw_channel_inst, gl_door_inst, gl_notched_inst, gl_plain_inst, submitted_at
+        FROM progress
+        WHERE scope = 'SHW'
+        ORDER BY id DESC LIMIT %s
+    """, (limit,))
+    rows = cursor.fetchall()
+    col_names = [d[0] for d in cursor.description]
+    cursor.close()
+    conn.close()
+    return [dict(zip(col_names, r)) for r in rows]
