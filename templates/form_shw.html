@@ -1,0 +1,2759 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Alu-Shower Works - Progress</title>
+    <link rel="manifest" href="/manifest.json">
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            max-width: 600px;
+            margin: 20px auto;
+            padding: 0 12px;
+            background-color: #f4f6f8;
+            color: #333;
+        }
+
+        h2 {
+            color: #2f7d7a;
+            text-align: center;
+        }
+
+        label {
+            display: block;
+            margin-top: 12px;
+            font-weight: 600;
+            font-size: 14px;
+            color: #4a5a6a;
+        }
+
+        input, select, textarea {
+            width: 100%;
+            padding: 10px;
+            font-size: 14px;
+            margin-top: 4px;
+            box-sizing: border-box;
+            border: 1px solid #b0c0d0;
+            border-radius: 4px;
+            background-color: #ffffff;
+            color: #333;
+        }
+
+        select {
+            font-weight: 500;
+        }
+
+        select:disabled {
+            background-color: #e2e6ea;
+            color: #8a9ba8;
+            cursor: not-allowed;
+        }
+
+        .readonly-box {
+            background-color: #eef1f4;
+            border: 1px solid #d0d8e0;
+            padding: 10px;
+            border-radius: 4px;
+            margin-top: 4px;
+            font-size: 13px;
+            color: #5a6b7a;
+            word-wrap: break-word;
+        }
+
+        button {
+            margin-top: 15px;
+            width: 100%;
+            padding: 12px;
+            font-size: 16px;
+            background: #2f7d7a;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: background 0.3s;
+        }
+
+        button:hover {
+            background: #256360;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        hr {
+            margin: 20px 0;
+            border: 0;
+            border-top: 1px solid #d0d8e0;
+        }
+
+        .grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        .cart-box {
+            border: 2px solid #2f7d7a;
+            padding: 10px;
+            margin-top: 20px;
+            border-radius: 6px;
+            background-color: #eef1f4;
+        }
+
+        .cart-item {
+            border-bottom: 1px solid #d0d8e0;
+            padding: 8px 0;
+            font-size: 14px;
+            word-wrap: break-word;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .btn-remove {
+            background: #d9534f;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            padding: 5px 10px;
+            font-size: 14px;
+            cursor: pointer;
+            width: auto;
+            margin-top: 0;
+        }
+
+        .btn-add {
+            background: #5cb85c;
+        }
+
+        .btn-submit {
+            background: #256360;
+            margin-top: 20px;
+            font-size: 18px;
+        }
+
+        .view-btn {
+            display: block;
+            text-align: center;
+            padding: 12px;
+            color: white;
+            text-decoration: none;
+            border-radius: 6px;
+            font-weight: bold;
+            margin-top: 10px;
+        }
+
+        .btn-iso {
+            background: #4f9b98;
+        }
+
+        .btn-table {
+            background: #e09f3e;
+        }
+
+        .btn-floor {
+            background: #2f7d7a;
+        }
+
+        .btn-sync {
+            background: #2f7d7a;
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .btn-sync.has-data {
+            background: #d9534f;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% {
+                opacity: 1;
+            }
+            50% {
+                opacity: 0.7;
+            }
+            100% {
+                opacity: 1;
+            }
+        }
+
+        #toast {
+            visibility: hidden;
+            min-width: 250px;
+            margin-left: -125px;
+            background-color: #256360;
+            color: #fff;
+            text-align: center;
+            border-radius: 4px;
+            padding: 16px;
+            position: fixed;
+            z-index: 1;
+            left: 50%;
+            bottom: 30px;
+            font-size: 16px;
+            opacity: 0;
+            transition: opacity 0.5s, bottom 0.5s;
+        }
+
+        #toast.show {
+            visibility: visible;
+            opacity: 1;
+            bottom: 50px;
+        }
+
+        select.done-select {
+            background-color: #d4edda;
+            color: #155724;
+            font-weight: bold;
+            border-color: #c3e6cb;
+            opacity: 1;
+        }
+
+        #splash-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background-color: #2f7d7a;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 9999;
+            transition: opacity 0.5s ease-out;
+        }
+
+        .splash-content {
+            text-align: center;
+            color: white;
+        }
+
+        .splash-content h1 {
+            color: white;
+            font-size: 22px;
+            margin: 0;
+            font-weight: 600;
+        }
+
+        .splash-content h3 {
+            color: #a0c8c6;
+            font-size: 16px;
+            margin-top: 5px;
+            font-weight: 400;
+        }
+
+        #update-banner {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            background-color: #e09f3e;
+            color: white;
+            text-align: center;
+            padding: 12px;
+            z-index: 10000;
+            font-weight: bold;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+        }
+
+        #isometric_container, #elevation_container, #site_layout_container, #villa_type_tables_container {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-top: 8px;
+        }
+
+        #isometric_container.hidden, #elevation_container.hidden, #site_layout_container.hidden, #villa_type_tables_container.hidden {
+            display: none !important;
+        }
+
+        #isometric_container .view-btn, #elevation_container .view-btn, #site_layout_container .view-btn, #villa_type_tables_container .view-btn {
+            flex: 1 1 calc(50% - 8px) !important;
+            width: calc(50% - 8px) !important;
+            min-width: 120px;
+            margin-top: 0 !important;
+            padding: 10px;
+            font-size: 13px;
+            box-sizing: border-box;
+        }
+
+        #const_elevation_row {
+            display: flex;
+            gap: 8px;
+            margin-top: 10px;
+            align-items: flex-start;
+        }
+
+        #const_elevation_row.hidden {
+            display: none !important;
+        }
+
+        .cw-img-row {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            justify-content: center;
+            margin-top: 8px;
+        }
+
+        .cw-img-thumb {
+            width: 95px;
+            height: 95px;
+            object-fit: cover;
+            border-radius: 6px;
+            border: 1px solid #b0c0d0;
+            cursor: pointer;
+            background: #fff;
+        }
+
+        .compact-status-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 12px;
+            text-align: left;
+        }
+
+        .compact-status-table th, .compact-status-table td {
+            padding: 6px 8px;
+            border: 1px solid #ddd;
+            white-space: nowrap;
+        }
+
+        .compact-status-table th {
+            background-color: #2f7d7a;
+            color: #fff;
+            font-weight: bold;
+        }
+
+        .compact-status-table .totals-row td {
+            background-color: #eef1f4;
+            font-weight: bold;
+        }
+
+        #compact-status-table-wrapper {
+            overflow-x: auto;
+            background: #fff;
+        }
+
+        #compact-status-modal > div {
+            background: #fff;
+        }
+
+        #project_status_row.hidden, #zone_status_row.hidden {
+            display: none !important;
+        }
+
+        #project_status_row, #zone_status_row {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-top: 8px;
+        }
+    </style>
+</head>
+<body>
+<div id="update-banner">
+    🚀 A required update is available!
+    <button onclick="updateApp()"
+            style="width: auto; margin-top: 0; margin-left: 10px; background: #256360; padding: 5px 15px; font-size: 14px;">
+        Update Now
+    </button>
+</div>
+
+<div id="splash-screen">
+    <div class="splash-content">
+        <img src="/shw.png" alt="App Icon"
+             style="width: 120px; height: 120px; border-radius: 20px; margin-bottom: 20px; object-fit: cover; box-shadow: 0 4px 10px rgba(0,0,0,0.3);">
+        <h1>Alu-Shower Works</h1>
+        <h3>Progress App</h3>
+    </div>
+</div>
+
+<div id="toast"></div>
+<h2>Alu-Shower Works - Progress</h2>
+
+<div id="offlineActionRow" style="display: flex; gap: 8px; margin-top: 10px; align-items: stretch;">
+    <button id="restoreOfflineBtn" onclick="triggerRestoreOffline()"
+            style="flex: 1; display: none; background: #4f9b98; padding: 10px; font-size: 13px; margin-top: 0;">📤
+        Restore
+    </button>
+    <button id="downloadOfflineBtn" onclick="downloadOfflineData()"
+            style="flex: 1; display: none; padding: 10px; font-size: 13px; margin-top: 0;">📥 Download
+    </button>
+</div>
+<p id="restoreHint" style="display: none; font-size: 11px; color: #5a6b7a; text-align: center; margin-top: 4px;">If the
+    backup file came from WhatsApp, save it to Downloads first, then tap Restore.</p>
+<input type="file" id="restoreFileInput" multiple style="display: none;" onchange="handleRestoreFile(event)">
+<p id="downloadStatus" style="color: #5cb85c; font-weight: bold; display: none; text-align: center; margin-top: 10px;">✅
+    Data is up to date!</p>
+<p id="loadingText" style="color: #e09f3e; font-weight: bold; display: none; text-align: center; margin-top: 15px;">
+    Downloading: 0%</p>
+
+<button id="syncBtn" class="btn-sync" onclick="syncPendingData()">🔄 Sync Pending Data <span id="syncCount"
+                                                                                            style="background: white; color: #d9534f; padding: 2px 8px; border-radius: 10px; font-size: 12px; display: none;">0</span>
+</button>
+<button id="viewPendingBtn" class="btn-sync hidden" onclick="openReviewModal()"
+        style="background: #4f9b98; margin-top: -10px;">📋 Check Pending Submissions
+</button>
+
+<div id="site_layout_container" class="hidden"></div>
+
+<label>Team Leader Name</label>
+<input type="text" id="team_leader" required placeholder="Enter your name">
+
+<div id="adminPanel" class="hidden"
+     style="margin-top: 10px; padding: 10px; background-color: #eef1f4; border: 1px solid #b0c0d0; border-radius: 6px;">
+    <p style="margin-top: 0; font-weight: bold; color: #2f7d7a; text-align: center;">🔒 Admin Reports (SHW)</p>
+    <div id="adminNotificationArea"
+         style="background: #fff3cd; border: 1px solid #ffc107; border-radius: 4px; padding: 8px; margin-bottom: 10px; display: none;">
+        <div style="font-weight: bold; color: #856404; margin-bottom: 5px; display: flex; justify-content: space-between; align-items: center;">
+            <span id="newCountBadge">🔔 0 New Submissions</span>
+            <button type="button" onclick="clearAdminNotifications()"
+                    style="width: auto; margin: 0; padding: 2px 8px; font-size: 11px; background: #856404;">Clear
+            </button>
+        </div>
+        <div id="recentList" style="font-size: 12px; color: #333; max-height: 120px; overflow-y: auto;"></div>
+    </div>
+    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 5px;">
+        <button type="button" onclick="downloadAdminExcel('raw')"
+                style="background: #5cb85c; margin-top: 0; padding: 10px; font-size: 13px;">📥 Raw
+        </button>
+        <button type="button" onclick="downloadAdminExcel('master')"
+                style="background: #e09f3e; margin-top: 0; padding: 10px; font-size: 13px;">📥 Master
+        </button>
+        <button type="button" onclick="downloadAdminExcel('villa')"
+                style="background: #2f7d7a; margin-top: 0; padding: 10px; font-size: 13px;">📥 Villa
+        </button>
+        <button type="button" onclick="backupOfflineData()"
+                style="background: #4f9b98; margin-top: 0; padding: 10px; font-size: 13px;">💾 Backup Data
+        </button>
+        <button type="button" onclick="backupImagesOnly()"
+                style="background: #4f9b98; margin-top: 0; padding: 10px; font-size: 13px; grid-column: span 2;">🖼️
+            Backup Images
+        </button>
+    </div>
+</div>
+
+<div id="project_status_row" class="hidden">
+    <button type="button" onclick="openProjectStatus('zone')" class="view-btn btn-floor"
+            style="flex:1; min-width:120px; margin-top:0; padding:10px; font-size:13px;">📊 Project by Zone
+    </button>
+    <button type="button" onclick="openProjectStatus('type')" class="view-btn btn-floor"
+            style="flex:1; min-width:120px; margin-top:0; padding:10px; font-size:13px;">📊 Project by Type
+    </button>
+    <button type="button" onclick="openProjectStatus('const')" class="view-btn btn-floor"
+            style="flex:1; min-width:120px; margin-top:0; padding:10px; font-size:13px;">📊 Project by Const.
+    </button>
+    <button type="button" onclick="openProjectStatus('item')" class="view-btn btn-floor"
+            style="flex:1; min-width:120px; margin-top:0; padding:10px; font-size:13px;">📊 Project by Item
+    </button>
+</div>
+
+<label>1. Zone</label>
+<select id="zone" required onchange="loadVillaTypes()">
+    <option value="">Select Zone</option>
+    <option value="1">Zone 1</option>
+    <option value="2">Zone 2</option>
+    <option value="3">Zone 3</option>
+    <option value="4">Zone 4</option>
+    <option value="5">Zone 5</option>
+</select>
+
+<div id="zone_status_row" class="hidden">
+    <button type="button" onclick="openZoneStatus('villa')" class="view-btn btn-floor"
+            style="flex:1; min-width:120px; margin-top:0; padding:10px; font-size:13px;">📊 Zone by Villa
+    </button>
+    <button type="button" onclick="openZoneStatus('type')" class="view-btn btn-floor"
+            style="flex:1; min-width:120px; margin-top:0; padding:10px; font-size:13px;">📊 Zone by Type
+    </button>
+    <button type="button" onclick="openZoneStatus('const')" class="view-btn btn-floor"
+            style="flex:1; min-width:120px; margin-top:0; padding:10px; font-size:13px;">📊 Zone by Const.
+    </button>
+    <button type="button" onclick="openZoneStatus('item')" class="view-btn btn-floor"
+            style="flex:1; min-width:120px; margin-top:0; padding:10px; font-size:13px;">📊 Zone by Item
+    </button>
+</div>
+
+<label>2. Villa Type</label>
+<select id="villa_type" required onchange="onVillaTypeChange()" disabled>
+    <option value="">Select Type</option>
+</select>
+
+<div id="isometric_container" class="hidden"></div>
+<div id="villa_type_tables_container" class="hidden"></div>
+
+<div class="grid-2" style="margin-top: 15px;">
+    <div>
+        <label>3. Villa No</label>
+        <select id="villa_no" required onchange="loadLevels()" disabled>
+            <option value="">Select Villa</option>
+        </select>
+    </div>
+    <div>
+        <label>4. Level</label>
+        <select id="level" required onchange="loadCodes()" disabled>
+            <option value="">Select Level</option>
+        </select>
+    </div>
+</div>
+
+<div id="const_elevation_row" class="hidden">
+    <div id="const_type_box_container" style="flex: 1;">
+        <label>Const. Type</label>
+        <div id="const_type_box" class="readonly-box"></div>
+    </div>
+    <div id="elevation_container" class="hidden" style="flex: 1;"></div>
+</div>
+
+<div style="display: flex; gap: 8px; margin-top: 10px;">
+    <div id="villa_summary_btn_container" class="hidden" style="flex: 1;">
+        <button type="button" onclick="openSummaryModal()" class="view-btn btn-floor"
+                style="margin-top: 0; padding: 10px; font-size: 13px;">📊 Villa Status
+        </button>
+    </div>
+    <div id="villa_summary_by_level_btn_container" class="hidden" style="flex: 1;">
+        <button type="button" onclick="openVillaSummaryByLevel()" class="view-btn btn-floor"
+                style="margin-top: 0; padding: 10px; font-size: 13px;">📊 By Level
+        </button>
+    </div>
+    <div id="floor_plan_container" class="hidden" style="flex: 1;">
+        <a id="floor_plan_link" href="#" class="view-btn btn-floor"
+           style="margin-top: 0; padding: 10px; font-size: 13px;">📐 Floor Plan</a>
+    </div>
+</div>
+
+<label>5. SHW Code</label>
+<select id="cw_code" required onchange="loadDetails()" disabled>
+    <option value="">Select SHW Code</option>
+</select>
+
+<div id="details_section" class="hidden">
+    <hr>
+    <div class="grid-2">
+        <div><label>Const.</label>
+            <div id="detail_const_box" class="readonly-box"></div>
+        </div>
+        <div><label>Item Type</label>
+            <div id="detail_item_box" class="readonly-box"></div>
+        </div>
+    </div>
+    <div class="grid-2" style="margin-top: 10px;">
+        <div><label>Location</label>
+            <div id="detail_loc_box" class="readonly-box"></div>
+        </div>
+        <div><label>LM (Display)</label>
+            <div id="detail_lm_box" class="readonly-box"></div>
+        </div>
+    </div>
+    <div id="image_container" class="hidden" style="text-align: center; margin-top: 10px;">
+        <div id="cw_images_row" class="cw-img-row"></div>
+        <p style="font-size: 12px; color: #2f7d7a; margin-top: 5px;">👆 Tap image to zoom in</p>
+    </div>
+    <div class="grid-2" style="margin-top: 10px;">
+        <div><label>Sub-frame Req (Rem)</label>
+            <div id="sub_req_box" class="readonly-box"></div>
+            <input type="hidden" id="shw_sub_req"></div>
+        <div><label>Channel Req (Rem)</label>
+            <div id="ch_req_box" class="readonly-box"></div>
+            <input type="hidden" id="shw_channel_req"></div>
+    </div>
+    <div class="grid-2" style="margin-top: 10px;">
+        <div><label>Glass Door Req (Rem)</label>
+            <div id="gd_req_box" class="readonly-box"></div>
+            <input type="hidden" id="gl_door_req"></div>
+        <div><label>Glass Notched Req (Rem)</label>
+            <div id="gn_req_box" class="readonly-box"></div>
+            <input type="hidden" id="gl_notched_req"></div>
+    </div>
+    <div class="grid-2" style="margin-top: 10px;">
+        <div><label>Glass Plain Req (Rem)</label>
+            <div id="gp_req_box" class="readonly-box"></div>
+            <input type="hidden" id="gl_plain_req"></div>
+        <div><label>Glass Total (Req)</label>
+            <div id="gt_req_box" class="readonly-box"></div>
+            <input type="hidden" id="gl_total_req"></div>
+    </div>
+    <hr>
+    <div class="grid-2">
+        <div><label>Sub-frame Installed</label><select id="shw_sub_inst">
+            <option value="0">0</option>
+        </select></div>
+        <div><label>Channel Installed</label><select id="shw_channel_inst">
+            <option value="0">0</option>
+        </select></div>
+    </div>
+    <div class="grid-2" style="margin-top: 10px;">
+        <div><label>Glass Door Installed</label><select id="gl_door_inst">
+            <option value="0">0</option>
+        </select></div>
+        <div><label>Glass Notched Installed</label><select id="gl_notched_inst">
+            <option value="0">0</option>
+        </select></div>
+    </div>
+    <div style="margin-top: 10px;"><label>Glass Plain Installed</label><select id="gl_plain_inst">
+        <option value="0">0</option>
+    </select></div>
+    <div style="margin-top: 15px;"><label>Note / Status for this item</label><input type="text" id="item_notes"
+                                                                                    placeholder="e.g. Waiting for material">
+    </div>
+    <button type="button" class="btn-add" onclick="addToCart()">➕ Add to Submit List</button>
+</div>
+
+<div id="cart_section" class="cart-box hidden">
+    <h3>Items to Submit:</h3>
+    <div id="cart_list"></div>
+    <label>General Notes for this submission (Optional)</label>
+    <input type="text" id="general_notes" placeholder="e.g. General note for the whole batch">
+    <button type="button" class="btn-submit" onclick="submitAll()">SUBMIT ALL</button>
+</div>
+
+<!-- Review Modal -->
+<div id="review-modal"
+     style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); z-index: 10001; overflow-y: auto; padding: 20px;">
+    <div style="background: white; max-width: 600px; margin: 20px auto; padding: 20px; border-radius: 8px;">
+        <h3 style="margin-top: 0; color: #2f7d7a; border-bottom: 2px solid #eee; padding-bottom: 10px;">Pending
+            Submissions</h3>
+        <div id="review-list" style="max-height: 60vh; overflow-y: auto; margin-bottom: 20px;"></div>
+        <button onclick="closeReview()" style="background: #888; margin-top: 0;">Close</button>
+    </div>
+</div>
+
+<!-- Summary Modal -->
+<div id="summary-modal"
+     style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); z-index: 10001; overflow-y: auto; padding: 20px;">
+    <div style="background: white; max-width: 700px; margin: 20px auto; padding: 20px; border-radius: 8px;">
+        <h3 style="margin-top: 0; color: #2f7d7a; border-bottom: 2px solid #eee; padding-bottom: 10px;">📊 SHW Villa
+            Status Overview</h3>
+        <div id="summary-title" style="font-weight: bold; color: #2f7d7a; margin-bottom: 15px; font-size: 15px;"></div>
+        <div style="overflow-x: auto;">
+            <table style="width: 100%; border-collapse: collapse; font-size: 13px; text-align: left;">
+                <thead>
+                <tr style="background-color: #2f7d7a; color: white;">
+                    <th style="padding: 8px; border: 1px solid #ddd;">SHW Code</th>
+                    <th style="padding: 8px; border: 1px solid #ddd;">Level</th>
+                    <th style="padding: 8px; border: 1px solid #ddd;">Sub</th>
+                    <th style="padding: 8px; border: 1px solid #ddd;">Channel</th>
+                    <th style="padding: 8px; border: 1px solid #ddd;">Gls Door</th>
+                    <th style="padding: 8px; border: 1px solid #ddd;">Gls Notched</th>
+                    <th style="padding: 8px; border: 1px solid #ddd;">Gls Plain</th>
+                </tr>
+                </thead>
+                <tbody id="summary_table_body"></tbody>
+            </table>
+        </div>
+        <div style="display: flex; gap: 8px; margin-top: 20px;">
+            <button type="button" onclick="downloadVillaStatusAsImage()"
+                    style="flex:1; margin-top:0; padding:10px; font-size:13px; background:#4f9b98;">⬇️ Save as Image
+            </button>
+            <button type="button" onclick="closeSummaryModal(event)"
+                    style="flex:1; margin-top:0; padding:10px; font-size:13px; background:#2f7d7a;">Close
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Compact Status Modal -->
+<div id="compact-status-modal"
+     style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); z-index: 10001; overflow-y: auto; padding: 20px;">
+    <div style="background: white; max-width: 780px; margin: 20px auto; padding: 20px; border-radius: 8px;">
+        <h3 id="compact-status-title"
+            style="margin-top: 0; color: #2f7d7a; border-bottom: 2px solid #eee; padding-bottom: 10px;">📊 Status</h3>
+        <div id="compact-status-table-wrapper" style="overflow-x: auto;"></div>
+        <div style="display: flex; gap: 8px; margin-top: 15px;">
+            <button type="button" onclick="downloadStatusAsImage()"
+                    style="flex:1; margin-top:0; padding:10px; font-size:13px; background:#4f9b98;">⬇️ Save as Image
+            </button>
+            <button type="button" onclick="downloadStatusAsExcel()"
+                    style="flex:1; margin-top:0; padding:10px; font-size:13px; background:#5cb85c;">⬇️ Save as Excel
+            </button>
+            <button type="button" onclick="closeCompactStatusModal(event)"
+                    style="flex:1; margin-top:0; padding:10px; font-size:13px; background:#2f7d7a;">Close
+            </button>
+        </div>
+    </div>
+</div>
+
+<script>
+    window.addEventListener('load', () => {
+        setTimeout(() => {
+            const splash = document.getElementById('splash-screen');
+            if (splash) {
+                splash.style.opacity = '0';
+                setTimeout(() => {
+                    splash.style.display = 'none';
+                }, 500);
+            }
+        }, 2500);
+    });
+
+    let newWorker;
+    if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+            navigator.serviceWorker.register('/service-worker.js').then(reg => {
+                if (reg.waiting) {
+                    newWorker = reg.waiting;
+                    document.getElementById('update-banner').style.display = 'block';
+                }
+                reg.addEventListener('updatefound', () => {
+                    newWorker = reg.installing;
+                    newWorker.addEventListener('statechange', () => {
+                        if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
+                            document.getElementById('update-banner').style.display = 'block';
+                        }
+                    });
+                });
+                reg.update();
+            });
+        });
+    }
+
+    function updateApp() {
+        const banner = document.getElementById('update-banner');
+        if (newWorker) newWorker.postMessage({type: 'SKIP_WAITING'});
+        banner.style.backgroundColor = '#5cb85c';
+        banner.innerHTML = '✅ Restart the App';
+        setTimeout(() => {
+            banner.style.display = 'none';
+        }, 6000);
+    }
+
+    let cart = [];
+    let db;
+
+    function strHash(s) {
+        s = String(s || "");
+        let h = 0;
+        for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0;
+        return h;
+    }
+
+    // ACCESS KEY & VIEWER
+    const _params = new URLSearchParams(window.location.search);
+    const URL_KEY = _params.get('key') || '';
+    const URL_MODE = (_params.get('mode') || '').toLowerCase();
+    if (URL_KEY) localStorage.setItem('app_access_key', URL_KEY);
+    if (URL_MODE === 'viewer') localStorage.setItem('app_viewer_mode', '1');
+    else if (URL_MODE && URL_MODE !== 'viewer') localStorage.removeItem('app_viewer_mode');
+    const IS_VIEWER = (URL_MODE === 'viewer') || (localStorage.getItem('app_viewer_mode') === '1');
+    const APP_KEY = URL_KEY || localStorage.getItem('app_access_key') || '';
+
+    const _origFetch = window.fetch.bind(window);
+    window.fetch = function (input, init = {}) {
+        try {
+            const urlStr = (typeof input === 'string') ? input : (input && input.url) || '';
+            const isApi = urlStr.includes('/api/') || urlStr.includes('/submit');
+            if (isApi && APP_KEY) init.headers = Object.assign({}, init.headers || {}, {'X-App-Key': APP_KEY});
+        } catch (e) {
+        }
+        return _origFetch(input, init);
+    };
+
+    const ADMIN_PASSWORD = "Obada@Alu";
+
+    document.addEventListener('DOMContentLoaded', () => {
+        const teamLeaderInput = document.getElementById('team_leader');
+        const projectStatusRow = document.getElementById('project_status_row');
+        const zoneStatusRow = document.getElementById('zone_status_row');
+        projectStatusRow.classList.add('hidden');
+        zoneStatusRow.classList.add('hidden');
+        if (teamLeaderInput) {
+            teamLeaderInput.addEventListener('input', function () {
+                const adminPanel = document.getElementById('adminPanel');
+                const zoneVal = document.getElementById('zone').value;
+                if (this.value.trim() === ADMIN_PASSWORD) {
+                    adminPanel.classList.remove('hidden');
+                    projectStatusRow.classList.remove('hidden');
+                    if (zoneVal) zoneStatusRow.classList.remove('hidden');
+                    checkAdminNotifications();
+                    this.type = 'password';
+                } else {
+                    adminPanel.classList.add('hidden');
+                    projectStatusRow.classList.add('hidden');
+                    zoneStatusRow.classList.add('hidden');
+                    this.type = 'text';
+                }
+            });
+        }
+    });
+
+    async function checkAdminNotifications() {
+        const area = document.getElementById('adminNotificationArea');
+        const badge = document.getElementById('newCountBadge');
+        const list = document.getElementById('recentList');
+        try {
+            const res = await fetch('/api/shw/recent-progress?limit=10');
+            if (!res.ok) return;
+            const records = await res.json();
+            const lastSeenId = parseInt(localStorage.getItem('shw_admin_last_seen_id') || "0");
+            const newRecords = records.filter(r => r.id > lastSeenId);
+            if (newRecords.length > 0) {
+                area.style.display = 'block';
+                badge.innerText = `🔔 ${newRecords.length} New Submission${newRecords.length > 1 ? 's' : ''}`;
+                list.innerHTML = '';
+                newRecords.forEach(r => {
+                    const rawDate = r.submitted_at.endsWith('Z') ? r.submitted_at : r.submitted_at + 'Z';
+                    const dateObj = new Date(rawDate);
+                    const dateStr = dateObj.toLocaleDateString([], {day: '2-digit', month: 'short'});
+                    const timeStr = dateObj.toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'});
+                    list.innerHTML += `<div style="border-bottom:1px solid #ffeeba;padding:4px 0;"><strong>${dateStr} ${timeStr}</strong> - ${r.team_leader} | Z${r.zone} ${r.villa_type} V${r.villa_no} (${r.level}) <span style="color:#2f7d7a;font-weight:bold;">${r.cw_code}</span></div>`;
+                });
+            } else area.style.display = 'none';
+        } catch (e) {
+        }
+    }
+
+    function clearAdminNotifications() {
+        document.getElementById('adminNotificationArea').style.display = 'none';
+        fetch('/api/shw/recent-progress?limit=1').then(r => r.json()).then(records => {
+            if (records.length > 0) localStorage.setItem('shw_admin_last_seen_id', records[0].id);
+        }).catch(() => {
+        });
+        showToast("Notifications cleared.", true);
+    }
+
+    function showToast(message, isSuccess = false) {
+        const toast = document.getElementById("toast");
+        toast.innerText = message;
+        toast.style.backgroundColor = isSuccess ? "#5cb85c" : "#256360";
+        toast.className = "show";
+        setTimeout(function () {
+            toast.className = toast.className.replace("show", "");
+        }, 3000);
+    }
+
+    function resetForm() {
+        document.getElementById('team_leader').value = '';
+        document.getElementById('general_notes').value = '';
+        document.getElementById('zone').value = '';
+        document.getElementById('villa_type').innerHTML = '<option value="">Select Type</option>';
+        document.getElementById('villa_no').innerHTML = '<option value="">Select Villa</option>';
+        document.getElementById('level').innerHTML = '<option value="">Select Level</option>';
+        document.getElementById('cw_code').innerHTML = '<option value="">Select SHW Code</option>';
+        document.getElementById('villa_type').disabled = true;
+        document.getElementById('villa_no').disabled = true;
+        document.getElementById('level').disabled = true;
+        document.getElementById('cw_code').disabled = true;
+        document.getElementById('isometric_container').innerHTML = '';
+        document.getElementById('isometric_container').classList.add('hidden');
+        document.getElementById('villa_type_tables_container').classList.add('hidden');
+        document.getElementById('villa_type_tables_container').innerHTML = '';
+        document.getElementById('const_elevation_row').classList.add('hidden');
+        document.getElementById('elevation_container').innerHTML = '';
+        document.getElementById('floor_plan_container').classList.add('hidden');
+        document.getElementById('details_section').classList.add('hidden');
+        document.getElementById('cart_section').classList.add('hidden');
+        document.getElementById('villa_summary_btn_container').classList.add('hidden');
+        document.getElementById('villa_summary_by_level_btn_container').classList.add('hidden');
+        document.getElementById('cart_list').innerHTML = '';
+        cart = [];
+    }
+
+    const dbPromise = new Promise((resolve, reject) => {
+        const request = indexedDB.open("OfflineShwDB", 1);
+        request.onerror = (event) => reject(event.target.error);
+        request.onsuccess = (event) => {
+            db = event.target.result;
+            resolve(db);
+            const transaction = db.transaction("villa_views", "readonly");
+            const store = transaction.objectStore("villa_views");
+            const req = store.get("master_data_json");
+            req.onsuccess = async (e) => {
+                const restoreBtn = document.getElementById('restoreOfflineBtn');
+                const downloadBtn = document.getElementById('downloadOfflineBtn');
+                const statusEl = document.getElementById('downloadStatus');
+                if (e.target.result) {
+                    restoreBtn.style.display = 'none';
+                    if (!IS_VIEWER) downloadBtn.style.display = 'none';
+                    document.getElementById('restoreHint').style.display = 'none';
+                    statusEl.style.display = 'block';
+                    statusEl.style.color = "#5cb85c";
+                    if (navigator.storage && navigator.storage.persisted) {
+                        const isPersisted = await navigator.storage.persisted();
+                        statusEl.innerText = isPersisted ? "✅ Data is up to date & protected on this device!" : "✅ Data is up to date (Open from Home Screen icon to protect storage)";
+                    }
+                    setTimeout(() => {
+                        statusEl.style.display = 'none';
+                    }, 5000);
+                    loadSiteLayouts();
+                } else {
+                    restoreBtn.style.display = 'block';
+                    if (!IS_VIEWER) downloadBtn.style.display = 'block';
+                    statusEl.style.display = 'none';
+                    document.getElementById('restoreHint').style.display = 'block';
+                    showToast("Local data cleared. Restore from backup or Download.", true);
+                }
+            };
+        };
+        request.onupgradeneeded = (event) => {
+            const db = event.target.result;
+            if (!db.objectStoreNames.contains("unit_images")) db.createObjectStore("unit_images");
+            if (!db.objectStoreNames.contains("floor_plans")) db.createObjectStore("floor_plans");
+            if (!db.objectStoreNames.contains("villa_views")) db.createObjectStore("villa_views");
+            if (!db.objectStoreNames.contains("progress_records")) db.createObjectStore("progress_records");
+        };
+    });
+
+    document.addEventListener('DOMContentLoaded', async () => {
+        await checkPendingData();
+        await loadSiteLayouts();
+        await ensurePersistentStorage();
+        if (IS_VIEWER) {
+            const hideEl = (el) => {
+                if (el) el.style.display = 'none';
+            };
+            const tl = document.getElementById('team_leader');
+            if (tl) {
+                hideEl(tl.previousElementSibling);
+                hideEl(tl);
+            }
+            hideEl(document.getElementById('adminPanel'));
+            hideEl(document.getElementById('syncBtn'));
+            hideEl(document.getElementById('viewPendingBtn'));
+            hideEl(document.getElementById('downloadOfflineBtn'));
+            hideEl(document.getElementById('loadingText'));
+            hideEl(document.getElementById('cart_section'));
+            hideEl(document.querySelector('.btn-add'));
+            hideEl(document.getElementById('review-modal'));
+            hideEl(document.getElementById('project_status_row'));
+            hideEl(document.getElementById('zone_status_row'));
+        }
+    });
+
+    async function checkPendingData() {
+        const pending = JSON.parse(localStorage.getItem('pending_shw_submissions') || "[]");
+        const syncBtn = document.getElementById('syncBtn');
+        const viewPendingBtn = document.getElementById('viewPendingBtn');
+        const syncCount = document.getElementById('syncCount');
+        if (!syncBtn || !viewPendingBtn || !syncCount) return;
+        if (pending.length > 0) {
+            syncBtn.classList.add('has-data');
+            syncCount.innerText = pending.length;
+            syncCount.style.display = 'inline-block';
+            viewPendingBtn.classList.remove('hidden');
+        } else {
+            syncBtn.classList.remove('has-data');
+            syncCount.style.display = 'none';
+            viewPendingBtn.classList.add('hidden');
+        }
+    }
+
+    function openReviewModal() {
+        const pending = JSON.parse(localStorage.getItem('pending_shw_submissions') || "[]");
+        const list = document.getElementById('review-list');
+        list.innerHTML = '';
+        if (pending.length === 0) return;
+        pending.forEach(sub => {
+            let itemsHtml = '';
+            sub.items.forEach(item => {
+                itemsHtml += `<div style="font-size:13px;margin-bottom:5px;border-bottom:1px dashed #eee;padding-bottom:3px;"><strong>${item.cw_code}</strong>: Sub: ${item.shw_sub_inst}, Ch: ${item.shw_channel_inst}, GD: ${item.gl_door_inst}, GN: ${item.gl_notched_inst}, GP: ${item.gl_plain_inst}</div>`;
+            });
+            list.innerHTML += `<div style="border:1px solid #b0c0d0;border-radius:6px;padding:10px;margin-bottom:15px;background:#f9fbff;"><div style="font-weight:bold;color:#2f7d7a;margin-bottom:8px;">${sub.zone} | ${sub.villa_type} | Villa ${sub.villa_no} | ${sub.level}</div><div style="font-size:12px;color:#666;margin-bottom:8px;">Team Leader: ${sub.team_leader}</div>${itemsHtml}</div>`;
+        });
+        document.getElementById('review-modal').style.display = 'block';
+    }
+
+    function closeReview() {
+        document.getElementById('review-modal').style.display = 'none';
+    }
+
+    async function syncPendingData() {
+        if (!navigator.onLine) {
+            showToast("You are offline. Cannot sync right now.");
+            return;
+        }
+        let pending = JSON.parse(localStorage.getItem('pending_shw_submissions') || "[]");
+        const syncBtn = document.getElementById('syncBtn');
+        syncBtn.disabled = true;
+        syncBtn.innerText = "Syncing...";
+        let successCount = 0;
+        if (pending.length > 0) {
+            for (let i = 0; i < pending.length; i++) {
+                try {
+                    const res = await fetch('/api/shw/submit', {
+                        method: 'POST',
+                        headers: {'Content-Type': 'application/json'},
+                        body: JSON.stringify(pending[i])
+                    });
+                    const jsonRes = await res.json();
+                    if (res.ok && jsonRes.status === 'success') successCount++;
+                } catch (e) {
+                }
+            }
+            if (successCount === pending.length) {
+                localStorage.setItem('pending_shw_submissions', "[]");
+                checkPendingData();
+            } else localStorage.setItem('pending_shw_submissions', JSON.stringify(pending.slice(successCount)));
+        }
+        const loadingText = document.getElementById('loadingText');
+        loadingText.style.display = 'block';
+        loadingText.innerText = "Connecting to server...";
+        try {
+            const countRes = await fetch('/api/shw/progress-count');
+            const countData = await countRes.json();
+            const totalRows = countData.total;
+            let allRecords = [];
+            const limit = 100;
+            for (let offset = 0; offset < totalRows; offset += limit) {
+                let percent = Math.round((offset / totalRows) * 100);
+                loadingText.innerText = `Downloading: ${offset} / ${totalRows} (${percent}%)`;
+                const pageRes = await fetch(`/api/shw/progress-all?limit=${limit}&offset=${offset}`);
+                const pageData = await pageRes.json();
+                if (pageData.length > 0) allRecords = allRecords.concat(pageData);
+                else break;
+            }
+            loadingText.innerText = `Downloading: ${totalRows} / ${totalRows} (100%)`;
+            const database = await dbPromise;
+            await new Promise((resolve, reject) => {
+                const tx = database.transaction("progress_records", "readwrite");
+                tx.objectStore("progress_records").put(allRecords, "all_shw_records");
+                tx.oncomplete = () => resolve();
+                tx.onerror = (e) => reject(e.target.error);
+            });
+
+            try {
+                const openRes = await fetch('/api/shw/download-all');
+                if (openRes.ok) {
+                    const openData = await openRes.json();
+                    const newFingerprint = openData.reduce((acc, item) => {
+                        return acc +
+                            strHash(item.zone) + strHash(item.villa_type) + strHash(item.villa_no) +
+                            strHash(item.level) + strHash(item.cw_code) + strHash(item.const_type) +
+                            strHash(item.item_type) + strHash(item.location) +
+                            strHash(item.site_layout_url) + strHash(item.elevation_url) +
+                            strHash(item.shower_url) + strHash(item.drawing_url) +
+                            strHash(item.floor_shower_url) + strHash(item.isometric_url) +
+                            (item.shw_sub_req || 0) + (item.shw_channel_req || 0) +
+                            (item.gl_door_req || 0) + (item.gl_notched_req || 0) +
+                            (item.gl_plain_req || 0) + (item.gl_total_req || 0) + Number(item.lm || 0);
+                    }, 0) + "_" + openData.length;
+                    const oldFingerprint = localStorage.getItem('shw_openings_fingerprint') || "";
+                    if (!oldFingerprint) localStorage.setItem('shw_openings_fingerprint', newFingerprint);
+                    else if (newFingerprint !== oldFingerprint) {
+                        const dlBtn = document.getElementById('downloadOfflineBtn');
+                        const statusEl = document.getElementById('downloadStatus');
+                        dlBtn.style.display = 'block';
+                        dlBtn.innerText = "🔄 Update Database (New Data Available)";
+                        dlBtn.disabled = false;
+                        statusEl.innerText = "⚠️ New site data available. Tap Update Database.";
+                        statusEl.style.display = 'block';
+                        statusEl.style.color = "#e09f3e";
+                        showToast("New site data available! Tap Update Database.", true);
+                    }
+                }
+            } catch (e) {
+            }
+        } catch (e) {
+            showToast("Failed to download progress.");
+            syncBtn.disabled = false;
+            syncBtn.innerText = "🔄 Sync Pending Data";
+            loadingText.style.display = 'none';
+            return;
+        }
+        loadingText.style.display = 'none';
+        syncBtn.disabled = false;
+        syncBtn.innerText = "🔄 Sync Pending Data";
+        showToast(`Sync complete! ${successCount} uploaded.`, true);
+        closeReview();
+        checkPendingData();
+        if (document.getElementById('zone').value) await loadVillaTypes();
+    }
+
+    async function saveImageToDB(storeName, key, blob) {
+        const database = await dbPromise;
+        return new Promise((resolve, reject) => {
+            const tx = database.transaction(storeName, "readwrite");
+            tx.objectStore(storeName).put(blob, key);
+            tx.oncomplete = () => resolve();
+            tx.onerror = (e) => reject(e.target.error);
+        });
+    }
+
+    async function getImageFromDB(storeName, key) {
+        const database = await dbPromise;
+        return new Promise((resolve, reject) => {
+            const tx = database.transaction(storeName, "readonly");
+            const req = tx.objectStore(storeName).get(key);
+            req.onsuccess = (e) => resolve(e.target.result);
+            req.onerror = (e) => reject(e.target.error);
+        });
+    }
+
+    async function saveOfflineDataToDB(data) {
+        const database = await dbPromise;
+        return new Promise((resolve, reject) => {
+            const tx = database.transaction("villa_views", "readwrite");
+            tx.objectStore("villa_views").put(data, "master_data_json");
+            tx.oncomplete = () => resolve();
+            tx.onerror = (e) => reject(e.target.error);
+        });
+    }
+
+    async function getOfflineData() {
+        const database = await dbPromise;
+        return new Promise((resolve, reject) => {
+            const tx = database.transaction("villa_views", "readonly");
+            const req = tx.objectStore("villa_views").get("master_data_json");
+            req.onsuccess = (e) => resolve(e.target.result);
+            req.onerror = (e) => reject(e.target.error);
+        });
+    }
+
+    async function openImageFromDB(event, storeName, imageKey) {
+        event.preventDefault();
+        if (!imageKey) return;
+        if (imageKey.startsWith('http')) {
+            window.open(imageKey, '_blank');
+            return;
+        }
+        const blob = await getImageFromDB(storeName, imageKey);
+        if (blob) {
+            const url = URL.createObjectURL(blob);
+            const w = window.open("");
+            w.document.write(`<img src="${url}" style="width:100%;">`);
+        } else showToast("Image missing offline.");
+    }
+
+    async function downloadWithRetry(url, retries = 5) {
+        for (let i = 0; i < retries; i++) {
+            try {
+                const res = await fetch(url);
+                if (res.ok) {
+                    const ct = res.headers.get("content-type");
+                    if (ct && ct.includes("text/html")) console.log("HTML retry...");
+                    else return await res.blob();
+                }
+            } catch (e) {
+                console.log(`Retry ${i + 1} failed`);
+            }
+            await new Promise(r => setTimeout(r, 2000));
+        }
+        return null;
+    }
+
+    async function ensurePersistentStorage() {
+        if (!navigator.storage || !navigator.storage.persist) return false;
+        try {
+            if (await navigator.storage.persisted()) return true;
+            return await navigator.storage.persist();
+        } catch (e) {
+            return false;
+        }
+    }
+
+    async function downloadOfflineData() {
+        const btn = document.getElementById('downloadOfflineBtn');
+        const status = document.getElementById('downloadStatus');
+        btn.innerText = "Connecting to server...";
+        btn.disabled = true;
+        await ensurePersistentStorage();
+        try {
+            const res = await fetch('/api/shw/download-all');
+            if (!res.ok) throw new Error(`Server returned ${res.status}`);
+            const data = await res.json();
+            await saveOfflineDataToDB(data);
+
+            const newFingerprint = data.reduce((acc, item) => {
+                return acc +
+                    strHash(item.zone) + strHash(item.villa_type) + strHash(item.villa_no) +
+                    strHash(item.level) + strHash(item.cw_code) + strHash(item.const_type) +
+                    strHash(item.item_type) + strHash(item.location) +
+                    strHash(item.site_layout_url) + strHash(item.elevation_url) +
+                    strHash(item.shower_url) + strHash(item.drawing_url) +
+                    strHash(item.floor_shower_url) + strHash(item.isometric_url) +
+                    (item.shw_sub_req || 0) + (item.shw_channel_req || 0) +
+                    (item.gl_door_req || 0) + (item.gl_notched_req || 0) +
+                    (item.gl_plain_req || 0) + (item.gl_total_req || 0) + Number(item.lm || 0);
+            }, 0) + "_" + data.length;
+            localStorage.setItem('shw_openings_fingerprint', newFingerprint);
+
+            let isometricUrls = [], tableUrls = [], showerUrls = [], floorUrls = [], elevationUrls = [],
+                siteLayoutUrls = [];
+            data.forEach(i => {
+                if (i.isometric_url) i.isometric_url.split(/[;,\r\n|]+/).forEach(u => {
+                    const c = u.trim();
+                    if (c) isometricUrls.push(c);
+                });
+                if (i.drawing_url) i.drawing_url.split(/[;,\r\n|]+/).forEach(u => {
+                    const c = u.trim();
+                    if (c) tableUrls.push(c);
+                });
+                if (i.shower_url) i.shower_url.split(/[;,\r\n|]+/).forEach(u => {
+                    const c = u.trim();
+                    if (c) showerUrls.push(c);
+                });
+                if (i.floor_shower_url) i.floor_shower_url.split(/[;,\r\n|]+/).forEach(u => {
+                    const c = u.trim();
+                    if (c) floorUrls.push(c);
+                });
+                if (i.elevation_url) i.elevation_url.split(/[;,\r\n|]+/).forEach(u => {
+                    const c = u.trim();
+                    if (c) elevationUrls.push(c);
+                });
+                if (i.site_layout_url) i.site_layout_url.split(/[;,\r\n|]+/).forEach(u => {
+                    const c = u.trim();
+                    if (c) siteLayoutUrls.push(c);
+                });
+            });
+            isometricUrls = [...new Set(isometricUrls)];
+            tableUrls = [...new Set(tableUrls)];
+            showerUrls = [...new Set(showerUrls)];
+            floorUrls = [...new Set(floorUrls)];
+            elevationUrls = [...new Set(elevationUrls)];
+            siteLayoutUrls = [...new Set(siteLayoutUrls)];
+
+            let total = isometricUrls.length + tableUrls.length + showerUrls.length + floorUrls.length + elevationUrls.length + siteLayoutUrls.length;
+            let done = 0;
+            const upd = () => {
+                if (total > 0) btn.innerText = `Downloading Images: ${Math.round((done / total) * 100)}%`;
+            };
+
+            let viewMap = JSON.parse(localStorage.getItem('shw_villa_views_map') || "{}");
+            for (let i = 0; i < isometricUrls.length; i++) {
+                const url = isometricUrls[i], dbKey = `view_iso_${i}`;
+                if (viewMap[url] === dbKey) {
+                    done++;
+                    upd();
+                    continue;
+                }
+                const blob = await downloadWithRetry(url);
+                if (blob) {
+                    await saveImageToDB("villa_views", dbKey, blob);
+                    viewMap[url] = dbKey;
+                }
+                done++;
+                upd();
+                await new Promise(r => setTimeout(r, 10));
+            }
+            for (let i = 0; i < tableUrls.length; i++) {
+                const url = tableUrls[i], dbKey = `view_tab_${i}`;
+                if (viewMap[url] === dbKey) {
+                    done++;
+                    upd();
+                    continue;
+                }
+                const blob = await downloadWithRetry(url);
+                if (blob) {
+                    await saveImageToDB("villa_views", dbKey, blob);
+                    viewMap[url] = dbKey;
+                }
+                done++;
+                upd();
+                await new Promise(r => setTimeout(r, 10));
+            }
+            for (let i = 0; i < elevationUrls.length; i++) {
+                const url = elevationUrls[i], dbKey = `view_elev_${i}`;
+                if (viewMap[url] === dbKey) {
+                    done++;
+                    upd();
+                    continue;
+                }
+                const blob = await downloadWithRetry(url);
+                if (blob) {
+                    await saveImageToDB("villa_views", dbKey, blob);
+                    viewMap[url] = dbKey;
+                }
+                done++;
+                upd();
+                await new Promise(r => setTimeout(r, 10));
+            }
+            for (let i = 0; i < siteLayoutUrls.length; i++) {
+                const url = siteLayoutUrls[i], dbKey = `view_site_${i}`;
+                if (viewMap[url] === dbKey) {
+                    done++;
+                    upd();
+                    continue;
+                }
+                const blob = await downloadWithRetry(url);
+                if (blob) {
+                    await saveImageToDB("villa_views", dbKey, blob);
+                    viewMap[url] = dbKey;
+                }
+                done++;
+                upd();
+                await new Promise(r => setTimeout(r, 10));
+            }
+            localStorage.setItem('shw_villa_views_map', JSON.stringify(viewMap));
+
+            let unitMap = JSON.parse(localStorage.getItem('shw_unit_map') || "{}");
+            for (let i = 0; i < showerUrls.length; i++) {
+                const url = showerUrls[i], dbKey = `unit_${i}`;
+                if (unitMap[url] === dbKey) {
+                    done++;
+                    upd();
+                    continue;
+                }
+                const blob = await downloadWithRetry(url);
+                if (blob) {
+                    await saveImageToDB("unit_images", dbKey, blob);
+                    unitMap[url] = dbKey;
+                }
+                done++;
+                upd();
+                await new Promise(r => setTimeout(r, 10));
+            }
+            localStorage.setItem('shw_unit_map', JSON.stringify(unitMap));
+
+            let floorMap = JSON.parse(localStorage.getItem('shw_floor_map') || "{}");
+            for (let i = 0; i < floorUrls.length; i++) {
+                const url = floorUrls[i], dbKey = `floor_${i}`;
+                if (floorMap[url] === dbKey) {
+                    done++;
+                    upd();
+                    continue;
+                }
+                const blob = await downloadWithRetry(url);
+                if (blob) {
+                    await saveImageToDB("floor_plans", dbKey, blob);
+                    floorMap[url] = dbKey;
+                }
+                done++;
+                upd();
+                await new Promise(r => setTimeout(r, 10));
+            }
+            localStorage.setItem('shw_floor_map', JSON.stringify(floorMap));
+
+            btn.style.display = 'none';
+            btn.innerText = "📥 Download Data for Offline Use";
+            btn.disabled = false;
+            document.getElementById('restoreOfflineBtn').style.display = 'none';
+            document.getElementById('restoreHint').style.display = 'none';
+            status.style.display = 'block';
+            status.style.color = "#5cb85c";
+            status.innerText = "✅ Data is up to date!";
+            showToast("Success! SHW data and images saved.", true);
+            setTimeout(() => {
+                status.style.display = 'none';
+            }, 5000);
+            await loadSiteLayouts();
+        } catch (error) {
+            showToast("Error downloading SHW data: " + error.message);
+            btn.innerText = "📥 Download Data for Offline Use";
+            btn.disabled = false;
+            btn.style.display = 'block';
+            document.getElementById('restoreOfflineBtn').style.display = 'block';
+        }
+    }
+
+    async function loadSiteLayouts() {
+        const dataOff = await getOfflineData();
+        const container = document.getElementById('site_layout_container');
+        if (!container) return;
+        container.innerHTML = '';
+        if (!dataOff || dataOff.length === 0) {
+            container.classList.add('hidden');
+            return;
+        }
+        let urls = [];
+        dataOff.forEach(item => {
+            if (item.site_layout_url) item.site_layout_url.split(/[;,\r\n|]+/).forEach(u => {
+                const c = u.trim();
+                if (c && !urls.includes(c)) urls.push(c);
+            });
+        });
+        if (urls.length > 0) {
+            const fixedNames = ["Key-Plan Pre+Conv", "Master Key-Plan", "Key-Plan Group"];
+            const viewMap = JSON.parse(localStorage.getItem('shw_villa_views_map') || "{}");
+            urls.forEach((url, index) => {
+                const btn = document.createElement('a');
+                btn.href = '#';
+                btn.className = 'view-btn btn-iso';
+                btn.innerText = fixedNames[index] ? `🗺️ ${fixedNames[index]}` : `🗺️ Site Layout ${index + 1}`;
+                const dbKey = viewMap[url] || url;
+                btn.onclick = function (e) {
+                    openImageFromDB(e, 'villa_views', dbKey);
+                };
+                container.appendChild(btn);
+            });
+            container.classList.remove('hidden');
+        } else container.classList.add('hidden');
+    }
+
+    function resetDropdown(id, placeholder) {
+        const select = document.getElementById(id);
+        select.innerHTML = `<option value="">${placeholder}</option>`;
+        select.disabled = true;
+    }
+
+    async function loadVillaTypes() {
+        const zone = document.getElementById('zone').value;
+        resetDropdown('villa_type', 'Select Type');
+        resetDropdown('villa_no', 'Select Villa');
+        resetDropdown('level', 'Select Level');
+        resetDropdown('cw_code', 'Select SHW Code');
+        document.getElementById('details_section').classList.add('hidden');
+        document.getElementById('floor_plan_container').classList.add('hidden');
+        document.getElementById('const_elevation_row').classList.add('hidden');
+        document.getElementById('elevation_container').innerHTML = '';
+        document.getElementById('villa_summary_btn_container').classList.add('hidden');
+        document.getElementById('villa_summary_by_level_btn_container').classList.add('hidden');
+        const isoC = document.getElementById('isometric_container');
+        if (isoC) {
+            isoC.innerHTML = '';
+            isoC.classList.add('hidden');
+            isoC.style.display = 'none';
+        }
+        const tabC = document.getElementById('villa_type_tables_container');
+        if (tabC) {
+            tabC.innerHTML = '';
+            tabC.classList.add('hidden');
+            tabC.style.display = 'none';
+        }
+
+        const zoneStatusRow = document.getElementById('zone_status_row');
+        const isAdmin = (document.getElementById('team_leader').value.trim() === ADMIN_PASSWORD);
+        if (zone && isAdmin && !IS_VIEWER) zoneStatusRow.classList.remove('hidden');
+        else zoneStatusRow.classList.add('hidden');
+
+        if (!zone) return;
+        const dataOff = await getOfflineData();
+        if (!dataOff || dataOff.length === 0) {
+            showToast("Offline data missing. Please restore or download while online.");
+            document.getElementById('restoreOfflineBtn').style.display = 'block';
+            if (!IS_VIEWER) document.getElementById('downloadOfflineBtn').style.display = 'block';
+            document.getElementById('restoreHint').style.display = 'block';
+            document.getElementById('downloadStatus').style.display = 'none';
+            return;
+        }
+
+        const select = document.getElementById('villa_type');
+        let types = [];
+        const filtered = dataOff.filter(i => String(i.zone) === String(zone));
+        const uniqueMap = new Map();
+        filtered.forEach(item => {
+            if (!uniqueMap.has(item.villa_type)) {
+                let isoUrls = [], drawingUrls = [];
+                filtered.forEach(f => {
+                    if (f.villa_type === item.villa_type && f.isometric_url) f.isometric_url.split(/[;,\r\n|]+/).forEach(u => {
+                        const c = u.trim();
+                        if (c && !isoUrls.includes(c)) isoUrls.push(c);
+                    });
+                });
+                filtered.forEach(f => {
+                    if (f.villa_type === item.villa_type && f.drawing_url) f.drawing_url.split(/[;,\r\n|]+/).forEach(u => {
+                        const c = u.trim();
+                        if (c && !drawingUrls.includes(c)) drawingUrls.push(c);
+                    });
+                });
+                uniqueMap.set(item.villa_type, {iso_urls: isoUrls, drawing_urls: drawingUrls});
+            }
+        });
+        types = Array.from(uniqueMap, ([villa_type, d]) => ({
+            villa_type,
+            iso_urls: d.iso_urls,
+            drawing_urls: d.drawing_urls
+        }))
+            .sort((a, b) => a.villa_type.localeCompare(b.villa_type));
+        types.forEach(item => {
+            const opt = document.createElement('option');
+            opt.value = item.villa_type;
+            opt.text = item.villa_type;
+            opt.dataset.iso = JSON.stringify(item.iso_urls);
+            opt.dataset.drawings = JSON.stringify(item.drawing_urls || []);
+            select.appendChild(opt);
+        });
+        select.disabled = false;
+    }
+
+    function onVillaTypeChange() {
+        const sel = document.getElementById('villa_type');
+        const opt = sel.options[sel.selectedIndex];
+        let isoUrls = [], drawings = [];
+        try {
+            isoUrls = JSON.parse(opt.dataset.iso || "[]");
+        } catch (e) {
+        }
+        try {
+            drawings = JSON.parse(opt.dataset.drawings || "[]");
+        } catch (e) {
+        }
+        const isoContainer = document.getElementById('isometric_container');
+        if (isoContainer) {
+            isoContainer.innerHTML = '';
+            if (isoUrls && isoUrls.length > 0) {
+                isoUrls.forEach((url, index) => {
+                    const btn = document.createElement('a');
+                    btn.href = '#';
+                    btn.className = 'view-btn btn-iso';
+                    btn.innerText = isoUrls.length > 1 ? `🏠 Iso ${index + 1}` : `🏠 Isometric`;
+                    const viewMap = JSON.parse(localStorage.getItem('shw_villa_views_map') || "{}");
+                    const dbKey = viewMap[url] || url;
+                    btn.onclick = function (e) {
+                        openImageFromDB(e, 'villa_views', dbKey);
+                    };
+                    isoContainer.appendChild(btn);
+                });
+                isoContainer.classList.remove('hidden');
+                isoContainer.style.display = 'flex';
+            } else {
+                isoContainer.classList.add('hidden');
+                isoContainer.style.display = 'none';
+            }
+        }
+        const tableContainer = document.getElementById('villa_type_tables_container');
+        if (tableContainer) {
+            tableContainer.innerHTML = '';
+            if (drawings && drawings.length > 0) {
+                drawings.forEach((url, index) => {
+                    const btn = document.createElement('a');
+                    btn.href = '#';
+                    btn.className = 'view-btn btn-table';
+                    btn.innerText = drawings.length > 1 ? `📋 Table ${index + 1}` : `📋 Table`;
+                    const viewMap = JSON.parse(localStorage.getItem('shw_villa_views_map') || "{}");
+                    const dbKey = viewMap[url] || url;
+                    btn.onclick = function (e) {
+                        openImageFromDB(e, 'villa_views', dbKey);
+                    };
+                    tableContainer.appendChild(btn);
+                });
+                tableContainer.classList.remove('hidden');
+                tableContainer.style.display = 'flex';
+            } else {
+                tableContainer.classList.add('hidden');
+                tableContainer.style.display = 'none';
+            }
+        }
+        loadVillas();
+    }
+
+    async function loadVillas() {
+        const zone = document.getElementById('zone').value;
+        const villa_type = document.getElementById('villa_type').value;
+        resetDropdown('villa_no', 'Select Villa');
+        resetDropdown('level', 'Select Level');
+        resetDropdown('cw_code', 'Select SHW Code');
+        document.getElementById('details_section').classList.add('hidden');
+        document.getElementById('floor_plan_container').classList.add('hidden');
+        document.getElementById('const_elevation_row').classList.add('hidden');
+        document.getElementById('elevation_container').innerHTML = '';
+        document.getElementById('villa_summary_btn_container').classList.add('hidden');
+        document.getElementById('villa_summary_by_level_btn_container').classList.add('hidden');
+        if (!villa_type) return;
+        const select = document.getElementById('villa_no');
+        const dataOff = await getOfflineData();
+        if (dataOff) {
+            const villas = [...new Set(dataOff.filter(i => String(i.zone) === String(zone) && i.villa_type === villa_type).map(i => i.villa_no))].sort();
+            villas.forEach(v => select.innerHTML += `<option value="${v}">${v}</option>`);
+        }
+        select.disabled = false;
+    }
+
+    async function loadLevels() {
+        const zone = document.getElementById('zone').value, villa_type = document.getElementById('villa_type').value,
+            villa_no = document.getElementById('villa_no').value;
+        resetDropdown('level', 'Select Level');
+        resetDropdown('cw_code', 'Select SHW Code');
+        document.getElementById('details_section').classList.add('hidden');
+        document.getElementById('floor_plan_container').classList.add('hidden');
+        const villaSummaryBtn = document.getElementById('villa_summary_btn_container');
+        const villaSummaryByLevelBtn = document.getElementById('villa_summary_by_level_btn_container');
+        const constElevRow = document.getElementById('const_elevation_row');
+        const constBox = document.getElementById('const_type_box');
+        const elevContainer = document.getElementById('elevation_container');
+        elevContainer.innerHTML = '';
+        if (villa_no) {
+            villaSummaryBtn.classList.remove('hidden');
+            villaSummaryByLevelBtn.classList.remove('hidden');
+            const dataOff = await getOfflineData();
+            const filteredVilla = dataOff ? dataOff.filter(i => String(i.zone) === String(zone) && i.villa_type === villa_type && String(i.villa_no) === String(villa_no)) : [];
+            const constVals = [...new Set(filteredVilla.map(i => (i.const_type || "").trim()).filter(Boolean))];
+            constBox.innerText = constVals.length > 0 ? constVals.join(", ") : "-";
+            let elevUrls = [];
+            filteredVilla.forEach(i => {
+                if (i.elevation_url) i.elevation_url.split(/[;,\r\n|]+/).forEach(u => {
+                    const c = u.trim();
+                    if (c && !elevUrls.includes(c)) elevUrls.push(c);
+                });
+            });
+            if (elevUrls.length > 0) {
+                const viewMap = JSON.parse(localStorage.getItem('shw_villa_views_map') || "{}");
+                elevUrls.forEach((url, index) => {
+                    const btn = document.createElement('a');
+                    btn.href = '#';
+                    btn.className = 'view-btn btn-iso';
+                    btn.innerText = elevUrls.length > 1 ? `🏢 Elev ${index + 1}` : `🏢 Elevation`;
+                    const dbKey = viewMap[url] || url;
+                    btn.onclick = function (e) {
+                        openImageFromDB(e, 'villa_views', dbKey);
+                    };
+                    elevContainer.appendChild(btn);
+                });
+                elevContainer.classList.remove('hidden');
+            } else elevContainer.classList.add('hidden');
+            constElevRow.classList.remove('hidden');
+        } else {
+            villaSummaryBtn.classList.add('hidden');
+            villaSummaryByLevelBtn.classList.add('hidden');
+            constElevRow.classList.add('hidden');
+        }
+        if (!villa_no) return;
+        const select = document.getElementById('level');
+        const dataOff = await getOfflineData();
+        if (dataOff) {
+            const filtered = dataOff.filter(i => String(i.zone) === String(zone) && i.villa_type === villa_type && String(i.villa_no) === String(villa_no));
+            const levels = [...new Set(filtered.map(i => i.level))].sort();
+            levels.forEach(lvl => {
+                const item = filtered.find(i => i.level === lvl);
+                const opt = document.createElement('option');
+                opt.value = lvl;
+                opt.text = lvl;
+                opt.dataset.floor = item ? (item.floor_shower_url || "") : "";
+                select.appendChild(opt);
+            });
+        }
+        select.disabled = false;
+    }
+
+    async function loadCodes() {
+        const zone = document.getElementById('zone').value, villa_type = document.getElementById('villa_type').value,
+            villa_no = document.getElementById('villa_no').value;
+        const levelSelect = document.getElementById('level');
+        const level = levelSelect.value;
+        resetDropdown('cw_code', 'Select SHW Code');
+        document.getElementById('details_section').classList.add('hidden');
+        if (!level) return;
+        const planContainer = document.getElementById('floor_plan_container');
+        const planLink = document.getElementById('floor_plan_link');
+        const floorUrl = levelSelect.options[levelSelect.selectedIndex].dataset.floor;
+        planLink.onclick = null;
+        if (floorUrl) {
+            const floorMap = JSON.parse(localStorage.getItem('shw_floor_map') || "{}");
+            const dbKey = floorMap[floorUrl] || floorUrl;
+            planLink.onclick = function (e) {
+                openImageFromDB(e, 'floor_plans', dbKey);
+            };
+            planContainer.classList.remove('hidden');
+        } else planContainer.classList.add('hidden');
+
+        const select = document.getElementById('cw_code');
+        const dataOff = await getOfflineData();
+        const database = await dbPromise;
+        const allRecords = await new Promise((resolve, reject) => {
+            const tx = database.transaction("progress_records", "readonly");
+            const req = tx.objectStore("progress_records").get("all_shw_records");
+            req.onsuccess = (e) => resolve(e.target.result || []);
+            req.onerror = (e) => reject(e.target.error);
+        });
+        let codes = [];
+        if (dataOff) {
+            const filtered = dataOff.filter(i => String(i.zone) === String(zone) && i.villa_type === villa_type && String(i.villa_no) === String(villa_no) && i.level === level);
+            codes = filtered.map(item => {
+                let is_completed = false;
+                if (allRecords && allRecords.length > 0) {
+                    let s_sub = 0, s_ch = 0, s_gd = 0, s_gn = 0, s_gp = 0;
+                    allRecords.forEach(p => {
+                        if (String(p.zone) === String(zone) && p.villa_type === villa_type && String(p.villa_no) === String(villa_no) && p.level === level && p.cw_code === item.cw_code) {
+                            s_sub += (p.shw_sub_inst || 0);
+                            s_ch += (p.shw_channel_inst || 0);
+                            s_gd += (p.gl_door_inst || 0);
+                            s_gn += (p.gl_notched_inst || 0);
+                            s_gp += (p.gl_plain_inst || 0);
+                        }
+                    });
+                    is_completed = (s_sub >= (item.shw_sub_req || 0)) && (s_ch >= (item.shw_channel_req || 0)) &&
+                        (s_gd >= (item.gl_door_req || 0)) && (s_gn >= (item.gl_notched_req || 0)) && (s_gp >= (item.gl_plain_req || 0));
+                }
+                return {cw_code: item.cw_code, is_completed};
+            });
+        }
+        codes.forEach(item => {
+            const opt = document.createElement('option');
+            opt.value = item.cw_code;
+            opt.text = item.is_completed ? `${item.cw_code} (Completed)` : item.cw_code;
+            if (item.is_completed) {
+                opt.disabled = true;
+                opt.style.color = "#155724";
+                opt.style.fontWeight = "bold";
+            }
+            select.appendChild(opt);
+        });
+        select.disabled = false;
+    }
+
+    async function loadDetails() {
+        const zone = document.getElementById('zone').value, villa_type = document.getElementById('villa_type').value,
+            villa_no = document.getElementById('villa_no').value;
+        const level = document.getElementById('level').value, cw_code = document.getElementById('cw_code').value;
+        if (!cw_code) {
+            document.getElementById('details_section').classList.add('hidden');
+            return;
+        }
+        let itemData = null;
+        const dataOff = await getOfflineData();
+        const database = await dbPromise;
+        const allRecords = await new Promise((resolve, reject) => {
+            const tx = database.transaction("progress_records", "readonly");
+            const req = tx.objectStore("progress_records").get("all_shw_records");
+            req.onsuccess = (e) => resolve(e.target.result || []);
+            req.onerror = (e) => reject(e.target.error);
+        });
+        if (dataOff) {
+            const filtered = dataOff.filter(i => String(i.zone) === String(zone) && i.villa_type === villa_type && String(i.villa_no) === String(villa_no) && i.level === level && i.cw_code === cw_code);
+            if (filtered.length > 0) {
+                const item = filtered[0];
+                let s_sub = 0, s_ch = 0, s_gd = 0, s_gn = 0, s_gp = 0;
+                if (allRecords && allRecords.length > 0) {
+                    allRecords.forEach(p => {
+                        if (String(p.zone) === String(zone) && p.villa_type === villa_type && String(p.villa_no) === String(villa_no) && p.level === level && p.cw_code === item.cw_code) {
+                            s_sub += (p.shw_sub_inst || 0);
+                            s_ch += (p.shw_channel_inst || 0);
+                            s_gd += (p.gl_door_inst || 0);
+                            s_gn += (p.gl_notched_inst || 0);
+                            s_gp += (p.gl_plain_inst || 0);
+                        }
+                    });
+                }
+                const req_sub = item.shw_sub_req || 0, req_ch = item.shw_channel_req || 0;
+                const req_gd = item.gl_door_req || 0, req_gn = item.gl_notched_req || 0,
+                    req_gp = item.gl_plain_req || 0;
+                itemData = {
+                    rem_sub: Math.max(0, req_sub - s_sub),
+                    rem_ch: Math.max(0, req_ch - s_ch),
+                    rem_gd: Math.max(0, req_gd - s_gd),
+                    rem_gn: Math.max(0, req_gn - s_gn),
+                    rem_gp: Math.max(0, req_gp - s_gp),
+                    req_sub,
+                    req_ch,
+                    req_gd,
+                    req_gn,
+                    req_gp,
+                    req_total: item.gl_total_req || 0
+                };
+            }
+        }
+        if (itemData) {
+            const item = dataOff.find(i => String(i.zone) === String(zone) && i.villa_type === villa_type && String(i.villa_no) === String(villa_no) && i.level === level && i.cw_code === cw_code);
+            document.getElementById('detail_const_box').innerText = item.const_type || "";
+            document.getElementById('detail_item_box').innerText = item.item_type || "";
+            document.getElementById('detail_loc_box').innerText = item.location || "";
+            document.getElementById('detail_lm_box').innerText = item.lm ? String(item.lm) : "";
+            document.getElementById('gt_req_box').innerText = itemData.req_total;
+
+            const imgContainer = document.getElementById('image_container');
+            const row = document.getElementById('cw_images_row');
+            row.innerHTML = '';
+            if (item.shower_url) {
+                const unitMap = JSON.parse(localStorage.getItem('shw_unit_map') || "{}");
+                const urls = item.shower_url.split(/[;,\r\n|]+/).map(u => u.trim()).filter(Boolean);
+                for (const url of urls) {
+                    const dbKey = unitMap[url];
+                    if (!dbKey) continue;
+                    const blob = await getImageFromDB('unit_images', dbKey);
+                    if (!blob) continue;
+                    const img = document.createElement('img');
+                    img.className = 'cw-img-thumb';
+                    img.src = URL.createObjectURL(blob);
+                    img.onclick = function (e) {
+                        e.preventDefault();
+                        openImageFromDB(e, 'unit_images', dbKey);
+                    };
+                    row.appendChild(img);
+                }
+                if (row.children.length > 0) imgContainer.classList.remove('hidden'); else imgContainer.classList.add('hidden');
+            } else imgContainer.classList.add('hidden');
+
+            document.getElementById('sub_req_box').innerText = itemData.rem_sub;
+            document.getElementById('shw_sub_req').value = itemData.rem_sub;
+            document.getElementById('ch_req_box').innerText = itemData.rem_ch;
+            document.getElementById('shw_channel_req').value = itemData.rem_ch;
+            document.getElementById('gd_req_box').innerText = itemData.rem_gd;
+            document.getElementById('gl_door_req').value = itemData.rem_gd;
+            document.getElementById('gn_req_box').innerText = itemData.rem_gn;
+            document.getElementById('gl_notched_req').value = itemData.rem_gn;
+            document.getElementById('gp_req_box').innerText = itemData.rem_gp;
+            document.getElementById('gl_plain_req').value = itemData.rem_gp;
+            document.getElementById('gl_total_req').value = itemData.req_total;
+
+            const setSelect = (id, req, rem) => {
+                const el = document.getElementById(id);
+                el.innerHTML = '';
+                el.classList.remove('done-select');
+                if (req > 0 && rem === 0) {
+                    el.innerHTML = '<option value="0">0 (Done)</option>';
+                    el.disabled = true;
+                    el.classList.add('done-select');
+                } else if (req === 0) {
+                    el.innerHTML = '<option value="0">0</option>';
+                    el.disabled = true;
+                } else {
+                    el.innerHTML = '<option value="0">0</option>';
+                    for (let i = 1; i <= rem; i++) el.innerHTML += `<option value="${i}">${i}</option>`;
+                    el.disabled = false;
+                }
+            };
+            setSelect('shw_sub_inst', itemData.req_sub, itemData.rem_sub);
+            setSelect('shw_channel_inst', itemData.req_ch, itemData.rem_ch);
+            setSelect('gl_door_inst', itemData.req_gd, itemData.rem_gd);
+            setSelect('gl_notched_inst', itemData.req_gn, itemData.rem_gn);
+            setSelect('gl_plain_inst', itemData.req_gp, itemData.rem_gp);
+
+            document.getElementById('item_notes').value = "";
+            document.getElementById('details_section').classList.remove('hidden');
+        }
+    }
+
+    function addToCart() {
+        const cw_code = document.getElementById('cw_code').value;
+        const villa_type = document.getElementById('villa_type').value;
+        const villa_no = document.getElementById('villa_no').value;
+        const level = document.getElementById('level').value;
+        const zone = document.getElementById('zone').value;
+        const isDupCart = cart.some(i => i.cw_code === cw_code && i.villa_type === villa_type && i.villa_no === villa_no && i.level === level);
+        const pending = JSON.parse(localStorage.getItem('pending_shw_submissions') || "[]");
+        const isDupPending = pending.some(sub => String(sub.zone) === String(zone) && sub.villa_type === villa_type && String(sub.villa_no) === String(villa_no) && sub.level === level && sub.items.some(i => i.cw_code === cw_code));
+        if (isDupCart || isDupPending) {
+            showToast("This SHW Code is already in your list or pending!", true);
+            return;
+        }
+        const item = {
+            cw_code, villa_type, villa_no, level,
+            const_type: document.getElementById('detail_const_box').innerText,
+            item_type: document.getElementById('detail_item_box').innerText,
+            location: document.getElementById('detail_loc_box').innerText,
+            lm: document.getElementById('detail_lm_box').innerText || 0,
+            gl_total_req: parseInt(document.getElementById('gl_total_req').value) || 0,
+            shw_sub_req: parseInt(document.getElementById('shw_sub_req').value) || 0,
+            shw_channel_req: parseInt(document.getElementById('shw_channel_req').value) || 0,
+            gl_door_req: parseInt(document.getElementById('gl_door_req').value) || 0,
+            gl_notched_req: parseInt(document.getElementById('gl_notched_req').value) || 0,
+            gl_plain_req: parseInt(document.getElementById('gl_plain_req').value) || 0,
+            shw_sub_inst: parseInt(document.getElementById('shw_sub_inst').value) || 0,
+            shw_channel_inst: parseInt(document.getElementById('shw_channel_inst').value) || 0,
+            gl_door_inst: parseInt(document.getElementById('gl_door_inst').value) || 0,
+            gl_notched_inst: parseInt(document.getElementById('gl_notched_inst').value) || 0,
+            gl_plain_inst: parseInt(document.getElementById('gl_plain_inst').value) || 0,
+            item_notes: document.getElementById('item_notes').value
+        };
+        cart.push(item);
+        renderCart();
+        document.getElementById('cw_code').value = "";
+        document.getElementById('details_section').classList.add('hidden');
+    }
+
+    function removeFromCart(index) {
+        cart.splice(index, 1);
+        renderCart();
+    }
+
+    function renderCart() {
+        const cartSection = document.getElementById('cart_section');
+        const list = document.getElementById('cart_list');
+        if (cart.length === 0) {
+            cartSection.classList.add('hidden');
+            return;
+        }
+        cartSection.classList.remove('hidden');
+        list.innerHTML = "";
+        cart.forEach((item, index) => {
+            let noteHtml = item.item_notes ? `<br><span style="color:#dc3545;font-weight:bold;">Note: ${item.item_notes}</span>` : '';
+            list.innerHTML += `<div class="cart-item"><div><strong>${item.villa_type} | Villa ${item.villa_no} | ${item.level}</strong><br><span style="color:#2f7d7a;font-weight:bold;">${item.cw_code}</span> - ${item.location}<br><small>Sub: ${item.shw_sub_inst}, Ch: ${item.shw_channel_inst}, GD: ${item.gl_door_inst}, GN: ${item.gl_notched_inst}, GP: ${item.gl_plain_inst}</small>${noteHtml}</div><button type="button" class="btn-remove" onclick="removeFromCart(${index})">❌</button></div>`;
+        });
+    }
+
+    async function submitAll() {
+        const team_leader = document.getElementById('team_leader').value;
+        if (!team_leader) {
+            showToast("Please enter Team Leader Name first!");
+            return;
+        }
+        if (cart.length === 0) {
+            showToast("Please add at least one SHW Code!");
+            return;
+        }
+        const submitBtn = document.querySelector('.btn-submit');
+        submitBtn.disabled = true;
+        submitBtn.innerText = "SUBMITTING...";
+        const payload = {
+            team_leader,
+            zone: document.getElementById('zone').value,
+            villa_type: document.getElementById('villa_type').value,
+            villa_no: document.getElementById('villa_no').value,
+            level: document.getElementById('level').value,
+            general_notes: document.getElementById('general_notes').value,
+            items: cart
+        };
+        const pending = JSON.parse(localStorage.getItem('pending_shw_submissions') || "[]");
+        pending.push(payload);
+        localStorage.setItem('pending_shw_submissions', JSON.stringify(pending));
+        resetForm();
+        submitBtn.disabled = false;
+        submitBtn.innerText = "SUBMIT ALL";
+        checkPendingData();
+        showToast("Saved locally! Press Sync to submit to server.", true);
+    }
+
+    async function downloadAdminExcel(type) {
+        let url = "";
+        let filename = "shw_report.xlsx";
+        if (type === 'raw') {
+            url = "/api/shw/download-excel";
+            filename = "shw_progress_report.xlsx";
+        } else if (type === 'master') {
+            url = "/api/shw/export-master-excel";
+            filename = "Master_SHW_Status.xlsx";
+        } else if (type === 'villa') {
+            const zone = document.getElementById('zone').value,
+                villa_type = document.getElementById('villa_type').value,
+                villa_no = document.getElementById('villa_no').value;
+            if (!villa_no) {
+                showToast("Please select a Zone, Villa Type, and Villa No first!");
+                return;
+            }
+            url = `/api/shw/export-villa-excel?zone=${zone}&villa_type=${villa_type}&villa_no=${villa_no}`;
+            filename = `Villa_${villa_no}_SHW_Status.xlsx`;
+        }
+        showToast("Connecting to server... please wait");
+        try {
+            const res = await fetch(url);
+            if (!res.ok) throw new Error(`Server returned ${res.status}`);
+            const blob = await res.blob();
+            const blobUrl = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = blobUrl;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            setTimeout(() => URL.revokeObjectURL(blobUrl), 3000);
+            showToast("Excel downloaded!", true);
+        } catch (e) {
+            showToast("Download failed: " + e.message);
+        }
+    }
+
+    async function openSummaryModal() {
+        const zone = document.getElementById('zone').value, villa_type = document.getElementById('villa_type').value,
+            villa_no = document.getElementById('villa_no').value;
+        if (!villa_no) return;
+        document.getElementById('summary-title').innerText = `Zone: ${zone} | Villa Type: ${villa_type} | Villa No: ${villa_no}`;
+        const dataOff = await getOfflineData();
+        if (!dataOff) return;
+        const villaData = dataOff.filter(item => String(item.zone) === String(zone) && item.villa_type === villa_type && String(item.villa_no) === String(villa_no));
+        const uniqueUnits = {};
+        villaData.forEach(item => {
+            const uniqueKey = `${item.cw_code}_${item.level}`;
+            if (!uniqueUnits[uniqueKey]) uniqueUnits[uniqueKey] = {
+                cw_code: item.cw_code,
+                level: item.level,
+                req_sub: Number(item.shw_sub_req || 0),
+                req_ch: Number(item.shw_channel_req || 0),
+                req_gd: Number(item.gl_door_req || 0),
+                req_gn: Number(item.gl_notched_req || 0),
+                req_gp: Number(item.gl_plain_req || 0)
+            };
+        });
+        const database = await dbPromise;
+        const allRecords = await new Promise((resolve, reject) => {
+            const tx = database.transaction("progress_records", "readonly");
+            const req = tx.objectStore("progress_records").get("all_shw_records");
+            req.onsuccess = (e) => resolve(e.target.result || []);
+            req.onerror = (e) => reject(e.target.error);
+        });
+        const tbody = document.getElementById('summary_table_body');
+        tbody.innerHTML = '';
+        let totReqSub = 0, totInstSub = 0, totReqCh = 0, totInstCh = 0, totReqGd = 0, totInstGd = 0,
+            totReqGn = 0, totInstGn = 0, totReqGp = 0, totInstGp = 0;
+
+        Object.values(uniqueUnits).forEach(unit => {
+            let inst_sub = 0, inst_ch = 0, inst_gd = 0, inst_gn = 0, inst_gp = 0;
+            allRecords.forEach(prog => {
+                if (String(prog.zone) === String(zone) && prog.villa_type === villa_type && String(prog.villa_no) === String(villa_no) && prog.cw_code === unit.cw_code && prog.level === unit.level) {
+                    inst_sub += Number(prog.shw_sub_inst || 0);
+                    inst_ch += Number(prog.shw_channel_inst || 0);
+                    inst_gd += Number(prog.gl_door_inst || 0);
+                    inst_gn += Number(prog.gl_notched_inst || 0);
+                    inst_gp += Number(prog.gl_plain_inst || 0);
+                }
+            });
+            totReqSub += unit.req_sub;
+            totInstSub += inst_sub;
+            totReqCh += unit.req_ch;
+            totInstCh += inst_ch;
+            totReqGd += unit.req_gd;
+            totInstGd += inst_gd;
+            totReqGn += unit.req_gn;
+            totInstGn += inst_gn;
+            totReqGp += unit.req_gp;
+            totInstGp += inst_gp;
+
+            const isDone = (inst_sub >= unit.req_sub) && (inst_ch >= unit.req_ch) && (inst_gd >= unit.req_gd) && (inst_gn >= unit.req_gn) && (inst_gp >= unit.req_gp);
+            const isInProg = (inst_sub > 0 || inst_ch > 0 || inst_gd > 0 || inst_gn > 0 || inst_gp > 0) && !isDone;
+            let rowStyle = "";
+            if (isDone) rowStyle = "background:#d4edda; color:#155724; font-weight:bold;";
+            else if (isInProg) rowStyle = "background:#ffe8b3; color:#856404; font-weight:bold;";
+
+            const getStatus = (req, inst) => {
+                if (req === 0) return '<span style="color:#888;">-</span>';
+                if (inst >= req) return '🟢 <span style="color:#155724;font-size:11px;">Done</span>';
+                if (inst > 0) return `🟠 <span style="color:#856404;font-size:11px;">Rem: ${req - inst}</span>`;
+                return `🔴 <span style="color:#721c24;font-size:11px;">Rem: ${req}</span>`;
+            };
+            tbody.innerHTML += `<tr style="${rowStyle}"><td style="padding:8px;border:1px solid #ddd;font-weight:bold;">${unit.cw_code}</td><td style="padding:8px;border:1px solid #ddd;">${unit.level}</td><td style="padding:8px;border:1px solid #ddd;">${getStatus(unit.req_sub, inst_sub)}</td><td style="padding:8px;border:1px solid #ddd;">${getStatus(unit.req_ch, inst_ch)}</td><td style="padding:8px;border:1px solid #ddd;">${getStatus(unit.req_gd, inst_gd)}</td><td style="padding:8px;border:1px solid #ddd;">${getStatus(unit.req_gn, inst_gn)}</td><td style="padding:8px;border:1px solid #ddd;">${getStatus(unit.req_gp, inst_gp)}</td></tr>`;
+        });
+
+        tbody.innerHTML += `<tr style="background:#eef1f4;font-weight:bold;"><td colspan="2" style="padding:8px;border:1px solid #ddd;text-align:center;">Totals</td><td style="padding:8px;border:1px solid #ddd;font-size:12px;">Req: ${totReqSub}<br>Inst: ${totInstSub}</td><td style="padding:8px;border:1px solid #ddd;font-size:12px;">Req: ${totReqCh}<br>Inst: ${totInstCh}</td><td style="padding:8px;border:1px solid #ddd;font-size:12px;">Req: ${totReqGd}<br>Inst: ${totInstGd}</td><td style="padding:8px;border:1px solid #ddd;font-size:12px;">Req: ${totReqGn}<br>Inst: ${totInstGn}</td><td style="padding:8px;border:1px solid #ddd;font-size:12px;">Req: ${totReqGp}<br>Inst: ${totInstGp}</td></tr>`;
+        document.getElementById('summary-modal').style.display = 'block';
+    }
+
+    function closeSummaryModal(event) {
+        if (event) event.preventDefault();
+        document.getElementById('summary-modal').style.display = 'none';
+    }
+
+    // COMPACT
+    let lastCompactStatus = null;
+
+    async function loadLocalStatusData() {
+        const database = await dbPromise;
+        const master = await getOfflineData();
+        const allRecords = await new Promise((resolve, reject) => {
+            const tx = database.transaction("progress_records", "readonly");
+            const req = tx.objectStore("progress_records").get("all_shw_records");
+            req.onsuccess = (e) => resolve(e.target.result || []);
+            req.onerror = (e) => reject(e.target.error);
+        });
+        return {master: master || [], progress: allRecords || []};
+    }
+
+    function buildUnitKey(zone, villa_type, villa_no, level, cw_code) {
+        return `${zone}|${villa_type}|${villa_no}|${level}|${cw_code}`;
+    }
+
+    function calcStatus(reqTotal, instTotal) {
+        if (instTotal >= reqTotal && reqTotal > 0) return "🟢 Done";
+        if (instTotal === 0) return "🔴 Not Started";
+        return "🟠 In Progress";
+    }
+
+    function aggregateStatus(master, progress, mode, filterZone) {
+        const instMap = {};
+        progress.forEach(p => {
+            if (!filterZone || String(p.zone) === String(filterZone)) {
+                const key = buildUnitKey(p.zone, p.villa_type, p.villa_no, p.level, p.cw_code);
+                if (!instMap[key]) instMap[key] = {sub: 0, ch: 0, gd: 0, gn: 0, gp: 0};
+                instMap[key].sub += Number(p.shw_sub_inst || 0);
+                instMap[key].ch += Number(p.shw_channel_inst || 0);
+                instMap[key].gd += Number(p.gl_door_inst || 0);
+                instMap[key].gn += Number(p.gl_notched_inst || 0);
+                instMap[key].gp += Number(p.gl_plain_inst || 0);
+            }
+        });
+        const unitsMap = {};
+        master.forEach(m => {
+            if (filterZone && String(m.zone) !== String(filterZone)) return;
+            const key = buildUnitKey(m.zone, m.villa_type, m.villa_no, m.level, m.cw_code);
+            if (!unitsMap[key]) unitsMap[key] = {
+                zone: m.zone,
+                villa_type: m.villa_type,
+                villa_no: m.villa_no,
+                level: m.level,
+                cw_code: m.cw_code,
+                const_type: (m.const_type || "").trim() || "-",
+                item_type: (m.item_type || "").trim() || "-",
+                req_sub: Number(m.shw_sub_req || 0),
+                req_ch: Number(m.shw_channel_req || 0),
+                req_gd: Number(m.gl_door_req || 0),
+                req_gn: Number(m.gl_notched_req || 0),
+                req_gp: Number(m.gl_plain_req || 0)
+            };
+        });
+        const groups = {};
+        Object.values(unitsMap).forEach(u => {
+            let gKey = "";
+            if (mode === 'villa') gKey = u.villa_no;
+            else if (mode === 'type') gKey = u.villa_type;
+            else if (mode === 'const') gKey = u.const_type;
+            else if (mode === 'item') gKey = u.item_type;
+            else if (mode === 'zone') gKey = u.zone;
+            else if (mode === 'villa_type') gKey = u.villa_type;
+            else if (mode === 'const_type') gKey = u.const_type;
+            else if (mode === 'item_type') gKey = u.item_type;
+            if (!groups[gKey]) groups[gKey] = {
+                label: gKey, villa_type: u.villa_type, villasSet: new Set(), startedVillasSet: new Set(), units: 0,
+                req_sub: 0, req_ch: 0, req_gd: 0, req_gn: 0, req_gp: 0,
+                inst_sub: 0, inst_ch: 0, inst_gd: 0, inst_gn: 0, inst_gp: 0
+            };
+            const g = groups[gKey];
+            g.villasSet.add(u.villa_no);
+            g.units += 1;
+            g.req_sub += u.req_sub;
+            g.req_ch += u.req_ch;
+            g.req_gd += u.req_gd;
+            g.req_gn += u.req_gn;
+            g.req_gp += u.req_gp;
+            const inst = instMap[buildUnitKey(u.zone, u.villa_type, u.villa_no, u.level, u.cw_code)] || {
+                sub: 0,
+                ch: 0,
+                gd: 0,
+                gn: 0,
+                gp: 0
+            };
+            g.inst_sub += Math.min(inst.sub, u.req_sub);
+            g.inst_ch += Math.min(inst.ch, u.req_ch);
+            g.inst_gd += Math.min(inst.gd, u.req_gd);
+            g.inst_gn += Math.min(inst.gn, u.req_gn);
+            g.inst_gp += Math.min(inst.gp, u.req_gp);
+            if (inst.sub > 0 || inst.ch > 0 || inst.gd > 0 || inst.gn > 0 || inst.gp > 0) g.startedVillasSet.add(u.villa_no);
+        });
+        const rows = Object.values(groups).map(g => {
+            const reqTotal = g.req_sub + g.req_ch + g.req_gd + g.req_gn + g.req_gp;
+            const instTotal = g.inst_sub + g.inst_ch + g.inst_gd + g.inst_gn + g.inst_gp;
+            const percent = reqTotal > 0 ? Math.round((instTotal / reqTotal) * 100) : 0;
+            return {
+                label: g.label,
+                villa_type: g.villa_type || "",
+                villas: g.villasSet.size,
+                startedVillas: g.startedVillasSet.size,
+                units: g.units,
+                req_sub: g.req_sub,
+                inst_sub: g.inst_sub,
+                req_ch: g.req_ch,
+                inst_ch: g.inst_ch,
+                req_gd: g.req_gd,
+                inst_gd: g.inst_gd,
+                req_gn: g.req_gn,
+                inst_gn: g.inst_gn,
+                req_gp: g.req_gp,
+                inst_gp: g.inst_gp,
+                percent,
+                status: calcStatus(reqTotal, instTotal)
+            };
+        }).sort((a, b) => String(a.label).localeCompare(String(b.label), undefined, {numeric: true}));
+
+        const totals = rows.reduce((acc, r) => {
+            acc.villas += r.villas;
+            acc.startedVillas += r.startedVillas;
+            acc.units += r.units;
+            acc.req_sub += r.req_sub;
+            acc.inst_sub += r.inst_sub;
+            acc.req_ch += r.req_ch;
+            acc.inst_ch += r.inst_ch;
+            acc.req_gd += r.req_gd;
+            acc.inst_gd += r.inst_gd;
+            acc.req_gn += r.req_gn;
+            acc.inst_gn += r.inst_gn;
+            acc.req_gp += r.req_gp;
+            acc.inst_gp += r.inst_gp;
+            return acc;
+        }, {
+            villas: 0,
+            startedVillas: 0,
+            units: 0,
+            req_sub: 0,
+            inst_sub: 0,
+            req_ch: 0,
+            inst_ch: 0,
+            req_gd: 0,
+            inst_gd: 0,
+            req_gn: 0,
+            inst_gn: 0,
+            req_gp: 0,
+            inst_gp: 0
+        });
+
+        const totReq = totals.req_sub + totals.req_ch + totals.req_gd + totals.req_gn + totals.req_gp;
+        const totInst = totals.inst_sub + totals.inst_ch + totals.inst_gd + totals.inst_gn + totals.inst_gp;
+        totals.percent = totReq > 0 ? Math.round((totInst / totReq) * 100) : 0;
+        totals.status = calcStatus(totReq, totInst);
+        return {rows, totals};
+    }
+
+    function renderCompactTable(title, firstColHeader, rows, totals, showVillaType) {
+        const isItem = title.toLowerCase().includes("item");
+        let headers;
+        if (isItem) headers = [firstColHeader, "Villas", "Units", "Sub Req", "Sub Inst", "Channel Req", "Channel Inst", "Gls Door Req", "Gls Door Inst", "Gls Notched Req", "Gls Notched Inst", "Gls Plain Req", "Gls Plain Inst", "%", "Status"];
+        else if (showVillaType) headers = [firstColHeader, "Villa Type", "Villa W/P", "Units", "Sub Req", "Sub Inst", "Channel Req", "Channel Inst", "Gls Door Req", "Gls Door Inst", "Gls Notched Req", "Gls Notched Inst", "Gls Plain Req", "Gls Plain Inst", "%", "Status"];
+        else headers = [firstColHeader, "Villas", "Villa W/P", "Units", "Sub Req", "Sub Inst", "Channel Req", "Channel Inst", "Gls Door Req", "Gls Door Inst", "Gls Notched Req", "Gls Notched Inst", "Gls Plain Req", "Gls Plain Inst", "%", "Status"];
+
+        let html = `<table class="compact-status-table"><thead><tr>`;
+        headers.forEach(h => html += `<th>${h}</th>`);
+        html += `</tr></thead><tbody>`;
+        rows.forEach(r => {
+            let fcs = "";
+            if (r.status.includes("Done")) fcs = "background:#d4edda; color:#155724; font-weight:bold;";
+            else if (r.status.includes("In Progress")) fcs = "background:#ffe8b3; color:#856404; font-weight:bold;";
+            html += `<tr>
+                <td style="${fcs}"><strong>${r.label}</strong></td>
+                <td style="${fcs}">${showVillaType ? (r.villa_type || "") : r.villas}</td>
+                ${isItem ? "" : `<td>${r.startedVillas || 0}</td>`}
+                <td>${r.units}</td>
+                <td>${r.req_sub}</td><td>${r.inst_sub}</td>
+                <td>${r.req_ch}</td><td>${r.inst_ch}</td>
+                <td>${r.req_gd}</td><td>${r.inst_gd}</td>
+                <td>${r.req_gn}</td><td>${r.inst_gn}</td>
+                <td>${r.req_gp}</td><td>${r.inst_gp}</td>
+                <td><strong>${r.percent}%</strong></td>
+                <td>${r.status}</td>
+            </tr>`;
+        });
+        html += `<tr class="totals-row">
+            <td>Totals</td>
+            <td>${showVillaType ? (totals.villas + " villas") : totals.villas}</td>
+            ${isItem ? "" : `<td>${totals.startedVillas || 0}</td>`}
+            <td>${totals.units}</td>
+            <td>${totals.req_sub}</td><td>${totals.inst_sub}</td>
+            <td>${totals.req_ch}</td><td>${totals.inst_ch}</td>
+            <td>${totals.req_gd}</td><td>${totals.inst_gd}</td>
+            <td>${totals.req_gn}</td><td>${totals.inst_gn}</td>
+            <td>${totals.req_gp}</td><td>${totals.inst_gp}</td>
+            <td><strong>${totals.percent}%</strong></td>
+            <td>${totals.status}</td>
+        </tr></tbody></table>`;
+
+        document.getElementById('compact-status-title').innerText = title;
+        document.getElementById('compact-status-table-wrapper').innerHTML = html;
+        document.querySelectorAll('#compact-status-modal button').forEach(btn => {
+            if (btn.innerText.includes("Save as Excel")) btn.style.display = '';
+        });
+        document.getElementById('compact-status-modal').style.display = 'block';
+        lastCompactStatus = {title, headers, rows, totals};
+    }
+
+    async function openZoneStatus(mode) {
+        const zone = document.getElementById('zone').value;
+        if (!zone) {
+            showToast("Select a Zone first.");
+            return;
+        }
+        const {master, progress} = await loadLocalStatusData();
+        const titles = {
+            villa: `📊 Zone Status — Zone ${zone} (By Villa)`,
+            type: `📊 Zone Status — Zone ${zone} (By Type)`,
+            const: `📊 Zone Status — Zone ${zone} (By Const. Type)`,
+            item: `📊 Zone Status — Zone ${zone} (By Item Type)`
+        };
+        const firstCols = {villa: "Villa No", type: "Villa Type", const: "Const. Type", item: "Item Type"};
+        const aggMode = mode === "villa" ? "villa" : mode === "type" ? "type" : mode === "const" ? "const" : "item";
+        const {rows, totals} = aggregateStatus(master, progress, aggMode, zone);
+        renderCompactTable(titles[mode], firstCols[mode], rows, totals, mode === "villa");
+    }
+
+    async function openProjectStatus(mode) {
+        const {master, progress} = await loadLocalStatusData();
+        const titles = {
+            zone: "📊 Project Status (By Zone)",
+            type: "📊 Project Status (By Type)",
+            const: "📊 Project Status (By Const. Type)",
+            item: "📊 Project Status (By Item Type)"
+        };
+        const firstCols = {zone: "Zone", type: "Villa Type", const: "Const. Type", item: "Item Type"};
+        const aggMode = mode === "zone" ? "zone" : mode === "type" ? "villa_type" : mode === "const" ? "const_type" : "item_type";
+        const {rows, totals} = aggregateStatus(master, progress, aggMode, null);
+        renderCompactTable(titles[mode], firstCols[mode], rows, totals, false);
+    }
+
+    function closeCompactStatusModal(event) {
+        if (event) event.preventDefault();
+        document.getElementById('compact-status-modal').style.display = 'none';
+    }
+
+    async function downloadStatusAsImage() {
+        if (!lastCompactStatus) {
+            showToast("No table to save.");
+            return;
+        }
+        if (typeof html2canvas === "undefined") {
+            await new Promise((resolve, reject) => {
+                const s = document.createElement("script");
+                s.src = "https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js";
+                s.onload = resolve;
+                s.onerror = reject;
+                document.head.appendChild(s);
+            });
+        }
+        try {
+            showToast("Generating image... please wait");
+            const wrapper = document.getElementById('compact-status-table-wrapper');
+            const temp = document.createElement('div');
+            temp.style.background = '#ffffff';
+            temp.style.padding = '14px';
+            temp.style.fontFamily = 'Segoe UI, Tahoma, sans-serif';
+            temp.innerHTML = `<h3 style="margin:0 0 12px 0;color:#2f7d7a;font-size:16px;">${lastCompactStatus.title}</h3>`;
+            temp.appendChild(wrapper.cloneNode(true));
+            temp.style.position = 'fixed';
+            temp.style.left = '-9999px';
+            temp.style.top = '0';
+            document.body.appendChild(temp);
+            const canvas = await html2canvas(temp, {scale: 2, backgroundColor: "#ffffff"});
+            document.body.removeChild(temp);
+            const a = document.createElement("a");
+            a.href = canvas.toDataURL("image/png");
+            a.download = `status_${Date.now()}.png`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            showToast("✅ Image saved!", true);
+        } catch (e) {
+            showToast("Failed to save image: " + e.message);
+        }
+    }
+
+    async function downloadStatusAsExcel() {
+        if (!lastCompactStatus) {
+            showToast("No table to save.");
+            return;
+        }
+        showToast("Generating Excel... please wait");
+        try {
+            const res = await fetch("/api/shw/export-compact-status-excel", {
+                method: "POST",
+                headers: {"Content-Type": "application/json"},
+                body: JSON.stringify(lastCompactStatus)
+            });
+            if (!res.ok) throw new Error(`Server returned ${res.status}`);
+            const blob = await res.blob();
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = `status_${Date.now()}.xlsx`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            setTimeout(() => URL.revokeObjectURL(url), 3000);
+            showToast("✅ Excel saved!", true);
+        } catch (e) {
+            showToast("Failed to save Excel: " + e.message);
+        }
+    }
+
+    async function openVillaSummaryByLevel() {
+        const zone = document.getElementById('zone').value, villa_type = document.getElementById('villa_type').value,
+            villa_no = document.getElementById('villa_no').value;
+        if (!villa_no) {
+            showToast("Select a Villa first.");
+            return;
+        }
+        const database = await dbPromise;
+        const dataOff = await getOfflineData();
+        const allRecords = await new Promise((resolve, reject) => {
+            const tx = database.transaction("progress_records", "readonly");
+            const req = tx.objectStore("progress_records").get("all_shw_records");
+            req.onsuccess = (e) => resolve(e.target.result || []);
+            req.onerror = (e) => reject(e.target.error);
+        });
+        if (!dataOff) return;
+        const villaData = dataOff.filter(item => String(item.zone) === String(zone) && item.villa_type === villa_type && String(item.villa_no) === String(villa_no));
+        const unitMap = {};
+        villaData.forEach(item => {
+            const key = `${item.cw_code}_${item.level}`;
+            if (!unitMap[key]) unitMap[key] = {
+                level: item.level,
+                cw_code: item.cw_code,
+                req_sub: Number(item.shw_sub_req || 0),
+                req_ch: Number(item.shw_channel_req || 0),
+                req_gd: Number(item.gl_door_req || 0),
+                req_gn: Number(item.gl_notched_req || 0),
+                req_gp: Number(item.gl_plain_req || 0)
+            };
+        });
+        const groups = {};
+        Object.values(unitMap).forEach(u => {
+            const gKey = u.level || "-";
+            if (!groups[gKey]) groups[gKey] = {
+                label: gKey,
+                units: 0,
+                req_sub: 0,
+                req_ch: 0,
+                req_gd: 0,
+                req_gn: 0,
+                req_gp: 0,
+                inst_sub: 0,
+                inst_ch: 0,
+                inst_gd: 0,
+                inst_gn: 0,
+                inst_gp: 0
+            };
+            const g = groups[gKey];
+            g.units += 1;
+            g.req_sub += u.req_sub;
+            g.req_ch += u.req_ch;
+            g.req_gd += u.req_gd;
+            g.req_gn += u.req_gn;
+            g.req_gp += u.req_gp;
+            let i_sub = 0, i_ch = 0, i_gd = 0, i_gn = 0, i_gp = 0;
+            allRecords.forEach(p => {
+                if (String(p.zone) === String(zone) && p.villa_type === villa_type && String(p.villa_no) === String(villa_no) && p.cw_code === u.cw_code && p.level === u.level) {
+                    i_sub += Number(p.shw_sub_inst || 0);
+                    i_ch += Number(p.shw_channel_inst || 0);
+                    i_gd += Number(p.gl_door_inst || 0);
+                    i_gn += Number(p.gl_notched_inst || 0);
+                    i_gp += Number(p.gl_plain_inst || 0);
+                }
+            });
+            g.inst_sub += Math.min(i_sub, u.req_sub);
+            g.inst_ch += Math.min(i_ch, u.req_ch);
+            g.inst_gd += Math.min(i_gd, u.req_gd);
+            g.inst_gn += Math.min(i_gn, u.req_gn);
+            g.inst_gp += Math.min(i_gp, u.req_gp);
+        });
+        const rows = Object.values(groups).map(g => {
+            const reqTotal = g.req_sub + g.req_ch + g.req_gd + g.req_gn + g.req_gp;
+            const instTotal = g.inst_sub + g.inst_ch + g.inst_gd + g.inst_gn + g.inst_gp;
+            const percent = reqTotal > 0 ? Math.round((instTotal / reqTotal) * 100) : 0;
+            return {
+                label: g.label,
+                villas: 1,
+                units: g.units,
+                req_sub: g.req_sub,
+                inst_sub: g.inst_sub,
+                req_ch: g.req_ch,
+                inst_ch: g.inst_ch,
+                req_gd: g.req_gd,
+                inst_gd: g.inst_gd,
+                req_gn: g.req_gn,
+                inst_gn: g.inst_gn,
+                req_gp: g.req_gp,
+                inst_gp: g.inst_gp,
+                percent,
+                status: calcStatus(reqTotal, instTotal)
+            };
+        }).sort((a, b) => String(a.label).localeCompare(String(b.label)));
+        const totals = rows.reduce((acc, r) => {
+            acc.villas += 1;
+            acc.units += r.units;
+            acc.req_sub += r.req_sub;
+            acc.inst_sub += r.inst_sub;
+            acc.req_ch += r.req_ch;
+            acc.inst_ch += r.inst_ch;
+            acc.req_gd += r.req_gd;
+            acc.inst_gd += r.inst_gd;
+            acc.req_gn += r.req_gn;
+            acc.inst_gn += r.inst_gn;
+            acc.req_gp += r.req_gp;
+            acc.inst_gp += r.inst_gp;
+            return acc;
+        }, {
+            villas: 0,
+            units: 0,
+            req_sub: 0,
+            inst_sub: 0,
+            req_ch: 0,
+            inst_ch: 0,
+            req_gd: 0,
+            inst_gd: 0,
+            req_gn: 0,
+            inst_gn: 0,
+            req_gp: 0,
+            inst_gp: 0
+        });
+        const totReq = totals.req_sub + totals.req_ch + totals.req_gd + totals.req_gn + totals.req_gp;
+        const totInst = totals.inst_sub + totals.inst_ch + totals.inst_gd + totals.inst_gn + totals.inst_gp;
+        totals.percent = totReq > 0 ? Math.round((totInst / totReq) * 100) : 0;
+        totals.status = calcStatus(totReq, totInst);
+        const title = `📊 Villa Status — Villa ${villa_no} (By Level)`;
+        renderCompactTable(title, "Level", rows, totals, false);
+        document.querySelectorAll('#compact-status-modal button').forEach(btn => {
+            if (btn.innerText.includes("Save as Excel")) btn.style.display = 'none';
+        });
+    }
+
+    // BACKUP / RESTORE (split)
+    function triggerRestoreOffline() {
+        document.getElementById('restoreFileInput').value = "";
+        document.getElementById('restoreFileInput').click();
+    }
+
+    function blobToBase64(blob) {
+        return new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onloadend = () => resolve(reader.result.split(',')[1]);
+            reader.onerror = reject;
+            reader.readAsDataURL(blob);
+        });
+    }
+
+    function base64ToBlob(base64, type = 'image/jpeg') {
+        const byteChars = atob(base64);
+        const byteNumbers = new Array(byteChars.length);
+        for (let i = 0; i < byteChars.length; i++) byteNumbers[i] = byteChars.charCodeAt(i);
+        return new Blob([new Uint8Array(byteNumbers)], {type});
+    }
+
+    async function backupOfflineData() {
+        try {
+            showToast("Preparing DATA backup... please wait");
+            const database = await dbPromise;
+            const master = await new Promise((resolve, reject) => {
+                const tx = database.transaction("villa_views", "readonly");
+                const req = tx.objectStore("villa_views").get("master_data_json");
+                req.onsuccess = () => resolve(req.result || null);
+                req.onerror = (e) => reject(e.target.error);
+            });
+            const progress = await new Promise((resolve, reject) => {
+                const tx = database.transaction("progress_records", "readonly");
+                const req = tx.objectStore("progress_records").get("all_shw_records");
+                req.onsuccess = () => resolve(req.result || []);
+                req.onerror = (e) => reject(e.target.error);
+            });
+            const maps = {
+                shw_unit_map: localStorage.getItem('shw_unit_map') || "{}",
+                shw_floor_map: localStorage.getItem('shw_floor_map') || "{}",
+                shw_villa_views_map: localStorage.getItem('shw_villa_views_map') || "{}",
+                shw_openings_fingerprint: localStorage.getItem('shw_openings_fingerprint') || "",
+                pending_shw_submissions: localStorage.getItem('pending_shw_submissions') || "[]"
+            };
+            const backup = {
+                app: "SHW",
+                version: 2,
+                type: "data",
+                created: new Date().toISOString(),
+                master_data_json: master,
+                all_shw_records: progress,
+                maps
+            };
+            const blob = new Blob([JSON.stringify(backup)], {type: "application/json"});
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = `shw_data_backup_${new Date().toISOString().slice(0, 10)}.json`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            setTimeout(() => URL.revokeObjectURL(url), 3000);
+            showToast("✅ SHW DATA backup downloaded!", true);
+        } catch (e) {
+            showToast("SHW Backup failed: " + e.message);
+        }
+    }
+
+    async function backupImagesOnly() {
+        try {
+            showToast("Preparing IMAGES backup... please wait");
+            const database = await dbPromise;
+            const readAllStore = (storeName) => new Promise((resolve, reject) => {
+                const tx = database.transaction(storeName, "readonly");
+                const store = tx.objectStore(storeName);
+                const keysReq = store.getAllKeys();
+                const valsReq = store.getAll();
+                let keys = [], vals = [];
+                keysReq.onsuccess = () => {
+                    keys = keysReq.result;
+                };
+                valsReq.onsuccess = () => {
+                    vals = valsReq.result;
+                };
+                tx.oncomplete = () => resolve({keys, vals});
+                tx.onerror = (e) => reject(e.target.error);
+            });
+            const MAX_CHUNK_CHARS = 20 * 1024 * 1024;
+            let chunks = [], currentChunk = {}, currentSize = 0, totalImages = 0;
+            for (const storeName of ["unit_images", "floor_plans", "villa_views"]) {
+                const {keys, vals} = await readAllStore(storeName);
+                for (let i = 0; i < keys.length; i++) {
+                    if (keys[i] === "master_data_json") continue;
+                    if (!(vals[i] instanceof Blob)) continue;
+                    const b64 = await blobToBase64(vals[i]);
+                    if (currentSize + b64.length > MAX_CHUNK_CHARS && Object.keys(currentChunk).length > 0) {
+                        chunks.push(currentChunk);
+                        currentChunk = {};
+                        currentSize = 0;
+                    }
+                    if (!currentChunk[storeName]) currentChunk[storeName] = {};
+                    currentChunk[storeName][keys[i]] = b64;
+                    currentSize += b64.length;
+                    totalImages++;
+                }
+            }
+            if (Object.keys(currentChunk).length > 0) chunks.push(currentChunk);
+            const dateStr = new Date().toISOString().slice(0, 10);
+            for (let idx = 0; idx < chunks.length; idx++) {
+                const part = {
+                    app: "SHW",
+                    version: 2,
+                    type: "images",
+                    part: idx + 1,
+                    total_parts: chunks.length,
+                    created: new Date().toISOString(),
+                    blobs: chunks[idx]
+                };
+                const blob = new Blob([JSON.stringify(part)], {type: "application/json"});
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement("a");
+                a.href = url;
+                a.download = `shw_images_${dateStr}_part${idx + 1}of${chunks.length}.json`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                setTimeout(() => URL.revokeObjectURL(url), 3000);
+                await new Promise(r => setTimeout(r, 300));
+            }
+            showToast(`✅ Images backup done: ${chunks.length} file(s)`, true);
+        } catch (e) {
+            showToast("Images backup failed: " + e.message);
+        }
+    }
+
+    async function handleRestoreFile(event) {
+        const files = Array.from(event.target.files || []);
+        if (files.length === 0) {
+            document.getElementById('restoreOfflineBtn').style.display = 'block';
+            if (!IS_VIEWER) document.getElementById('downloadOfflineBtn').style.display = 'block';
+            document.getElementById('restoreHint').style.display = 'block';
+            return;
+        }
+
+        function sanitizeJsonControlChars(str) {
+            let out = '', inStr = false, esc = false;
+            for (let i = 0; i < str.length; i++) {
+                const ch = str[i], code = ch.charCodeAt(0);
+                if (inStr) {
+                    if (esc) {
+                        out += ch;
+                        esc = false;
+                        continue;
+                    }
+                    if (ch === '\\') {
+                        out += ch;
+                        esc = true;
+                        continue;
+                    }
+                    if (ch === '"') {
+                        out += ch;
+                        inStr = false;
+                        continue;
+                    }
+                    if (code <= 31) {
+                        if (code === 9) out += '\\t'; else if (code === 10) out += '\\n'; else if (code === 13) out += '\\r'; else out += '\\u' + code.toString(16).padStart(4, '0');
+                        continue;
+                    }
+                    out += ch;
+                } else {
+                    if (ch === '"') inStr = true;
+                    out += ch;
+                }
+            }
+            return out;
+        }
+
+        try {
+            const database = await dbPromise;
+            const putStore = (storeName, key, val) => new Promise((resolve, reject) => {
+                const tx = database.transaction(storeName, "readwrite");
+                tx.objectStore(storeName).put(val, key);
+                tx.oncomplete = () => resolve();
+                tx.onerror = (e) => reject(e.target.error);
+            });
+            files.sort((a, b) => {
+                const aIsImages = a.name.includes('images');
+                const bIsImages = b.name.includes('images');
+                if (!aIsImages && bIsImages) return -1;
+                if (aIsImages && !bIsImages) return 1;
+                return a.name.localeCompare(b.name);
+            });
+            let restoredData = false, imagesPartsDone = 0, imagesTotalParts = 0;
+            for (let fi = 0; fi < files.length; fi++) {
+                const file = files[fi];
+                showToast(`Restoring (${fi + 1}/${files.length}): ${file.name}`);
+                const text = await file.text();
+                if (text.length < file.size * 0.9) {
+                    showToast(`File read incomplete: ${file.name}`);
+                    continue;
+                }
+                let backup;
+                try {
+                    backup = JSON.parse(text);
+                } catch (e1) {
+                    try {
+                        backup = JSON.parse(sanitizeJsonControlChars(text));
+                    } catch (e2) {
+                        showToast(`Skipped invalid file: ${file.name}`);
+                        continue;
+                    }
+                }
+                if (backup.app !== "SHW") {
+                    showToast(`Skipped (not SHW): ${file.name}`);
+                    continue;
+                }
+                const isDataFile = (backup.type === "data") || (backup.master_data_json && !backup.blobs);
+                const isImagesFile = (backup.type === "images") || (!!backup.blobs && !backup.master_data_json);
+                if (isDataFile) {
+                    if (backup.master_data_json) await putStore("villa_views", "master_data_json", backup.master_data_json);
+                    if (backup.all_shw_records) await putStore("progress_records", "all_shw_records", backup.all_shw_records);
+                    if (backup.maps) for (const k of Object.keys(backup.maps)) localStorage.setItem(k, backup.maps[k]);
+                    restoredData = true;
+                } else if (isImagesFile) {
+                    if (backup.total_parts) imagesTotalParts = backup.total_parts;
+                    if (backup.blobs) {
+                        let count = 0;
+                        for (const storeName of Object.keys(backup.blobs)) {
+                            for (const key of Object.keys(backup.blobs[storeName])) {
+                                const blob = base64ToBlob(backup.blobs[storeName][key]);
+                                await putStore(storeName, key, blob);
+                                backup.blobs[storeName][key] = null;
+                                count++;
+                                if (count % 5 === 0) await new Promise(r => setTimeout(r, 0));
+                            }
+                        }
+                    }
+                    imagesPartsDone++;
+                }
+                await new Promise(r => setTimeout(r, 50));
+            }
+            const allDone = restoredData && (imagesTotalParts === 0 || imagesPartsDone >= imagesTotalParts);
+            const statusEl = document.getElementById('downloadStatus');
+            statusEl.style.display = 'block';
+            statusEl.style.color = "#5cb85c";
+            statusEl.innerText = allDone ? "✅ SHW restore complete & offline ready!" : `✅ Restored ${imagesPartsDone}/${imagesTotalParts || files.length} parts`;
+            setTimeout(() => {
+                statusEl.style.display = 'none';
+            }, 5000);
+            if (allDone) {
+                document.getElementById('restoreOfflineBtn').style.display = 'none';
+                if (!IS_VIEWER) document.getElementById('downloadOfflineBtn').style.display = 'none';
+                document.getElementById('restoreHint').style.display = 'none';
+                showToast("✅ All files restored!", true);
+            } else {
+                document.getElementById('restoreOfflineBtn').style.display = 'block';
+                document.getElementById('restoreHint').style.display = 'block';
+                showToast(`Restored ${files.length} file(s).`, true);
+            }
+        } catch (e) {
+            showToast("SHW Restore failed: " + e.message);
+            document.getElementById('restoreOfflineBtn').style.display = 'block';
+            if (!IS_VIEWER) document.getElementById('downloadOfflineBtn').style.display = 'block';
+            document.getElementById('restoreHint').style.display = 'block';
+        }
+    }
+
+    async function downloadVillaStatusAsImage() {
+        if (typeof html2canvas === "undefined") {
+            await new Promise((resolve, reject) => {
+                const s = document.createElement("script");
+                s.src = "https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js";
+                s.onload = resolve;
+                s.onerror = reject;
+                document.head.appendChild(s);
+            });
+        }
+        try {
+            const modalContent = document.querySelector('#summary-modal > div');
+            const temp = modalContent.cloneNode(true);
+            temp.querySelectorAll('button').forEach(b => b.parentElement.style.display = 'none');
+            temp.style.position = 'fixed';
+            temp.style.left = '-9999px';
+            temp.style.top = '0';
+            temp.style.maxWidth = '750px';
+            temp.style.background = '#ffffff';
+            document.body.appendChild(temp);
+            const canvas = await html2canvas(temp, {scale: 2, backgroundColor: "#ffffff"});
+            document.body.removeChild(temp);
+            const a = document.createElement("a");
+            a.href = canvas.toDataURL("image/png");
+            a.download = `villa_status_${Date.now()}.png`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            showToast("✅ Image saved!", true);
+        } catch (e) {
+            showToast("Failed to save image: " + e.message);
+        }
+    }
+</script>
+</body>
+</html>

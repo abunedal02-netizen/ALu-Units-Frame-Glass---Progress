@@ -135,6 +135,8 @@ init_db()
 
 @app.get("/manifest.json")
 def get_manifest():
+    if APP_SCOPE == "SHW":
+        return FileResponse("manifest_shw.json", media_type="application/manifest+json")
     if APP_SCOPE == "BAL":
         return FileResponse("manifest_bal.json", media_type="application/manifest+json")
     return FileResponse("manifest.json", media_type="application/manifest+json")
@@ -142,6 +144,8 @@ def get_manifest():
 
 @app.get("/service-worker.js")
 def get_service_worker():
+    if APP_SCOPE == "SHW":
+        return FileResponse("service-worker-shw.js", media_type="application/javascript")
     if APP_SCOPE == "BAL":
         return FileResponse("service-worker-bal.js", media_type="application/javascript")
     return FileResponse("service-worker.js", media_type="application/javascript")
@@ -152,8 +156,16 @@ def get_icon():
     return FileResponse("al.png", media_type="image/png")
 
 
+@app.get("/shw.png")
+def get_shw_icon():
+    return FileResponse("shw.png", media_type="image/png")
+
+
 @app.get("/", response_class=HTMLResponse)
 def show_form(request: Request):
+    if APP_SCOPE == "SHW":
+        return templates.TemplateResponse(request=request, name="form_shw.html",
+                                          context={"today": date.today().isoformat()})
     if APP_SCOPE == "BAL":
         return templates.TemplateResponse(request=request, name="form_bal.html",
                                           context={"today": date.today().isoformat()})
