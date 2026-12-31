@@ -1340,19 +1340,19 @@ async def export_bal_compact_status_excel(request: Request):
         ]
 
         if is_zone_villa:
-            headers = ["Villa No", "Villa Type", "Villa W/P", "Units"] + qty_cols
+            headers = ["Villa No", "Villa Type", "Villa W/P", "Balcony"] + qty_cols
         elif is_zone_col:
-            headers = ["Zone", "Villas", "Villa W/P", "Units"] + qty_cols
+            headers = ["Zone", "Villas", "Villa W/P", "Balcony"] + qty_cols
         elif is_bracket:
-            headers = ["Bracket Type", "Villas", "Villa W/P", "Units"] + qty_cols
+            headers = ["Bracket Type", "Villas", "Villa W/P", "Balcony"] + qty_cols
         elif is_const:
-            headers = ["Const. Type", "Villas", "Villa W/P", "Units"] + qty_cols
+            headers = ["Const. Type", "Villas", "Villa W/P", "Balcony"] + qty_cols
         elif is_type:
-            headers = ["Villa Type", "Villas", "Villa W/P", "Units"] + qty_cols
+            headers = ["Villa Type", "Villas", "Villa W/P", "Balcony"] + qty_cols
         elif is_level_col:
-            headers = ["Level", "Villas", "Units"] + qty_cols
+            headers = ["Level", "Villas", "Balcony"] + qty_cols
         else:
-            headers = ["Group", "Villas", "Villa W/P", "Units"] + qty_cols
+            headers = ["Group", "Villas", "Villa W/P", "Balcony"] + qty_cols
 
         wb = Workbook()
         ws = wb.active
@@ -1382,7 +1382,7 @@ async def export_bal_compact_status_excel(request: Request):
                 r.get("req_tg", 0), r.get("inst_tg", 0),
                 r.get("req_hg", 0), r.get("inst_hg", 0),
                 r.get("req_tr", 0), r.get("inst_tr", 0),
-                r.get("req_glass_total", 0), r.get("inst_glass_total", 0), r.get("total_lm", 0),
+                r.get("req_glass_total", 0), r.get("inst_glass_total", 0), round(float(r.get("total_lm", 0) or 0), 2),
                 f"{r.get('percent', 0)}%",
                 r.get("status", "")
             ]
@@ -1416,7 +1416,7 @@ async def export_bal_compact_status_excel(request: Request):
             totals.get("req_tg", 0), totals.get("inst_tg", 0),
             totals.get("req_hg", 0), totals.get("inst_hg", 0),
             totals.get("req_tr", 0), totals.get("inst_tr", 0),
-            totals.get("req_glass_total", 0), totals.get("inst_glass_total", 0), totals.get("total_lm", 0),
+            totals.get("req_glass_total", 0), totals.get("inst_glass_total", 0), round(float(totals.get("total_lm", 0) or 0), 2),
             f"{totals.get('percent', 0)}%",
             totals.get("status", "")
         ]

@@ -2206,12 +2206,12 @@
 
     function renderCompactTable(title, firstColHeader, rows, totals, showVillaType) {
         const headers = showVillaType
-            ? [firstColHeader, "Villa Type", "Villa W/P", "Units",
+            ? [firstColHeader, "Villa Type", "Villa W/P", "Balcony",
                 "Bracket Req", "Bracket Inst", "Typ. Glass Req", "Typ. Glass Inst",
                 "Hold Glass Req", "Hold Glass Inst", "Toprail Req", "Toprail Inst",
                 "Total Glass Req", "Total Glass Inst", "Total L-M",
                 "%", "Status"]
-            : [firstColHeader, "Villas", "Villa W/P", "Units",
+            : [firstColHeader, "Villas", "Villa W/P", "Balcony",
                 "Bracket Req", "Bracket Inst", "Typ. Glass Req", "Typ. Glass Inst",
                 "Hold Glass Req", "Hold Glass Inst", "Toprail Req", "Toprail Inst",
                 "Total Glass Req", "Total Glass Inst", "Total L-M",
@@ -2237,7 +2237,7 @@
                 <td>${r.req_tr}</td><td>${r.inst_tr}</td>
                 <td>${r.req_glass_total}</td>
                 <td>${r.inst_glass_total}</td>
-                <td>${r.total_lm}</td>
+                <td>${Number(r.total_lm || 0).toFixed(2)}</td>
                 <td><strong>${r.percent}%</strong></td>
                 <td>${r.status}</td>
             </tr>`;
@@ -2254,7 +2254,7 @@
             <td>${totals.req_tr}</td><td>${totals.inst_tr}</td>
             <td>${totals.req_glass_total}</td>
             <td>${totals.inst_glass_total}</td>
-            <td>${totals.total_lm}</td>
+            <td>${Number(totals.total_lm || 0).toFixed(2)}</td>
             <td><strong>${totals.percent}%</strong></td>
             <td>${totals.status}</td>
         </tr></tbody></table>`;
