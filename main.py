@@ -1141,43 +1141,33 @@ async def export_compact_status_excel(request: Request):
         rows = data.get("rows", [])
         totals = data.get("totals", {})
 
-        has_villa_type = any("villa_type" in r for r in rows)
-        title_lower = str(title).lower()
-        is_item = "item" in title_lower
-        is_zone_col = title_lower.endswith("(by zone)") or "(by zone)" in title_lower
+        tl = str(title).lower()
+        is_item = "item" in tl
+        is_zone_villa = "(by villa)" in tl
+        is_type_table = ("(by type)" in tl) and ("const" not in tl)
+        is_zone_col = "(by zone)" in tl
+        is_const = "const" in tl
+
+        qty_cols = [
+            "Alum Req", "Alum Inst",
+            "Glass Fix Req", "Glass Fix Inst",
+            "Glass Shut Req", "Glass Shut Inst",
+            "Total Glass Req", "Total Glass Inst",
+            "%", "Status"
+        ]
 
         if is_item:
-            headers = [
-                "Item Type", "Villas", "Units",
-                "Alum Req", "Alum Inst",
-                "Glass Fix Req", "Glass Fix Inst",
-                "Glass Shut Req", "Glass Shut Inst",
-                "%", "Status"
-            ]
-        elif has_villa_type:
-            headers = [
-                "Villa No", "Villa Type", "Villa W/P", "Units",
-                "Alum Req", "Alum Inst",
-                "Glass Fix Req", "Glass Fix Inst",
-                "Glass Shut Req", "Glass Shut Inst",
-                "%", "Status"
-            ]
+            headers = ["Item Type", "Villas", "Units"] + qty_cols
+        elif is_zone_villa:
+            headers = ["Villa No", "Villa Type", "Const. Type", "Villa W/P", "Units"] + qty_cols
+        elif is_type_table:
+            headers = ["Villa Type", "Const. Type", "Villas", "Villa W/P", "Units"] + qty_cols
         elif is_zone_col:
-            headers = [
-                "Zone", "Villas", "Villa W/P", "Units",
-                "Alum Req", "Alum Inst",
-                "Glass Fix Req", "Glass Fix Inst",
-                "Glass Shut Req", "Glass Shut Inst",
-                "%", "Status"
-            ]
+            headers = ["Zone", "Villas", "Villa W/P", "Units"] + qty_cols
+        elif is_const:
+            headers = ["Const. Type", "Villas", "Villa W/P", "Units"] + qty_cols
         else:
-            headers = [
-                "Group", "Villas", "Villa W/P", "Units",
-                "Alum Req", "Alum Inst",
-                "Glass Fix Req", "Glass Fix Inst",
-                "Glass Shut Req", "Glass Shut Inst",
-                "%", "Status"
-            ]
+            headers = ["Group", "Villas", "Villa W/P", "Units"] + qty_cols
 
         wb = Workbook()
         ws = wb.active
@@ -1196,41 +1186,24 @@ async def export_compact_status_excel(request: Request):
 
         for r in rows:
             if is_item:
-                row_vals = [
-                    r.get("label", ""),
-                    r.get("villas", 0),
-                    r.get("units", 0),
-                    r.get("req_alum", 0), r.get("inst_alum", 0),
-                    r.get("req_gfix", 0), r.get("inst_gfix", 0),
-                    r.get("req_gshut", 0), r.get("inst_gshut", 0),
-                    f"{r.get('percent', 0)}%",
-                    r.get("status", "")
-                ]
-            elif has_villa_type:
-                row_vals = [
-                    r.get("label", ""),
-                    r.get("villa_type", ""),
-                    r.get("startedVillas", 0),
-                    r.get("units", 0),
-                    r.get("req_alum", 0), r.get("inst_alum", 0),
-                    r.get("req_gfix", 0), r.get("inst_gfix", 0),
-                    r.get("req_gshut", 0), r.get("inst_gshut", 0),
-                    f"{r.get('percent', 0)}%",
-                    r.get("status", "")
-                ]
+                base = [r.get("label", ""), r.get("villas", 0), r.get("units", 0)]
+            elif is_zone_villa:
+                base = [r.get("label", ""), r.get("villa_type", ""), r.get("const_type", ""),
+                        r.get("startedVillas", 0), r.get("units", 0)]
+            elif is_type_table:
+                base = [r.get("label", ""), r.get("const_type", ""),
+                        r.get("villas", 0), r.get("startedVillas", 0), r.get("units", 0)]
             else:
-                row_vals = [
-                    r.get("label", ""),
-                    r.get("villas", 0),
-                    r.get("startedVillas", 0),
-                    r.get("units", 0),
-                    r.get("req_alum", 0), r.get("inst_alum", 0),
-                    r.get("req_gfix", 0), r.get("inst_gfix", 0),
-                    r.get("req_gshut", 0), r.get("inst_gshut", 0),
-                    f"{r.get('percent', 0)}%",
-                    r.get("status", "")
-                ]
+                base = [r.get("label", ""), r.get("villas", 0), r.get("startedVillas", 0), r.get("units", 0)]
 
+            row_vals = base + [
+                r.get("req_alum", 0), r.get("inst_alum", 0),
+                r.get("req_gfix", 0), r.get("inst_gfix", 0),
+                r.get("req_gshut", 0), r.get("inst_gshut", 0),
+                r.get("req_glass_total", 0), r.get("inst_glass_total", 0),
+                f"{r.get('percent', 0)}%",
+                r.get("status", "")
+            ]
             ws.append(row_vals)
             row_index = ws.max_row
 
@@ -1249,41 +1222,22 @@ async def export_compact_status_excel(request: Request):
                     ws.cell(row=row_index, column=c).font = font
 
         if is_item:
-            totals_vals = [
-                "Totals",
-                totals.get("villas", 0),
-                totals.get("units", 0),
-                totals.get("req_alum", 0), totals.get("inst_alum", 0),
-                totals.get("req_gfix", 0), totals.get("inst_gfix", 0),
-                totals.get("req_gshut", 0), totals.get("inst_gshut", 0),
-                f"{totals.get('percent', 0)}%",
-                totals.get("status", "")
-            ]
-        elif has_villa_type:
-            totals_vals = [
-                "Totals",
-                f"{totals.get('villas', 0)} villas",
-                totals.get("startedVillas", 0),
-                totals.get("units", 0),
-                totals.get("req_alum", 0), totals.get("inst_alum", 0),
-                totals.get("req_gfix", 0), totals.get("inst_gfix", 0),
-                totals.get("req_gshut", 0), totals.get("inst_gshut", 0),
-                f"{totals.get('percent', 0)}%",
-                totals.get("status", "")
-            ]
+            tbase = ["Totals", "", totals.get("units", 0)]
+        elif is_zone_villa:
+            tbase = ["Totals", "", "", "", totals.get("units", 0)]
+        elif is_type_table:
+            tbase = ["Totals", "", totals.get("villas", 0), totals.get("startedVillas", 0), totals.get("units", 0)]
         else:
-            totals_vals = [
-                "Totals",
-                totals.get("villas", 0),
-                totals.get("startedVillas", 0),
-                totals.get("units", 0),
-                totals.get("req_alum", 0), totals.get("inst_alum", 0),
-                totals.get("req_gfix", 0), totals.get("inst_gfix", 0),
-                totals.get("req_gshut", 0), totals.get("inst_gshut", 0),
-                f"{totals.get('percent', 0)}%",
-                totals.get("status", "")
-            ]
+            tbase = ["Totals", totals.get("villas", 0), totals.get("startedVillas", 0), totals.get("units", 0)]
 
+        totals_vals = tbase + [
+            totals.get("req_alum", 0), totals.get("inst_alum", 0),
+            totals.get("req_gfix", 0), totals.get("inst_gfix", 0),
+            totals.get("req_gshut", 0), totals.get("inst_gshut", 0),
+            totals.get("req_glass_total", 0), totals.get("inst_glass_total", 0),
+            f"{totals.get('percent', 0)}%",
+            totals.get("status", "")
+        ]
         ws.append(totals_vals)
         for cell in ws[ws.max_row]:
             cell.font = Font(bold=True)
@@ -1291,15 +1245,14 @@ async def export_compact_status_excel(request: Request):
 
         from openpyxl.utils import get_column_letter
         for col_idx in range(1, len(headers) + 1):
-            col_letter = get_column_letter(col_idx)
-            max_len = 0
+            col_l = get_column_letter(col_idx)
+            ml = 0
             for row_idx in range(2, ws.max_row + 1):
                 cell = ws.cell(row=row_idx, column=col_idx)
                 if cell.value is not None:
-                    val_len = len(str(cell.value))
-                    if val_len > max_len:
-                        max_len = val_len
-            ws.column_dimensions[col_letter].width = max_len + 3
+                    vl = len(str(cell.value))
+                    if vl > ml: ml = vl
+            ws.column_dimensions[col_l].width = ml + 3
 
         output = io.BytesIO()
         wb.save(output)

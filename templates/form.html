@@ -2871,7 +2871,6 @@
     // Compute aggregated groups
     // mode: 'zone' | 'type' | 'const' | 'villa' | 'villa_type' | 'const_type' | 'item' | 'item_type'
     function aggregateStatus(master, progress, mode, filterZone, filterVillaType) {
-        // Sum installed per unit key
         const instMap = {};
         progress.forEach(p => {
             if (!filterZone || String(p.zone) === String(filterZone)) {
@@ -2883,7 +2882,6 @@
             }
         });
 
-        // Build unique unit list from master
         const unitsMap = {};
         master.forEach(m => {
             if (filterZone && String(m.zone) !== String(filterZone)) return;
@@ -2902,44 +2900,59 @@
             }
         });
 
-        // Group
         const groups = {};
         Object.values(unitsMap).forEach(u => {
             let gKey = "";
             if (mode === 'villa') gKey = `${u.villa_no}`;
-            else if (mode === 'type') gKey = u.villa_type;
+            else if (mode === 'type') gKey = u.villa_type + "||" + u.const_type;
             else if (mode === 'const') gKey = u.const_type;
             else if (mode === 'zone') gKey = u.zone;
-            else if (mode === 'villa_type') gKey = u.villa_type;
+            else if (mode === 'villa_type') gKey = u.villa_type + "||" + u.const_type;
             else if (mode === 'const_type') gKey = u.const_type;
-            else if (mode === 'item') gKey = (u.item_type || "-").trim() || "-";
-            else if (mode === 'item_type') gKey = (u.item_type || "-").trim() || "-";
+            else if (mode === 'item') gKey = u.item_type;
+            else if (mode === 'item_type') gKey = u.item_type;
 
             if (!groups[gKey]) {
+                let label = gKey;
+                let constType = "";
+                if (mode === 'type' || mode === 'villa_type') {
+                    const parts = String(gKey).split("||");
+                    label = parts[0] || "";
+                    constType = parts[1] || "";
+                }
                 groups[gKey] = {
-                    label: gKey,
+                    label: label,
                     villa_type: u.villa_type,
+                    const_type: constType,
                     villasSet: new Set(),
                     startedVillasSet: new Set(),
+                    constSet: new Set(),
                     units: 0,
                     req_alum: 0, req_gfix: 0, req_gshut: 0,
-                    inst_alum: 0, inst_gfix: 0, inst_gshut: 0
+                    req_glass_total: 0,
+                    inst_alum: 0, inst_gfix: 0, inst_gshut: 0,
+                    inst_glass_total: 0
                 };
             }
             const g = groups[gKey];
             g.villasSet.add(u.villa_no);
+            g.constSet.add(u.const_type);
             g.units += 1;
             g.req_alum += u.req_alum;
             g.req_gfix += u.req_gfix;
             g.req_gshut += u.req_gshut;
+            g.req_glass_total += (u.req_gfix + u.req_gshut);
 
             const key = buildUnitKey(u.zone, u.villa_type, u.villa_no, u.level, u.cw_code);
             const inst = instMap[key] || {alum: 0, gfix: 0, gshut: 0};
-            g.inst_alum += Math.min(inst.alum, u.req_alum);
-            g.inst_gfix += Math.min(inst.gfix, u.req_gfix);
-            g.inst_gshut += Math.min(inst.gshut, u.req_gshut);
+            const c_alum = Math.min(inst.alum, u.req_alum);
+            const c_gfix = Math.min(inst.gfix, u.req_gfix);
+            const c_gshut = Math.min(inst.gshut, u.req_gshut);
+            g.inst_alum += c_alum;
+            g.inst_gfix += c_gfix;
+            g.inst_gshut += c_gshut;
+            g.inst_glass_total += (c_gfix + c_gshut);
 
-            // Track started villas (villa has any progress on any unit)
             if (inst.alum > 0 || inst.gfix > 0 || inst.gshut > 0) {
                 g.startedVillasSet.add(u.villa_no);
             }
@@ -2949,24 +2962,31 @@
             const reqTotal = g.req_alum + g.req_gfix + g.req_gshut;
             const instTotal = g.inst_alum + g.inst_gfix + g.inst_gshut;
             const percent = reqTotal > 0 ? Math.round((instTotal / reqTotal) * 100) : 0;
+            let constForRow = g.const_type;
+            if (mode === 'villa') {
+                constForRow = Array.from(g.constSet).join(", ");
+            }
             return {
                 label: g.label,
                 villa_type: g.villa_type || "",
+                const_type: constForRow || "",
                 villas: g.villasSet.size,
                 startedVillas: g.startedVillasSet.size,
                 units: g.units,
                 req_alum: g.req_alum, inst_alum: g.inst_alum,
                 req_gfix: g.req_gfix, inst_gfix: g.inst_gfix,
                 req_gshut: g.req_gshut, inst_gshut: g.inst_gshut,
+                req_glass_total: g.req_glass_total,
+                inst_glass_total: g.inst_glass_total,
                 percent,
                 status: calcStatus(reqTotal, instTotal)
             };
+        }).sort((a, b) => {
+            const c = String(a.label).localeCompare(String(b.label), undefined, {numeric: true});
+            if (c !== 0) return c;
+            return String(a.const_type || "").localeCompare(String(b.const_type || ""));
         });
 
-        // Sort by label
-        rows.sort((a, b) => String(a.label).localeCompare(String(b.label), undefined, {numeric: true}));
-
-        // Totals
         const totals = rows.reduce((acc, r) => {
             acc.villas += r.villas;
             acc.startedVillas += r.startedVillas;
@@ -2977,17 +2997,14 @@
             acc.inst_gfix += r.inst_gfix;
             acc.req_gshut += r.req_gshut;
             acc.inst_gshut += r.inst_gshut;
+            acc.req_glass_total += r.req_glass_total;
+            acc.inst_glass_total += r.inst_glass_total;
             return acc;
         }, {
-            villas: 0,
-            startedVillas: 0,
-            units: 0,
-            req_alum: 0,
-            inst_alum: 0,
-            req_gfix: 0,
-            inst_gfix: 0,
-            req_gshut: 0,
-            inst_gshut: 0
+            villas: 0, startedVillas: 0, units: 0,
+            req_alum: 0, inst_alum: 0, req_gfix: 0, inst_gfix: 0,
+            req_gshut: 0, inst_gshut: 0,
+            req_glass_total: 0, inst_glass_total: 0
         });
 
         const totReq = totals.req_alum + totals.req_gfix + totals.req_gshut;
@@ -2999,27 +3016,30 @@
     }
 
     function renderCompactTable(title, firstColHeader, rows, totals, showVillaType) {
-        const isItem = title.toLowerCase().includes("item");
+        const t = title.toLowerCase();
+        const isItem = t.includes("item");
+        const isTypeTable = t.includes("(by type)") && !isItem && !t.includes("const") && !t.includes("bracket");
+        const isZoneVilla = t.includes("(by villa)");
+
+        const qtyHeaders = [
+            "Alum Req", "Alum Inst",
+            "Glass Fix Req", "Glass Fix Inst",
+            "Glass Shut Req", "Glass Shut Inst",
+            "Total Glass Req", "Total Glass Inst",
+            "%", "Status"
+        ];
 
         let headers;
         if (isItem) {
-            headers = [firstColHeader, "Villas", "Units",
-                "Alum Req", "Alum Inst",
-                "Glass Fix Req", "Glass Fix Inst",
-                "Glass Shut Req", "Glass Shut Inst",
-                "%", "Status"];
+            headers = [firstColHeader, "Villas", "Units"].concat(qtyHeaders);
+        } else if (isZoneVilla) {
+            headers = [firstColHeader, "Villa Type", "Const. Type", "Villa W/P", "Units"].concat(qtyHeaders);
+        } else if (isTypeTable) {
+            headers = [firstColHeader, "Const. Type", "Villas", "Villa W/P", "Units"].concat(qtyHeaders);
         } else if (showVillaType) {
-            headers = [firstColHeader, "Villa Type", "Villa W/P", "Units",
-                "Alum Req", "Alum Inst",
-                "Glass Fix Req", "Glass Fix Inst",
-                "Glass Shut Req", "Glass Shut Inst",
-                "%", "Status"];
+            headers = [firstColHeader, "Villa Type", "Villa W/P", "Units"].concat(qtyHeaders);
         } else {
-            headers = [firstColHeader, "Villas", "Villa W/P", "Units",
-                "Alum Req", "Alum Inst",
-                "Glass Fix Req", "Glass Fix Inst",
-                "Glass Shut Req", "Glass Shut Inst",
-                "%", "Status"];
+            headers = [firstColHeader, "Villas", "Villa W/P", "Units"].concat(qtyHeaders);
         }
 
         let html = `<table class="compact-status-table"><thead><tr>`;
@@ -3027,42 +3047,69 @@
         html += `</tr></thead><tbody>`;
 
         rows.forEach(r => {
-            let firstCellsStyle = "";
-            if (r.status.includes("Done")) firstCellsStyle = "background:#d4edda; color:#155724; font-weight:bold;";
-            else if (r.status.includes("In Progress")) firstCellsStyle = "background:#ffe8b3; color:#856404; font-weight:bold;";
+            let fcs = "";
+            if (r.status.includes("Done")) fcs = "background:#d4edda; color:#155724; font-weight:bold;";
+            else if (r.status.includes("In Progress")) fcs = "background:#ffe8b3; color:#856404; font-weight:bold;";
 
-            html += `<tr>
-                <td style="${firstCellsStyle}"><strong>${r.label}</strong></td>
-                <td style="${firstCellsStyle}">${showVillaType ? (r.villa_type || "") : r.villas}</td>
-                ${isItem ? "" : `<td>${r.startedVillas || 0}</td>`}
-                <td>${r.units}</td>
-                <td>${r.req_alum}</td>
-                <td>${r.inst_alum}</td>
-                <td>${r.req_gfix}</td>
-                <td>${r.inst_gfix}</td>
-                <td>${r.req_gshut}</td>
-                <td>${r.inst_gshut}</td>
+            let rowHtml = `<tr><td style="${fcs}"><strong>${r.label}</strong></td>`;
+
+            if (isItem) {
+                rowHtml += `<td style="${fcs}">${r.villas}</td><td>${r.units}</td>`;
+            } else if (isZoneVilla) {
+                rowHtml += `<td style="${fcs}">${r.villa_type || ""}</td>`;
+                rowHtml += `<td>${r.const_type || ""}</td>`;
+                rowHtml += `<td>${r.startedVillas || 0}</td>`;
+                rowHtml += `<td>${r.units}</td>`;
+            } else if (isTypeTable) {
+                rowHtml += `<td>${r.const_type || ""}</td>`;
+                rowHtml += `<td style="${fcs}">${r.villas}</td>`;
+                rowHtml += `<td>${r.startedVillas || 0}</td>`;
+                rowHtml += `<td>${r.units}</td>`;
+            } else if (showVillaType) {
+                rowHtml += `<td style="${fcs}">${r.villa_type || ""}</td>`;
+                rowHtml += `<td>${r.startedVillas || 0}</td>`;
+                rowHtml += `<td>${r.units}</td>`;
+            } else {
+                rowHtml += `<td style="${fcs}">${r.villas}</td>`;
+                rowHtml += `<td>${r.startedVillas || 0}</td>`;
+                rowHtml += `<td>${r.units}</td>`;
+            }
+
+            rowHtml += `<td>${r.req_alum}</td><td>${r.inst_alum}</td>
+                <td>${r.req_gfix}</td><td>${r.inst_gfix}</td>
+                <td>${r.req_gshut}</td><td>${r.inst_gshut}</td>
+                <td>${r.req_glass_total}</td>
+                <td>${r.inst_glass_total}</td>
                 <td><strong>${r.percent}%</strong></td>
-                <td>${r.status}</td>
-            </tr>`;
+                <td>${r.status}</td></tr>`;
+            html += rowHtml;
         });
 
-        html += `<tr class="totals-row">
-            <td>Totals</td>
-            <td>${showVillaType ? (totals.villas + " villas") : totals.villas}</td>
-            ${isItem ? "" : `<td>${totals.startedVillas || 0}</td>`}
-            <td>${totals.units}</td>
-            <td>${totals.req_alum}</td>
-            <td>${totals.inst_alum}</td>
-            <td>${totals.req_gfix}</td>
-            <td>${totals.inst_gfix}</td>
-            <td>${totals.req_gshut}</td>
-            <td>${totals.inst_gshut}</td>
-            <td><strong>${totals.percent}%</strong></td>
-            <td>${totals.status}</td>
-        </tr>`;
+        // Totals row
+        const blankTotalsVillas = isItem;
+        let totHtml = `<tr class="totals-row"><td>Totals</td>`;
 
-        html += `</tbody></table>`;
+        if (isItem) {
+            totHtml += `<td></td><td>${totals.units}</td>`;
+        } else if (isZoneVilla) {
+            totHtml += `<td></td><td></td><td></td><td>${totals.units}</td>`;
+        } else if (isTypeTable) {
+            totHtml += `<td></td><td>${totals.villas}</td><td>${totals.startedVillas || 0}</td><td>${totals.units}</td>`;
+        } else if (showVillaType) {
+            totHtml += `<td></td><td>${blankTotalsVillas ? "" : totals.startedVillas || 0}</td><td>${totals.units}</td>`;
+        } else {
+            totHtml += `<td>${blankTotalsVillas ? "" : totals.villas}</td><td>${blankTotalsVillas ? "" : totals.startedVillas || 0}</td><td>${totals.units}</td>`;
+        }
+
+        totHtml += `<td>${totals.req_alum}</td><td>${totals.inst_alum}</td>
+            <td>${totals.req_gfix}</td><td>${totals.inst_gfix}</td>
+            <td>${totals.req_gshut}</td><td>${totals.inst_gshut}</td>
+            <td>${totals.req_glass_total}</td>
+            <td>${totals.inst_glass_total}</td>
+            <td><strong>${totals.percent}%</strong></td>
+            <td>${totals.status}</td></tr>`;
+
+        html += totHtml + `</tbody></table>`;
 
         document.getElementById('compact-status-title').innerText = title;
         document.getElementById('compact-status-table-wrapper').innerHTML = html;
@@ -3070,7 +3117,6 @@
             if (btn.innerText.includes("Save as Excel")) btn.style.display = '';
         });
         document.getElementById('compact-status-modal').style.display = 'block';
-
         lastCompactStatus = {title, headers, rows, totals};
     }
 
@@ -3198,15 +3244,13 @@
         }
     }
 
-    async function openVillaSummaryByType() {
-        const zone = document.getElementById('zone').value;
-        const villa_type = document.getElementById('villa_type').value;
-        const villa_no = document.getElementById('villa_no').value;
+    async function openVillaSummaryByItemType() {
+        const zone = document.getElementById('zone').value, villa_type = document.getElementById('villa_type').value,
+            villa_no = document.getElementById('villa_no').value;
         if (!villa_no) {
             showToast("Select a Villa first.");
             return;
         }
-
         const database = await dbPromise;
         const dataOff = await getOfflineData();
         const allRecords = await new Promise((resolve, reject) => {
@@ -3215,85 +3259,71 @@
             req.onsuccess = (e) => resolve(e.target.result || []);
             req.onerror = (e) => reject(e.target.error);
         });
-
         if (!dataOff) return;
 
-        const villaData = dataOff.filter(item =>
-            String(item.zone) === String(zone) &&
-            item.villa_type === villa_type &&
-            String(item.villa_no) === String(villa_no)
-        );
-
-        // Unique units by cw_code + level, grouped by item_type
+        const villaData = dataOff.filter(item => String(item.zone) === String(zone) && item.villa_type === villa_type && String(item.villa_no) === String(villa_no));
         const unitMap = {};
         villaData.forEach(item => {
             const key = `${item.cw_code}_${item.level}`;
-            if (!unitMap[key]) {
-                unitMap[key] = {
-                    item_type: (item.item_type || "-").trim() || "-",
-                    cw_code: item.cw_code,
-                    level: item.level,
-                    req_alum: Number(item.alum_req || 0),
-                    req_gfix: Number(item.glass_fixed_req || 0),
-                    req_gshut: Number(item.glass_shutter_req || 0)
-                };
-            }
+            if (!unitMap[key]) unitMap[key] = {
+                item_type: (item.item_type || "-").trim() || "-",
+                cw_code: item.cw_code, level: item.level,
+                req_alum: Number(item.alum_req || 0),
+                req_gfix: Number(item.glass_fixed_req || 0),
+                req_gshut: Number(item.glass_shutter_req || 0)
+            };
         });
 
         const groups = {};
         Object.values(unitMap).forEach(u => {
-            const gKey = u.item_type;
-            if (!groups[gKey]) {
-                groups[gKey] = {
-                    label: gKey,
-                    units: 0,
-                    req_alum: 0, req_gfix: 0, req_gshut: 0,
-                    inst_alum: 0, inst_gfix: 0, inst_gshut: 0
-                };
-            }
+            const gKey = u.item_type || "-";
+            if (!groups[gKey]) groups[gKey] = {
+                label: gKey, units: 0,
+                req_alum: 0, req_gfix: 0, req_gshut: 0,
+                inst_alum: 0, inst_gfix: 0, inst_gshut: 0,
+                req_glass_total: 0, inst_glass_total: 0
+            };
             const g = groups[gKey];
             g.units += 1;
             g.req_alum += u.req_alum;
             g.req_gfix += u.req_gfix;
             g.req_gshut += u.req_gshut;
+            g.req_glass_total += (u.req_gfix + u.req_gshut);
 
-            let instAlum = 0, instGfix = 0, instGshut = 0;
+            let i_al = 0, i_gf = 0, i_gs = 0;
             allRecords.forEach(p => {
-                if (String(p.zone) === String(zone) &&
-                    p.villa_type === villa_type &&
-                    String(p.villa_no) === String(villa_no) &&
-                    p.cw_code === u.cw_code &&
-                    p.level === u.level) {
-                    instAlum += Number(p.alum_inst || 0);
-                    instGfix += Number(p.glass_fixed_inst || 0);
-                    instGshut += Number(p.glass_shutter_inst || 0);
+                if (String(p.zone) === String(zone) && p.villa_type === villa_type && String(p.villa_no) === String(villa_no) && p.cw_code === u.cw_code && p.level === u.level) {
+                    i_al += Number(p.alum_inst || 0);
+                    i_gf += Number(p.glass_fixed_inst || 0);
+                    i_gs += Number(p.glass_shutter_inst || 0);
                 }
             });
-            g.inst_alum += Math.min(instAlum, u.req_alum);
-            g.inst_gfix += Math.min(instGfix, u.req_gfix);
-            g.inst_gshut += Math.min(instGshut, u.req_gshut);
+            const c_al = Math.min(i_al, u.req_alum);
+            const c_gf = Math.min(i_gf, u.req_gfix);
+            const c_gs = Math.min(i_gs, u.req_gshut);
+            g.inst_alum += c_al;
+            g.inst_gfix += c_gf;
+            g.inst_gshut += c_gs;
+            g.inst_glass_total += (c_gf + c_gs);
         });
 
         const rows = Object.values(groups).map(g => {
             const reqTotal = g.req_alum + g.req_gfix + g.req_gshut;
             const instTotal = g.inst_alum + g.inst_gfix + g.inst_gshut;
             const percent = reqTotal > 0 ? Math.round((instTotal / reqTotal) * 100) : 0;
-            let status = "🔴 Not Started";
-            if (instTotal >= reqTotal && reqTotal > 0) status = "🟢 Done";
-            else if (instTotal > 0) status = "🟠 In Progress";
             return {
-                label: g.label,
-                villas: 1,
-                units: g.units,
+                label: g.label, villas: 1, units: g.units,
                 req_alum: g.req_alum, inst_alum: g.inst_alum,
                 req_gfix: g.req_gfix, inst_gfix: g.inst_gfix,
                 req_gshut: g.req_gshut, inst_gshut: g.inst_gshut,
-                percent, status
+                req_glass_total: g.req_glass_total,
+                inst_glass_total: g.inst_glass_total,
+                percent, status: calcStatus(reqTotal, instTotal)
             };
         }).sort((a, b) => String(a.label).localeCompare(String(b.label)));
 
         const totals = rows.reduce((acc, r) => {
-            acc.villas += 1; // not used for display
+            acc.villas += 1;
             acc.units += r.units;
             acc.req_alum += r.req_alum;
             acc.inst_alum += r.inst_alum;
@@ -3301,23 +3331,24 @@
             acc.inst_gfix += r.inst_gfix;
             acc.req_gshut += r.req_gshut;
             acc.inst_gshut += r.inst_gshut;
+            acc.req_glass_total += r.req_glass_total;
+            acc.inst_glass_total += r.inst_glass_total;
             return acc;
-        }, {villas: 0, units: 0, req_alum: 0, inst_alum: 0, req_gfix: 0, inst_gfix: 0, req_gshut: 0, inst_gshut: 0});
-
+        }, {
+            villas: 0, units: 0,
+            req_alum: 0, inst_alum: 0, req_gfix: 0, inst_gfix: 0,
+            req_gshut: 0, inst_gshut: 0,
+            req_glass_total: 0, inst_glass_total: 0
+        });
         const totReq = totals.req_alum + totals.req_gfix + totals.req_gshut;
         const totInst = totals.inst_alum + totals.inst_gfix + totals.inst_gshut;
         totals.percent = totReq > 0 ? Math.round((totInst / totReq) * 100) : 0;
-        totals.status = totInst >= totReq && totReq > 0 ? "🟢 Done" : (totInst > 0 ? "🟠 In Progress" : "🔴 Not Started");
+        totals.status = calcStatus(totReq, totInst);
 
-        // Render in compact modal
         const title = `📊 Villa Status — Villa ${villa_no} (By Item Type)`;
         renderCompactTable(title, "Item Type", rows, totals, false);
-
-        // Hide Excel button for this table (image only)
-        const modalButtons = document.querySelectorAll('#compact-status-modal button');
-        modalButtons.forEach(btn => {
+        document.querySelectorAll('#compact-status-modal button').forEach(btn => {
             if (btn.innerText.includes("Save as Excel")) btn.style.display = 'none';
-            else btn.style.display = '';
         });
     }
 
