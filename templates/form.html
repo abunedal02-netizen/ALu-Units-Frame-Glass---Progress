@@ -596,10 +596,16 @@
                 style="margin-top: 0; padding: 10px; font-size: 13px;">📊 By Type
         </button>
     </div>
-    <div id="floor_plan_container" class="hidden" style="flex: 1;">
-        <a id="floor_plan_link" href="#" class="view-btn btn-floor"
-           style="margin-top: 0; padding: 10px; font-size: 13px;">📐 Floor Plan</a>
+    <div id="villa_summary_by_level_btn_container" class="hidden" style="flex: 1;">
+        <button type="button" onclick="openVillaSummaryByLevel()" class="view-btn btn-floor"
+                style="margin-top: 0; padding: 10px; font-size: 13px;">📊 By Level
+        </button>
     </div>
+</div>
+
+<div id="floor_plan_container" class="hidden" style="margin-top: 8px;">
+    <a id="floor_plan_link" href="#" class="view-btn btn-floor" style="margin-top: 0; padding: 10px; font-size: 13px;">📐
+        Floor Plan</a>
 </div>
 
 <label>5. CW Code</label>
@@ -926,6 +932,7 @@
         document.getElementById('villa_type_tables_container').classList.add('hidden');
         document.getElementById('villa_summary_btn_container').classList.add('hidden');
         document.getElementById('villa_summary_by_type_btn_container').classList.add('hidden');
+        document.getElementById('villa_summary_by_level_btn_container').classList.add('hidden');
         document.getElementById('floor_plan_container').classList.add('hidden');
         document.getElementById('details_section').classList.add('hidden');
         document.getElementById('cart_section').classList.add('hidden');
@@ -1645,6 +1652,7 @@
         document.getElementById('floor_plan_container').classList.add('hidden');
         document.getElementById('villa_summary_btn_container').classList.add('hidden');
         document.getElementById('villa_summary_by_type_btn_container').classList.add('hidden');
+        document.getElementById('villa_summary_by_level_btn_container').classList.add('hidden');
         document.getElementById('const_elevation_row').classList.add('hidden');
         document.getElementById('elevation_container').innerHTML = '';
         const isoC = document.getElementById('isometric_container');
@@ -1811,6 +1819,7 @@
         document.getElementById('floor_plan_container').classList.add('hidden');
         document.getElementById('villa_summary_btn_container').classList.add('hidden');
         document.getElementById('villa_summary_by_type_btn_container').classList.add('hidden');
+        document.getElementById('villa_summary_by_level_btn_container').classList.add('hidden');
         document.getElementById('const_elevation_row').classList.add('hidden');
         document.getElementById('elevation_container').innerHTML = '';
         if (!villa_type) return;
@@ -1831,12 +1840,15 @@
 
         const villaSummaryBtn = document.getElementById('villa_summary_btn_container');
         const villaSummaryByTypeBtn = document.getElementById('villa_summary_by_type_btn_container');
+        const villaSummaryByLevelBtn = document.getElementById('villa_summary_by_level_btn_container');
         if (villa_no) {
             villaSummaryBtn.classList.remove('hidden');
             villaSummaryByTypeBtn.classList.remove('hidden');
+            villaSummaryByLevelBtn.classList.remove('hidden');
         } else {
             villaSummaryBtn.classList.add('hidden');
             villaSummaryByTypeBtn.classList.add('hidden');
+            villaSummaryByLevelBtn.classList.add('hidden');
         }
 
         const constElevRow = document.getElementById('const_elevation_row');
@@ -3018,8 +3030,9 @@
     function renderCompactTable(title, firstColHeader, rows, totals, showVillaType) {
         const t = title.toLowerCase();
         const isItem = t.includes("item");
-        const isTypeTable = t.includes("(by type)") && !isItem && !t.includes("const") && !t.includes("bracket");
         const isZoneVilla = t.includes("(by villa)");
+        const isLevelTable = t.includes("(by level)");
+        const isTypeTable = t.includes("(by type)") && !isItem && !t.includes("const") && !t.includes("bracket");
 
         const qtyHeaders = [
             "Alum Req", "Alum Inst",
@@ -3030,7 +3043,9 @@
         ];
 
         let headers;
-        if (isItem) {
+        if (isLevelTable) {
+            headers = [firstColHeader, "Units"].concat(qtyHeaders);
+        } else if (isItem) {
             headers = [firstColHeader, "Villas", "Units"].concat(qtyHeaders);
         } else if (isZoneVilla) {
             headers = [firstColHeader, "Villa Type", "Const. Type", "Villa W/P", "Units"].concat(qtyHeaders);
@@ -3053,7 +3068,9 @@
 
             let rowHtml = `<tr><td style="${fcs}"><strong>${r.label}</strong></td>`;
 
-            if (isItem) {
+            if (isLevelTable) {
+                rowHtml += `<td>${r.units}</td>`;
+            } else if (isItem) {
                 rowHtml += `<td style="${fcs}">${r.villas}</td><td>${r.units}</td>`;
             } else if (isZoneVilla) {
                 rowHtml += `<td style="${fcs}">${r.villa_type || ""}</td>`;
@@ -3086,19 +3103,20 @@
         });
 
         // Totals row
-        const blankTotalsVillas = isItem;
         let totHtml = `<tr class="totals-row"><td>Totals</td>`;
 
-        if (isItem) {
+        if (isLevelTable) {
+            totHtml += `<td>${totals.units}</td>`;
+        } else if (isItem) {
             totHtml += `<td></td><td>${totals.units}</td>`;
         } else if (isZoneVilla) {
             totHtml += `<td>${totals.villas} villas</td><td></td><td>${totals.startedVillas || 0}</td><td>${totals.units}</td>`;
         } else if (isTypeTable) {
             totHtml += `<td></td><td>${totals.villas}</td><td>${totals.startedVillas || 0}</td><td>${totals.units}</td>`;
         } else if (showVillaType) {
-            totHtml += `<td></td><td>${blankTotalsVillas ? "" : totals.startedVillas || 0}</td><td>${totals.units}</td>`;
+            totHtml += `<td></td><td>${totals.startedVillas || 0}</td><td>${totals.units}</td>`;
         } else {
-            totHtml += `<td>${blankTotalsVillas ? "" : totals.villas}</td><td>${blankTotalsVillas ? "" : totals.startedVillas || 0}</td><td>${totals.units}</td>`;
+            totHtml += `<td>${totals.villas}</td><td>${totals.startedVillas || 0}</td><td>${totals.units}</td>`;
         }
 
         totHtml += `<td>${totals.req_alum}</td><td>${totals.inst_alum}</td>
@@ -3347,6 +3365,122 @@
 
         const title = `📊 Villa Status — Villa ${villa_no} (By Item Type)`;
         renderCompactTable(title, "Item Type", rows, totals, false);
+        document.querySelectorAll('#compact-status-modal button').forEach(btn => {
+            if (btn.innerText.includes("Save as Excel")) btn.style.display = 'none';
+        });
+    }
+
+    async function openVillaSummaryByLevel() {
+        const zone = document.getElementById('zone').value,
+            villa_type = document.getElementById('villa_type').value,
+            villa_no = document.getElementById('villa_no').value;
+        if (!villa_no) {
+            showToast("Select a Villa first.");
+            return;
+        }
+
+        const database = await dbPromise;
+        const dataOff = await getOfflineData();
+        const allRecords = await new Promise((resolve, reject) => {
+            const tx = database.transaction("progress_summary", "readonly");
+            const req = tx.objectStore("progress_summary").get("all_progress_records");
+            req.onsuccess = (e) => resolve(e.target.result || []);
+            req.onerror = (e) => reject(e.target.error);
+        });
+        if (!dataOff) return;
+
+        const villaData = dataOff.filter(item =>
+            String(item.zone) === String(zone) &&
+            item.villa_type === villa_type &&
+            String(item.villa_no) === String(villa_no)
+        );
+
+        const unitMap = {};
+        villaData.forEach(item => {
+            const key = `${item.cw_code}_${item.level}`;
+            if (!unitMap[key]) unitMap[key] = {
+                level: item.level,
+                cw_code: item.cw_code,
+                req_alum: Number(item.alum_req || 0),
+                req_gfix: Number(item.glass_fixed_req || 0),
+                req_gshut: Number(item.glass_shutter_req || 0)
+            };
+        });
+
+        const groups = {};
+        Object.values(unitMap).forEach(u => {
+            const gKey = u.level || "-";
+            if (!groups[gKey]) groups[gKey] = {
+                label: gKey, units: 0,
+                req_alum: 0, req_gfix: 0, req_gshut: 0,
+                inst_alum: 0, inst_gfix: 0, inst_gshut: 0,
+                req_glass_total: 0, inst_glass_total: 0
+            };
+            const g = groups[gKey];
+            g.units += 1;
+            g.req_alum += u.req_alum;
+            g.req_gfix += u.req_gfix;
+            g.req_gshut += u.req_gshut;
+            g.req_glass_total += (u.req_gfix + u.req_gshut);
+
+            let i_al = 0, i_gf = 0, i_gs = 0;
+            allRecords.forEach(p => {
+                if (String(p.zone) === String(zone) && p.villa_type === villa_type &&
+                    String(p.villa_no) === String(villa_no) && p.cw_code === u.cw_code && p.level === u.level) {
+                    i_al += Number(p.alum_inst || 0);
+                    i_gf += Number(p.glass_fixed_inst || 0);
+                    i_gs += Number(p.glass_shutter_inst || 0);
+                }
+            });
+            const c_al = Math.min(i_al, u.req_alum);
+            const c_gf = Math.min(i_gf, u.req_gfix);
+            const c_gs = Math.min(i_gs, u.req_gshut);
+            g.inst_alum += c_al;
+            g.inst_gfix += c_gf;
+            g.inst_gshut += c_gs;
+            g.inst_glass_total += (c_gf + c_gs);
+        });
+
+        const rows = Object.values(groups).map(g => {
+            const reqTotal = g.req_alum + g.req_gfix + g.req_gshut;
+            const instTotal = g.inst_alum + g.inst_gfix + g.inst_gshut;
+            const percent = reqTotal > 0 ? Math.round((instTotal / reqTotal) * 100) : 0;
+            return {
+                label: g.label, villas: 1, units: g.units,
+                req_alum: g.req_alum, inst_alum: g.inst_alum,
+                req_gfix: g.req_gfix, inst_gfix: g.inst_gfix,
+                req_gshut: g.req_gshut, inst_gshut: g.inst_gshut,
+                req_glass_total: g.req_glass_total,
+                inst_glass_total: g.inst_glass_total,
+                percent, status: calcStatus(reqTotal, instTotal)
+            };
+        }).sort((a, b) => String(a.label).localeCompare(String(b.label)));
+
+        const totals = rows.reduce((acc, r) => {
+            acc.villas += 1;
+            acc.units += r.units;
+            acc.req_alum += r.req_alum;
+            acc.inst_alum += r.inst_alum;
+            acc.req_gfix += r.req_gfix;
+            acc.inst_gfix += r.inst_gfix;
+            acc.req_gshut += r.req_gshut;
+            acc.inst_gshut += r.inst_gshut;
+            acc.req_glass_total += r.req_glass_total;
+            acc.inst_glass_total += r.inst_glass_total;
+            return acc;
+        }, {
+            villas: 0, units: 0,
+            req_alum: 0, inst_alum: 0, req_gfix: 0, inst_gfix: 0,
+            req_gshut: 0, inst_gshut: 0,
+            req_glass_total: 0, inst_glass_total: 0
+        });
+        const totReq = totals.req_alum + totals.req_gfix + totals.req_gshut;
+        const totInst = totals.inst_alum + totals.inst_gfix + totals.inst_gshut;
+        totals.percent = totReq > 0 ? Math.round((totInst / totReq) * 100) : 0;
+        totals.status = calcStatus(totReq, totInst);
+
+        const title = `📊 Villa Status — Villa ${villa_no} (By Level)`;
+        renderCompactTable(title, "Level", rows, totals, false);
         document.querySelectorAll('#compact-status-modal button').forEach(btn => {
             if (btn.innerText.includes("Save as Excel")) btn.style.display = 'none';
         });
