@@ -1,4 +1,4 @@
-const CACHE_NAME = 'bal-progress-v30';
+const CACHE_NAME = 'bal-progress-v31';
 const urlsToCache = [
     '/bal',
     '/bal/manifest.json',
