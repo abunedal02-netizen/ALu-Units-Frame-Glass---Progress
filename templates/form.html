@@ -1823,13 +1823,75 @@
         document.getElementById('const_elevation_row').classList.add('hidden');
         document.getElementById('elevation_container').innerHTML = '';
         if (!villa_type) return;
+
         const select = document.getElementById('villa_no');
         let villas = [];
         const dataOff = await getOfflineData();
+
+        const database = await dbPromise;
+        const allRecords = await new Promise((resolve, reject) => {
+            const tx = database.transaction("progress_summary", "readonly");
+            const req = tx.objectStore("progress_summary").get("all_progress_records");
+            req.onsuccess = (e) => resolve(e.target.result || []);
+            req.onerror = (e) => reject(e.target.error);
+        });
+
         if (dataOff) {
-            villas = [...new Set(dataOff.filter(item => item.zone === zone && item.villa_type === villa_type).map(item => item.villa_no))].sort();
+            villas = [...new Set(dataOff.filter(item => String(item.zone) === String(zone) && item.villa_type === villa_type).map(item => item.villa_no))].sort();
+
+            const instMap = {};
+            (allRecords || []).forEach(p => {
+                if (String(p.zone) === String(zone) && p.villa_type === villa_type) {
+                    const key = buildUnitKey(p.zone, p.villa_type, p.villa_no, p.level, p.cw_code);
+                    if (!instMap[key]) instMap[key] = {alum: 0, gfix: 0, gshut: 0};
+                    instMap[key].alum += Number(p.alum_inst || 0);
+                    instMap[key].gfix += Number(p.glass_fixed_inst || 0);
+                    instMap[key].gshut += Number(p.glass_shutter_inst || 0);
+                }
+            });
+
+            villas.forEach(villaNo => {
+                const units = dataOff.filter(item => String(item.zone) === String(zone) && item.villa_type === villa_type && String(item.villa_no) === String(villaNo));
+                const unitMap = {};
+                units.forEach(u => {
+                    const key = `${u.cw_code}_${u.level}`;
+                    if (!unitMap[key]) unitMap[key] = {
+                        cw_code: u.cw_code,
+                        level: u.level,
+                        req_alum: Number(u.alum_req || 0),
+                        req_gfix: Number(u.glass_fixed_req || 0),
+                        req_gshut: Number(u.glass_shutter_req || 0)
+                    };
+                });
+
+                let allDone = true;
+                let anyProgress = false;
+                Object.values(unitMap).forEach(u => {
+                    const key = buildUnitKey(zone, villa_type, villaNo, u.level, u.cw_code);
+                    const inst = instMap[key] || {alum: 0, gfix: 0, gshut: 0};
+                    const done = (inst.alum >= u.req_alum) && (inst.gfix >= u.req_gfix) && (inst.gshut >= u.req_gshut);
+                    if (!done) allDone = false;
+                    if (inst.alum > 0 || inst.gfix > 0 || inst.gshut > 0) anyProgress = true;
+                });
+
+                const opt = document.createElement('option');
+                opt.value = villaNo;
+                let label = String(villaNo);
+                if (Object.keys(unitMap).length > 0 && allDone) {
+                    label += " (Completed)";
+                    opt.style.color = "#155724";
+                    opt.style.fontWeight = "bold";
+                    opt.style.backgroundColor = "#d4edda";
+                } else if (anyProgress) {
+                    label += " (In Progress)";
+                    opt.style.color = "#856404";
+                    opt.style.fontWeight = "bold";
+                    opt.style.backgroundColor = "#ffe8b3";
+                }
+                opt.text = label;
+                select.appendChild(opt);
+            });
         }
-        villas.forEach(villa => select.innerHTML += `<option value="${villa}">${villa}</option>`);
         select.disabled = false;
     }
 
@@ -1970,7 +2032,7 @@
             const filtered = dataOff.filter(item => String(item.zone) === String(zone) && item.villa_type === villa_type && String(item.villa_no) === String(villa_no) && item.level === level);
 
             codes = filtered.map(item => {
-                let is_completed = false;
+                let is_completed = false, is_in_progress = false;
                 if (allRecords && allRecords.length > 0) {
                     let sum_alum = 0, sum_gfix = 0, sum_gshut = 0;
                     allRecords.forEach(p => {
@@ -1980,20 +2042,30 @@
                             sum_gshut += (p.glass_shutter_inst || 0);
                         }
                     });
-                    is_completed = (sum_alum >= item.alum_req) && (sum_gfix >= item.glass_fixed_req) && (sum_gshut >= item.glass_shutter_req);
+                    const reqAl = Number(item.alum_req || 0), reqGf = Number(item.glass_fixed_req || 0),
+                        reqGs = Number(item.glass_shutter_req || 0);
+                    is_completed = (sum_alum >= reqAl) && (sum_gfix >= reqGf) && (sum_gshut >= reqGs);
+                    is_in_progress = !is_completed && (sum_alum > 0 || sum_gfix > 0 || sum_gshut > 0);
                 }
-                return {cw_code: item.cw_code, is_completed: is_completed};
+                return {cw_code: item.cw_code, is_completed, is_in_progress};
             });
         }
 
         codes.forEach(item => {
             const option = document.createElement('option');
             option.value = item.cw_code;
-            option.text = item.is_completed ? `${item.cw_code} (Completed)` : item.cw_code;
             if (item.is_completed) {
+                option.text = `${item.cw_code} (Completed)`;
                 option.style.color = "#155724";
                 option.style.fontWeight = "bold";
                 option.style.backgroundColor = "#d4edda";
+            } else if (item.is_in_progress) {
+                option.text = `${item.cw_code} (In Progress)`;
+                option.style.color = "#856404";
+                option.style.fontWeight = "bold";
+                option.style.backgroundColor = "#ffe8b3";
+            } else {
+                option.text = item.cw_code;
             }
             select.appendChild(option);
         });
